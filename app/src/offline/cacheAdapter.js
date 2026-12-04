@@ -167,6 +167,9 @@ function loadStoredIndex() {
       .eachRecord(
         'responses',
         (record) => {
+          // Some devices hold an empty (null) record. Skip it: a throw here
+          // escapes the cursor callback and leaves the scan hanging.
+          if (record?.key == null) return null;
           map.set(record.key, summaryOf(record));
           return null;
         },
