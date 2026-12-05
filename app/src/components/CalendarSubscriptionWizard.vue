@@ -384,7 +384,7 @@
 </template>
 
 <script>
-import { Browser } from '@capacitor/browser';
+import { openExternal } from '@/helpers/externalLinks';
 import { Clipboard } from '@capacitor/clipboard';
 import { Capacitor } from '@capacitor/core';
 import {
@@ -705,7 +705,7 @@ export default {
         return;
       }
       if (Capacitor.getPlatform() !== 'web') {
-        await Browser.open({ url });
+        await openExternal(url);
         return;
       }
       window.open(url, '_blank', 'noopener,noreferrer');
