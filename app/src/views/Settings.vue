@@ -45,6 +45,8 @@
         <UiIcon name="chevron-right" class="settings-offline-card__chevron" />
       </button>
 
+      <BookExport :online="network.online" />
+
       <div class="settings-search">
         <label for="settings-search" class="visually-hidden">
           Search settings
@@ -150,6 +152,7 @@
 </template>
 
 <script>
+import BookExport from '@/components/BookExport.vue';
 import DisplaySettings from '@/components/DisplaySettings.vue';
 import Loading from '@/components/Loading.vue';
 import SettingsPanel from '@/components/SettingsPanel.vue';
@@ -194,6 +197,7 @@ const DISPLAY_TERMS = [
 export default {
   name: 'Settings',
   components: {
+    BookExport,
     DisplaySettings,
     Loading,
     SettingsPanel,
