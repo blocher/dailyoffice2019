@@ -127,7 +127,7 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { Browser } from '@capacitor/browser';
+import { openExternal } from '@/helpers/externalLinks';
 import { Capacitor } from '@capacitor/core';
 import WhatsNewCard from '@/components/WhatsNewCard.vue';
 import { APP_STORE_URLS } from '@/helpers/appStores';
@@ -197,7 +197,7 @@ async function dismissAll() {
 
 async function openStore() {
   panels.whatsNew = false;
-  await Browser.open({ url: store.url });
+  await openExternal(store.url);
 }
 
 async function follow(entry) {
@@ -208,7 +208,7 @@ async function follow(entry) {
   dismissWhatsNew(entry);
   panels.whatsNew = false;
   if (/^(https?:\/\/|mailto:)/i.test(entry.link)) {
-    await Browser.open({ url: entry.link });
+    await openExternal(entry.link);
   } else {
     await router.push(entry.link);
   }
