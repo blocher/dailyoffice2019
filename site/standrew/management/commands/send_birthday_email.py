@@ -1,4 +1,7 @@
-import kronos
+# St. Andrew emails are turned off: the kronos schedule below is commented out, so
+# installtasks (run by deploy/server.sh) leaves this command out of crontab. Run it by
+# hand with `python manage.py <command>`, or uncomment the decorator to schedule it again.
+# import kronos
 from django.core.mail import EmailMultiAlternatives
 from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
@@ -7,7 +10,7 @@ from standrew.email import BirthdayDailyEmailModule
 from website.settings import DEBUG
 
 
-@kronos.register("0 6 * * *")
+# @kronos.register("0 6 * * *")
 class Command(BaseCommand):
     help = "Send daily Birthday email"
 

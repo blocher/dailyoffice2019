@@ -1,6 +1,9 @@
 from datetime import timedelta
 
-import kronos
+# St. Andrew emails are turned off: the kronos schedule below is commented out, so
+# installtasks (run by deploy/server.sh) leaves this command out of crontab. Run it by
+# hand with `python manage.py <command>`, or uncomment the decorator to schedule it again.
+# import kronos
 import pytz
 from django.core.mail import EmailMultiAlternatives
 from django.core.management.base import BaseCommand
@@ -30,8 +33,8 @@ def check_tuesday():
         return is_first_or_third_tuesday(next_tuesday)
 
 
-@kronos.register("0 17 * * 1")
-@kronos.register("0 8 * * 6")
+# @kronos.register("0 17 * * 1")
+# @kronos.register("0 8 * * 6")
 class Command(BaseCommand):
     help = "Send weekly St. Andrew Bible Study email"
 
