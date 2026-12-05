@@ -674,6 +674,17 @@ minute; admin saves and every deploy (which flushes memcached) clear the cache a
 background while the app shows "Preparing audio…" (`site/office/audio_builds.py`). App-server and database
 connection limits are in `deploy/gunicorn_config.py` and `DATABASES` in `site/website/settings.py`.
 
+### Prayer book exports
+
+**Settings → Export a prayer book** creates a printable PDF from the saved
+liturgical settings. The export can include the Daily Office, Family Prayer,
+or Readings for the current calendar year or from today through December 31.
+PDF bookmarks jump to a date or service.
+
+Each API worker can generate one book at a time. Progress uses Django's
+shared cache and completed PDFs are kept in the API host's temporary
+directory. Download links expire after an hour.
+
 ### Offline mode
 
 The app keeps the coming days of offices on the device (7 days in a browser tab, 30 in the iOS and Android apps and
