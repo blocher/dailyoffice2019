@@ -34,6 +34,19 @@ class CalendarFeedRenderer(BaseRenderer):
         return str(data).encode(self.charset)
 
 
+# The calendar is computed with the Gregorian Easter rule (valid from 1583), and
+# dates are keyed as "%Y-%m-%d", which strptime cannot parse back for years
+# below 1000. A church year also reaches into the following civil year, so the
+# last full year that can be built is 9998. Requests outside this range (often
+# a mistyped year such as "0202") get a 404 instead of a server error.
+MIN_CALENDAR_YEAR = 1583
+MAX_CALENDAR_YEAR = 9998
+
+
+def calendar_year_supported(year):
+    return MIN_CALENDAR_YEAR <= year <= MAX_CALENDAR_YEAR
+
+
 def get_calendar_year(year, calendar):
     year = int(year)
     first_year = year - 1
@@ -54,6 +67,8 @@ class DayView(APIView):
     permission_classes = [ReadOnly]
 
     def get(self, request, year, month, day):
+        if not calendar_year_supported(year):
+            return Response(status=404)
         try:
             date = timezone.now().replace(year=year, month=month, day=day)
         except ValueError:
@@ -67,6 +82,8 @@ class MonthView(APIView):
     permission_classes = [ReadOnly]
 
     def get(self, request, year, month):
+        if not calendar_year_supported(year):
+            return Response(status=404)
         calendar_year = get_calendar_year(year, request.GET.get("calendar", "ACNA_BCP2019"))
         serializer = DaySerializer(
             [date for date in calendar_year if date.date.month == month and date.date.year == year], many=True
@@ -78,6 +95,8 @@ class YearView(APIView):
     permission_classes = [ReadOnly]
 
     def get(self, request, year):
+        if not calendar_year_supported(year):
+            return Response(status=404)
         calendar = request.GET.get("calendar", "ACNA_BCP2019")
         church_year = cache.get(f"{year}_{calendar}") if site_settings.USE_CALENDAR_CACHE else None
         if not church_year:
