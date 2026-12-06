@@ -845,7 +845,12 @@ class ReadingModule(Module):
             text = Scripture.objects.get(passage=reading.short_citation)
             citation = reading.short_citation
 
-        text = getattr(text, translation)
+        # Not every passage has every translation (e.g. a Eucharistic lesson
+        # with no NVI text); fall back the same way the office lessons do
+        # rather than passing None on to handle_html.
+        text, _ = scripture_translation(text, translation)
+        if not text:
+            return []
         text = self.remove_headings_if_needed(text)
         voice = GenericDailyOfficeSerializer.reading_voice(text)
         text = GenericDailyOfficeSerializer.handle_html(text, html=True, no_generate=True, voice=voice)
