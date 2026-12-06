@@ -37,7 +37,7 @@
     "@fontsource/source-sans-3": "^5.3.1",
     "@vitejs/plugin-vue": "^6.0.10",
     "axios": "^1.21.0",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.0",
     "firebase": "^13.1.0",
     "qrcode.vue": "^3.11.0",
     "vue": "^3.5.44",
