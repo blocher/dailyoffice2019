@@ -21,10 +21,10 @@
 </template>
 
 <script setup>
-import { Browser } from '@capacitor/browser';
+import { openExternal } from '@/helpers/externalLinks';
 
 async function openLink() {
-  await Browser.open({ url: 'https://ko-fi.com/dailyoffice' });
+  await openExternal('https://ko-fi.com/dailyoffice');
 }
 </script>
 

@@ -35,7 +35,7 @@
 </template>
 
 <script setup>
-import { Browser } from '@capacitor/browser';
+import { openExternal } from '@/helpers/externalLinks';
 import { Capacitor } from '@capacitor/core';
 import AHPLogo from '@/components/AHPLogo.vue';
 import DonationPrompt from '@/components/DonationPrompt.vue';
@@ -51,7 +51,7 @@ const links = {
 };
 
 async function open(url) {
-  await Browser.open({ url });
+  await openExternal(url);
 }
 </script>
 
