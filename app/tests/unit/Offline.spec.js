@@ -415,6 +415,22 @@ describe('the offline-aware adapter', () => {
     expect(stored.fetchedAt).toBe(1000);
   });
 
+  it('skips an empty stored record when listing what is stored', async () => {
+    // BugSnag 6b126f5e54bff5cb6ab34506: a null record threw while indexing.
+    await db.put('responses', null, 'broken');
+    await db.put('responses', {
+      key: 'psalms',
+      fetchedAt: 1,
+      schema: 1,
+      kind: 'reference',
+    });
+    expect(await readStoredInfo('psalms')).toMatchObject({
+      key: 'psalms',
+      fetchedAt: 1,
+    });
+    expect(await readStoredInfo('broken')).toBeNull();
+  });
+
   it('learns what another tab or the service worker stored', async () => {
     const key = 'psalms';
     expect(await readStoredInfo(key)).toBeNull();
