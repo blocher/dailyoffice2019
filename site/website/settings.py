@@ -406,6 +406,8 @@ REST_FRAMEWORK = {
         *(["rest_framework.renderers.BrowsableAPIRenderer"] if DEBUG else []),
     ],
     "DEFAULT_CONTENT_NEGOTIATION_CLASS": "website.api_negotiation.FirstRendererFallbackNegotiation",
+    # A saturated DB pool answers 503 Retry-After instead of a 500 (website/api_exceptions.py).
+    "EXCEPTION_HANDLER": "website.api_exceptions.api_exception_handler",
 }
 # IS this right?
 
