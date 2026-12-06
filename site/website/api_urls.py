@@ -33,6 +33,7 @@ from office.api.views.resources import (
     GroupedCollectsViewSet,
 )
 from analytics.views import AnalyticsEventView, OfflineOfficeViewsView
+from office.api.views.book import BookExportView, BookStatusView
 from office.api.views.offline import ContentChangesView
 from office.api.views.pointing import PointingEditorView, PointingPreviewView, PointingProposalView
 from office.readings_audio import ReadingsAudioView
@@ -79,6 +80,14 @@ urlpatterns = podcast_urlpatterns + [
     ),
     path(r"api/v1/calendar/<int:year>-<int:month>-<int:day>", DayView.as_view(), name="day_view"),
     path(r"api/v1/readings/<int:year>-<int:month>-<int:day>", ReadingsView.as_view(), name="readings"),
+    path("api/v1/book_export", BookExportView.as_view(), name="book_export"),
+    path("api/v1/book_export/<uuid:ticket>", BookStatusView.as_view(), name="book_export_status"),
+    path(
+        "api/v1/book_export/<uuid:ticket>/pdf",
+        BookStatusView.as_view(),
+        {"download": True},
+        name="book_export_download",
+    ),
     path(
         r"api/v1/readings_audio/<str:kind>/<int:year>-<int:month>-<int:day>",
         ReadingsAudioView.as_view(),

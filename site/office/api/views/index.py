@@ -35,7 +35,7 @@ from rest_framework.viewsets import ViewSet
 
 from churchcal.api.permissions import ReadOnly
 from churchcal.api.serializer import DaySerializer, CommemorationSerializer
-from churchcal.calculations import get_calendar_date, get_church_year
+from churchcal.calculations import get_calendar_date
 from churchcal.models import Commemoration
 from office import audio_builds, response_cache
 from office.alternate_readings import alternate_first_lesson, scripture_translation
@@ -416,11 +416,13 @@ class MPOpeningSentence(Module):
 class Office(object):
     tag = "office"
 
-    def __init__(self, request, year, month, day):
+    def __init__(self, request, year, month, day, *, office_settings=None, calendar_day=None):
 
-        self.settings = Settings(request)
+        self.settings = Settings(request) if office_settings is None else office_settings
 
-        self.date = get_calendar_date("{}-{}-{}".format(year, month, day))
+        self.date = (
+            calendar_day if calendar_day is not None else get_calendar_date("{}-{}-{}".format(year, month, day))
+        )
 
         try:
             self.office_readings = HolyDayOfficeDay.objects.get(commemoration=self.date.primary)
@@ -3055,11 +3057,25 @@ class Compline(Office):
 
 
 class Readings(Module):
-    def __init__(self, request, year, month, day, translation="esv", psalms="contemporary", style="whole_verse"):
-        self.settings = Settings(request)
+    def __init__(
+        self,
+        request,
+        year,
+        month,
+        day,
+        translation="esv",
+        psalms="contemporary",
+        style="whole_verse",
+        *,
+        office_settings=None,
+        calendar_day=None,
+    ):
+        self.settings = Settings(request) if office_settings is None else office_settings
 
-        self.date = get_calendar_date("{}-{}-{}".format(year, month, day))
-        self.mass_year = get_church_year("{}-{}-{}".format(year, month, day)).mass_year
+        self.date = (
+            calendar_day if calendar_day is not None else get_calendar_date("{}-{}-{}".format(year, month, day))
+        )
+        self.mass_year = self.date.year.mass_year
         self.translation = translation
         self.psalms = psalms
         self.style = style
