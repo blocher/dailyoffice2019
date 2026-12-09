@@ -1,12 +1,25 @@
 from unittest import mock
 
+import psycopg
 from django.db import OperationalError
+from psycopg.errors import AdminShutdown
 from django.test import SimpleTestCase
 from psycopg_pool import PoolTimeout
 from rest_framework.test import APIRequestFactory
 from rest_framework.views import APIView
 
-from website.api_exceptions import is_pool_timeout
+from website.api_exceptions import is_connection_lost, is_pool_timeout
+
+
+def wrapped(cause):
+    """``cause`` as Django raises it: an OperationalError chained from psycopg."""
+    try:
+        try:
+            raise cause
+        except Exception as inner:
+            raise OperationalError(*inner.args) from inner
+    except OperationalError as outer:
+        return outer
 
 
 def pool_timeout():
@@ -51,7 +64,7 @@ class PoolTimeoutHandlerTests(SimpleTestCase):
 
     def test_other_database_errors_are_not_swallowed(self):
         with self.assertRaises(OperationalError):
-            call(OperationalError("server closed the connection unexpectedly"))
+            call(OperationalError("deadlock detected"))
 
     def test_api_exceptions_keep_default_handling(self):
         from rest_framework.exceptions import NotFound
@@ -63,3 +76,36 @@ class PoolTimeoutHandlerTests(SimpleTestCase):
         self.assertTrue(is_pool_timeout(OperationalError("couldn't get a connection after 10.00 sec")))
         self.assertFalse(is_pool_timeout(OperationalError("deadlock detected")))
         self.assertFalse(is_pool_timeout(ValueError("couldn't get a connection after 10.00 sec")))
+
+
+class ConnectionLostHandlerTests(SimpleTestCase):
+    """A Postgres restart mid-request (BugSnag 6b19431978fc3d879074472c, 6b19431d36cc144357288e47)."""
+
+    def test_admin_shutdown_is_a_503_with_retry_after(self):
+        error = wrapped(AdminShutdown("terminating connection due to administrator command"))
+        with mock.patch("bugsnag.notify") as notify:
+            response = call(error)
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response["Retry-After"], "5")
+        self.assertEqual(response["Cache-Control"], "no-store")
+        self.assertIn("restarting", response.data["detail"])
+        notify.assert_called_once()
+        self.assertEqual(notify.call_args.kwargs["severity"], "warning")
+
+    def test_closed_connection_is_a_503(self):
+        with mock.patch("bugsnag.notify"):
+            response = call(wrapped(psycopg.OperationalError("the connection is closed")))
+        self.assertEqual(response.status_code, 503)
+
+    def test_reporting_failure_still_answers_503(self):
+        error = wrapped(AdminShutdown("terminating connection due to administrator command"))
+        with mock.patch("bugsnag.notify", side_effect=RuntimeError("offline")):
+            self.assertEqual(call(error).status_code, 503)
+
+    def test_detection(self):
+        self.assertTrue(is_connection_lost(wrapped(AdminShutdown("anything"))))
+        self.assertTrue(is_connection_lost(OperationalError("the connection is closed")))
+        self.assertTrue(is_connection_lost(OperationalError("server closed the connection unexpectedly")))
+        self.assertFalse(is_connection_lost(OperationalError("deadlock detected")))
+        self.assertFalse(is_connection_lost(ValueError("the connection is closed")))
+        self.assertFalse(is_connection_lost(pool_timeout()))
