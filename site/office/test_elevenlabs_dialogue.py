@@ -63,6 +63,20 @@ class DialogueTests(SimpleTestCase):
             self.assertEqual(session.previous, [])
             self.assertEqual(DialogueSession(ElevenLabsTTSProvider()).previous, [])
 
+    def test_cached_audio_and_timing_are_readable_by_other_users(self):
+        # BugSnag 6b1a504f36cc1443577bf989: 0600 temp files made the sidecar
+        # unreadable to a process running as a different user.
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            override_settings(MEDIA_ROOT=directory),
+            patch("office.elevenlabs_dialogue.requests.post", return_value=self.response()),
+        ):
+            DialogueSession(ElevenLabsTTSProvider()).clip(self.lines())
+            published = [p for p in (Path(directory) / "elevenlabs").iterdir() if p.suffix in (".mp3", ".json")]
+            self.assertEqual(sorted(p.suffix for p in published), [".json", ".mp3"])
+            for path in published:
+                self.assertEqual(path.stat().st_mode & 0o777, 0o644, path.name)
+
     def test_expired_context_is_not_sent_and_failures_report(self):
         with (
             tempfile.TemporaryDirectory() as directory,
