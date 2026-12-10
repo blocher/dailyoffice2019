@@ -23,6 +23,8 @@ from office.audio_spend import paid_before, record_generation, report_regenerati
 # beyond this means the audio really was cut off.
 SEGMENT_END_TOLERANCE_SECONDS = 0.06
 MAX_REQUEST_CHARACTERS = 2000
+# Cached clips are shared between the users that build audio and serve it.
+CACHE_FILE_MODE = 0o644
 
 
 class DialogueTimingError(ValueError):
@@ -529,13 +531,18 @@ class DialogueSession:
                         except Exception:
                             pass  # Telemetry must not discard validated playback.
                 # Publish only complete audio; cache contains no office-specific line IDs.
+                # NamedTemporaryFile creates 0600 files; publish them world-readable
+                # (as podcasts/builder.py does) so the web server and the other
+                # users that build or serve audio can read the cached clip.
                 with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
                     handle.write(audio)
                     temporary = handle.name
+                os.chmod(temporary, CACHE_FILE_MODE)
                 os.replace(temporary, path)
                 with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as handle:
                     json.dump(cache_data if cache_data is not None else timing, handle)
                     temporary_metadata = handle.name
+                os.chmod(temporary_metadata, CACHE_FILE_MODE)
                 os.replace(temporary_metadata, sidecar)
                 rid = response.headers.get("request-id")
                 if rid:
