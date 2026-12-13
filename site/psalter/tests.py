@@ -1170,3 +1170,16 @@ class CantaiFailureTests(SimpleTestCase):
                 check=True,
             ).stdout.strip()
             self.assertEqual(rate, "44100")
+
+
+class PsalmDetailApiTests(TestCase):
+    def test_psalm_by_number(self):
+        Psalm.objects.create(number=23)
+        response = self.client.get("/api/v1/psalms/23/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["number"], 23)
+
+    def test_identifier_that_is_neither_uuid_nor_number_is_not_found(self):
+        # Bugsnag 6b1da72f78fc3d8790baba22: /api/v1/psalms/ahp-card__logo/ raised a ValueError.
+        response = self.client.get("/api/v1/psalms/ahp-card__logo/")
+        self.assertEqual(response.status_code, 404)
