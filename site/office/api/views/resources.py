@@ -2,6 +2,7 @@ from uuid import UUID
 
 from django.db.models import Prefetch, Q
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -151,7 +152,13 @@ class PsalmsViewSet(ViewSet):
             uuid_obj = UUID(kwargs["pk"], version=4)
             psalm = self.queryset.filter(Q(pk=kwargs["pk"])).first()
         except ValueError:
-            psalm = self.queryset.filter(Q(number=kwargs["pk"])).first()
+            # Neither a UUID nor a psalm number (e.g. a crawler requesting a
+            # CSS class name as a path): answer 404 instead of a 500.
+            try:
+                number = int(kwargs["pk"])
+            except ValueError:
+                raise NotFound()
+            psalm = self.queryset.filter(Q(number=number)).first()
         serializer = PsalmSerializer(psalm, many=False)
         return Response(serializer.data)
 
