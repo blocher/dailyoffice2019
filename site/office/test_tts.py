@@ -731,3 +731,26 @@ class RebuildAudioClipCommandTests(TestCase):
                 )
 
             self.assertFalse(os.path.exists(orphan_path))
+
+    def test_prune_orphans_keeps_cached_dialogue_audio(self):
+        # Dialogue clips have no AudioClip row; pruning one left its timing
+        # sidecar behind and the clip was paid for again (BugSnag 6b1e1e9578fc3d8790d7fe57).
+        with tempfile.TemporaryDirectory() as directory:
+            provider_dir = os.path.join(directory, "elevenlabs")
+            os.makedirs(provider_dir)
+            dialogue_path = os.path.join(provider_dir, "dialogue_" + "a" * 64 + ".mp3")
+            orphan_path = os.path.join(provider_dir, "orphan.mp3")
+            for path in (dialogue_path, orphan_path):
+                with open(path, "wb") as handle:
+                    handle.write(b"audio")
+
+            with override_settings(MEDIA_ROOT=directory):
+                call_command(
+                    "rebuild_audio_clip",
+                    "--prune-orphans",
+                    "--execute",
+                    stdout=StringIO(),
+                )
+
+            self.assertTrue(os.path.exists(dialogue_path))
+            self.assertFalse(os.path.exists(orphan_path))
