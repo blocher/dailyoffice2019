@@ -8,6 +8,9 @@ from office.api.views.tts import get_tts_provider, provider_names
 from office.audio_retention import is_permanent
 from office.models import AudioClip
 
+# Cached dialogue audio (office/elevenlabs_dialogue.py); see cleanup_full_audio_files.
+DIALOGUE_CLIP_PREFIX = "dialogue_"
+
 
 class Command(BaseCommand):
     help = (
@@ -201,7 +204,9 @@ class Command(BaseCommand):
         orphans = []  # (rel_name_for_known_lookup, absolute_path)
         for prefix, directory in scan_dirs:
             for entry in os.listdir(directory):
-                if not entry.endswith(".mp3"):
+                # ElevenLabs dialogue clips are cached outside AudioClip, so they
+                # never have a row; deleting one means paying to generate it again.
+                if not entry.endswith(".mp3") or entry.startswith(DIALOGUE_CLIP_PREFIX):
                     continue
                 full = os.path.join(directory, entry)
                 if not os.path.isfile(full) or is_permanent(full):
