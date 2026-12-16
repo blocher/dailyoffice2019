@@ -30,6 +30,7 @@
           role="toolbar"
           aria-label="Reading tools"
         >
+          <ChantTools v-if="modules" />
           <button
             type="button"
             class="office-tool"
@@ -162,6 +163,7 @@ import { DynamicStorage } from '@/helpers/storage';
 import AudioPlayer from '@/components/AudioPlayer.vue';
 import AudioPlayerMessage from '@/components/AudoPlayerMessage.vue';
 import OfficeContinue from '@/components/OfficeContinue.vue';
+import ChantTools from '@/chant/ChantTools.vue';
 import OfficeLines from '@/components/OfficeLines.vue';
 import { discoveryState } from '@/helpers/discovery';
 import DisplayDiscoveryCard from '@/components/DisplayDiscoveryCard.vue';
@@ -191,6 +193,7 @@ export default {
     AudioPlayerMessage,
     AudioPlayer,
     OfficeContinue,
+    ChantTools,
     OfficeLines,
     BookReader,
     DisplayDiscoveryCard,

@@ -25,6 +25,7 @@
         </p>
 
         <div class="canticle-tools">
+          <ChantTools />
           <UiSegmented
             :model-value="style"
             :options="styleOptions"
@@ -125,6 +126,7 @@
 </template>
 
 <script setup>
+import ChantTools from '@/chant/ChantTools.vue';
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useStore } from 'vuex';
@@ -298,7 +300,10 @@ watch(() => route.params.slug, setTitle);
 
 .canticle-tools {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
+  gap: var(--space-2);
   margin-top: var(--space-4);
 }
 
