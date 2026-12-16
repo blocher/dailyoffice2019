@@ -215,3 +215,10 @@
   font-size: 1.6rem;
   margin: var(--space-2) auto var(--space-1);
 }
+
+/* The sign of the cross (✠), where the "Sign of the Cross" setting marks it:
+   in red, as in the breviaries. */
+:is(#main, .book) .sign-of-the-cross {
+  color: var(--season-red);
+  font-weight: normal;
+}

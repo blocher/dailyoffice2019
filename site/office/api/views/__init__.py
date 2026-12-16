@@ -2,6 +2,7 @@ from django.utils.functional import cached_property
 from django.utils.safestring import mark_safe
 
 from office.api.line import Line, file_to_lines
+from office.api.sign_of_the_cross import add_signs_of_the_cross, show_signs_of_the_cross
 from office.api.translations import translate as _translate_text, is_chinese
 from office.utils import chinese_books, spanish_books
 from office.utils import generate_uuid_from_string
@@ -146,6 +147,9 @@ class Module(object):
             line["audio_id"] = generate_uuid_from_string(line["content"])
             line["id"] = f"{self.get_safe_name()}_{i}_{line['audio_id']}"
             i = i + 1
+        # After the audio ids, so the office audio is the same either way.
+        if show_signs_of_the_cross(getattr(self.office, "settings", None)):
+            lines = add_signs_of_the_cross(lines)
         return lines
 
     def get_lines(self):

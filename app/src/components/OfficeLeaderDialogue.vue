@@ -7,17 +7,18 @@
     </div>
     <div class="column right">
       <span :data-line-id="line.id"></span>
-      <p>{{ line.content }}</p>
+      <p><SignedText :text="line.content" /></p>
     </div>
   </div>
 </template>
 
 <script>
 // @ is an alias to /src
+import SignedText from '@/components/SignedText.vue';
 
 export default {
   name: 'Office Leader Dialogue',
-  components: {},
+  components: { SignedText },
   props: ['line'],
 };
 </script>

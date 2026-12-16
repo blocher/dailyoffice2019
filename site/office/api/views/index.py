@@ -4828,6 +4828,11 @@ SETTING_UI_METADATA = {
         "ui_priority": 200,
         "ui_keywords": ["priest", "lay", "deacon"],
     },
+    "sign_of_the_cross": {
+        "ui_category": "Prayer",
+        "ui_priority": 205,
+        "ui_keywords": ["cross", "sign of the cross", "crossing", "symbols", "anglo-catholic"],
+    },
     "morning_prayer_invitatory": {
         "ui_category": "Prayer",
         "ui_priority": 210,
