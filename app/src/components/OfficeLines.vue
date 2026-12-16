@@ -19,6 +19,7 @@
       <OfficeLeaderDialogue
         v-if="line.line_type === 'leader_dialogue'"
         :line="line"
+        :drop-cap="module.dropCaps.has(index)"
       />
       <OfficeCongregation
         v-if="line.line_type === 'congregation'"
@@ -28,6 +29,7 @@
       <OfficeCongregationDialogue
         v-if="line.line_type === 'congregation_dialogue'"
         :line="line"
+        :drop-cap="module.dropCaps.has(index)"
       />
       <OfficeRubric v-if="line.line_type === 'rubric'" :line="line" />
       <OfficeSpacer v-if="line.line_type === 'spacer'" />
@@ -60,8 +62,9 @@ const props = defineProps({
 
 const NO_DROP_CAPS = new Set();
 
-// Speaker lines are for the audio only. With drop caps on, each psalm and
-// Gloria Patri opens with one (see helpers/dropCap.js).
+// Speaker lines are for the audio only. With drop caps on, each psalm,
+// canticle, prayer and set of versicles opens with one (see
+// helpers/dropCap.js).
 const shownModules = computed(() =>
   props.modules.map((module) => {
     const lines = module.lines.filter((l) => l.line_type !== 'speaker');

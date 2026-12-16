@@ -44,20 +44,22 @@ class Line(dict):
 
 # Lines that are said or sung, as opposed to headings, rubrics and dialogue.
 DROP_CAP_LINE_TYPES = ("leader", "congregation", "reader")
+DIALOGUE_LINE_TYPES = ("leader_dialogue", "congregation_dialogue")
 
 
-def drop_cap(lines):
+def drop_cap(lines, dialogue=False):
     """Flag the first spoken line of a text (a canticle, creed, collect, ...) to open with a drop cap.
 
     Only the flag is added; the app shows the initial when the reader has chosen drop caps.
-    Versicles and other dialogue lines are never flagged.
+    With dialogue=True a versicle can open the text too (the preces, suffrages, a dismissal).
     """
+    line_types = DROP_CAP_LINE_TYPES + (DIALOGUE_LINE_TYPES if dialogue else ())
     lines = list(lines)
     for index, line in enumerate(lines):
         if (
             isinstance(line, dict)
             # Text files pad their columns; lines are stripped later, in Module.strip_line.
-            and str(line.get("line_type") or "congregation").strip() in DROP_CAP_LINE_TYPES
+            and str(line.get("line_type") or "congregation").strip() in line_types
             and str(line.get("content") or "").strip()
         ):
             flagged = copy.copy(line)

@@ -99,6 +99,15 @@ const PSALM_HEADING = /^(Psalm|Salmo|詩篇)\s/;
 const GLORIA_PATRI =
   /^(Glory be to the Father|Gloria al Padre|但願榮耀歸於聖父)/;
 
+// Lines the server may flag (office.api.line.drop_cap).
+const FLAGGED_LINE_TYPES = [
+  'leader',
+  'congregation',
+  'reader',
+  'leader_dialogue',
+  'congregation_dialogue',
+];
+
 function isVerse(line) {
   return (
     line.indented === 'hangingIndent' &&
@@ -109,20 +118,17 @@ function isVerse(line) {
 /*
   The indexes of an office module's lines that open with a drop cap: the
   first half-verse after each psalm's heading, each Gloria Patri (as in the
-  St. Bernard Breviary), and the lines the server flags with drop_cap (the
-  first line of each canticle, creed, confession, Lord's Prayer, collect,
-  closing prayer and of the Great Litany). The versicle "Glory be to the
-  Father" in the opening dialogue is a dialogue line, not a verse, and is left
-  plain. Lines are numbered as the module lists them.
+  St. Bernard Breviary), and the lines the server flags with drop_cap: the
+  first line of each canticle, creed, confession, absolution, Lord's Prayer,
+  collect, closing prayer, opening sentence, dismissal and grace, of the Great
+  Litany, and the first versicle of each set (the preces, suffrages). Lines
+  are numbered as the module lists them.
 */
 export function officeDropCapLines(lines) {
   const opening = new Set();
   let inPsalm = false;
   (lines || []).forEach((line, index) => {
-    if (
-      line.drop_cap &&
-      ['leader', 'congregation', 'reader'].includes(line.line_type)
-    ) {
+    if (line.drop_cap && FLAGGED_LINE_TYPES.includes(line.line_type)) {
       opening.add(index);
     }
     if (line.line_type === 'heading') {

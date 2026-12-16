@@ -101,6 +101,35 @@ describe('drop caps on psalms', () => {
     expect(opened[1].text()).toContain('Glory be to the Father');
   });
 
+  it('opens a set of versicles with a two-line initial', () => {
+    displayState.dropCaps = true;
+    const wrapper = mount(OfficeLines, {
+      props: {
+        modules: [
+          {
+            name: 'Preces',
+            lines: [
+              { content: 'The Preces', line_type: 'heading' },
+              {
+                content: 'O Lord, open our lips;',
+                line_type: 'leader_dialogue',
+                drop_cap: true,
+              },
+              {
+                content: 'And our mouth shall proclaim your praise.',
+                line_type: 'congregation_dialogue',
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const opened = wrapper.findAll('p.drop-cap');
+    expect(opened).toHaveLength(1);
+    expect(opened[0].classes()).toContain('drop-cap--dialogue');
+    expect(opened[0].text()).toBe('O Lord, open our lips;');
+  });
+
   it('leaves office psalms plain with drop caps off', () => {
     const wrapper = mount(OfficeLines, { props: { modules: MODULES } });
     expect(wrapper.findAll('.drop-cap')).toHaveLength(0);

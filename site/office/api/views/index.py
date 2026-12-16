@@ -257,6 +257,7 @@ class Settings(dict):
 
 class MPOpeningSentence(Module):
     name = "Opening Sentence"
+    opens_with_drop_cap = True
 
     def get_sentence(self):
         if "Thanksgiving Day" in self.office.date.primary.name:
@@ -474,6 +475,9 @@ class Confession(Module):
         )
 
     def get_absolution_lines(self):
+        return drop_cap(self.get_absolution())
+
+    def get_absolution(self):
         language_style = self.office.settings["language_style"]
         lay = self.office.settings["absolution"] == "lay"
         if lay:
@@ -509,6 +513,7 @@ class Confession(Module):
 
 class Preces(Module):
     name = "Preces"
+    opens_with_drop_cap = True
 
     def get_lines(self):
         language_style = self.office.settings["language_style"]
@@ -1383,11 +1388,11 @@ class Prayers(Module):
 
         pronoun = "thy" if language_style == "traditional" else "your"
         suffrages = self._ftl(self.get_suffrages_file_name())
-        suffrages = self.add_names(suffrages)
+        suffrages = drop_cap(self.add_names(suffrages), dialogue=True)
         return (
             [
                 Line("The Prayers", "heading"),
-                Line("The Lord be with you.", "leader_dialogue", preface="Officiant"),
+                Line("The Lord be with you.", "leader_dialogue", preface="Officiant", drop_cap=True),
                 Line(f"And with {pronoun} spirit.", "congregation_dialogue", preface="People"),
                 Line("Let us pray.", "leader_dialogue", preface="Officiant"),
                 Line("The People kneel or stand.", "rubric"),
@@ -1707,7 +1712,7 @@ class Dismissal(Module):
 
         lines = [
             Line("Dismissal and Grace", "heading"),
-            Line(officiant, "leader_dialogue"),
+            Line(officiant, "leader_dialogue", drop_cap=True),
             Line(people, "congregation_dialogue"),
         ]
 
@@ -1723,7 +1728,7 @@ class Dismissal(Module):
             lines
             + [Line("", "spacer")]
             + [
-                Line(self.t(grace[part]), "leader"),
+                Line(self.t(grace[part]), "leader", drop_cap=True),
                 Line(self.t("Amen."), "congregation"),
                 Line(self.t(grace["citation"]), "citation"),
             ]
@@ -1867,6 +1872,7 @@ class FamilyRubricSection(Module):
 
 class FamilyMorningOpeningSentence(Module):
     name = "Opening Sentence"
+    opens_with_drop_cap = True
 
     def get_lines(self):
         setting = self.office.settings["family-opening-sentence"]
@@ -1887,6 +1893,7 @@ class FamilyMorningOpeningSentence(Module):
 
 class FamilyMiddayOpeningSentence(Module):
     name = "Opening Sentence"
+    opens_with_drop_cap = True
 
     def get_lines(self):
         setting = self.office.settings["family-opening-sentence"]
@@ -1927,6 +1934,7 @@ class FamilyCloseOfDayHymn(Module):
 
 class FamilyCloseOfDayClosingSentence(Module):
     name = "Closing Sentence"
+    opens_with_drop_cap = True
 
     def get_lines(self):
         return [
@@ -1941,6 +1949,7 @@ class FamilyCloseOfDayClosingSentence(Module):
 
 class FamilyEarlyEveningOpeningSentence(Module):
     name = "Opening Sentence"
+    opens_with_drop_cap = True
 
     def get_lines(self):
         setting = self.office.settings["family-opening-sentence"]
@@ -1963,6 +1972,7 @@ class FamilyEarlyEveningOpeningSentence(Module):
 
 class FamilyCloseOfDayOpeningSentence(Module):
     name = "Opening Sentence"
+    opens_with_drop_cap = True
 
     def get_lines(self):
         setting = self.office.settings["family-opening-sentence"]
@@ -2475,6 +2485,7 @@ class EveningPrayer(Office):
 
 class MiddayInvitatory(Module):
     name = "Invitatory"
+    opens_with_drop_cap = True
 
     @property
     def alleluia(self):
@@ -2634,8 +2645,8 @@ class MiddayPrayers(Module):
         suffrages_2_file_name = (
             "midday_suffrages_2_traditional" if language_style == "traditional" else "midday_suffrages_2"
         )
-        suffrages_1 = self._ftl(suffrages_1_file_name)
-        suffrages_2 = self._ftl(suffrages_2_file_name)
+        suffrages_1 = drop_cap(self._ftl(suffrages_1_file_name), dialogue=True)
+        suffrages_2 = drop_cap(self._ftl(suffrages_2_file_name), dialogue=True)
         return (
             [
                 Line("The Prayers", "heading"),
@@ -2685,8 +2696,13 @@ class MiddayConclusion(Module):
     def get_lines(self):
         language_style = self.office.settings["language_style"]
         file_name = "midday_conclusion_traditional" if language_style == "traditional" else "midday_conclusion"
-        lines = self._ftl(file_name)
-        return [self.add_alleluia((line)) for line in lines]
+        lines = [self.add_alleluia((line)) for line in self._ftl(file_name)]
+        # The dismissal, then the grace after the rubric that introduces it.
+        grace = next(
+            (index for index, line in enumerate(lines) if str(line.get("line_type", "")).strip() == "rubric"),
+            len(lines),
+        )
+        return drop_cap(lines[:grace], dialogue=True) + drop_cap(lines[grace:], dialogue=True)
 
 
 class MiddayPrayer(Office):
@@ -2705,6 +2721,7 @@ class MiddayPrayer(Office):
 
 class ComplineOpeningSentence(Module):
     name = "Opening Sentence"
+    opens_with_drop_cap = True
 
     # heading
     # subheading
@@ -2760,6 +2777,7 @@ class ComplineConfession(Module):
                 Line(
                     "May almighty God grant us forgiveness of all our sins, and the grace and comfort of the Holy Spirit. ",
                     "leader",
+                    drop_cap=True,
                 ),
                 Line("Amen.", "congregation"),
             ]
@@ -2768,6 +2786,7 @@ class ComplineConfession(Module):
 
 class ComplineInvitatory(Module):
     name = "Invitatory"
+    opens_with_drop_cap = True
 
     # heading
     # subheading
@@ -2953,7 +2972,7 @@ class ComplinePrayers(AdditionalCollects):
         pater = drop_cap(self._ftl(pater_file))
         dialogue = [
             Line("The Prayers", "heading"),
-            Line("Into your hands, O Lord, I commend my spirit;", "leader_dialogue"),
+            Line("Into your hands, O Lord, I commend my spirit;", "leader_dialogue", drop_cap=True),
             Line("For you have redeemed me, O Lord, O God of truth.", "congregation_dialogue"),
             Line("Keep me, O Lord, as the apple of your eye;", "leader_dialogue"),
             Line("Hide me under the shadow of your wings.", "congregation_dialogue"),
@@ -2961,7 +2980,7 @@ class ComplinePrayers(AdditionalCollects):
         ]
         traditional_dialogue = [
             Line("The Prayers", "heading"),
-            Line("Into thy hands, O Lord, I commend my spirit;", "leader_dialogue"),
+            Line("Into thy hands, O Lord, I commend my spirit;", "leader_dialogue", drop_cap=True),
             Line("For thou hast redeemed me, O Lord, thou God of truth.", "congregation_dialogue"),
             Line("Keep me, O Lord, as the apple of thine eye;", "leader_dialogue"),
             Line("Hide me under the shadow of thy wings.", "congregation_dialogue"),
@@ -2970,13 +2989,13 @@ class ComplinePrayers(AdditionalCollects):
 
         dialogue_2 = [
             Line("", "spacer"),
-            Line("O Lord, hear our prayer", "leader_dialogue"),
+            Line("O Lord, hear our prayer", "leader_dialogue", drop_cap=True),
             Line("And let our cry come to you.", "congregation_dialogue"),
             Line("Let us pray.", "leader_dialogue"),
         ]
         traditional_dialogue_2 = [
             Line("", "spacer"),
-            Line("O Lord, hear our prayer;", "leader_dialogue"),
+            Line("O Lord, hear our prayer;", "leader_dialogue", drop_cap=True),
             Line("And let our cry come unto thee.", "congregation_dialogue"),
             Line("Let us pray.", "leader_dialogue"),
         ]
@@ -3033,12 +3052,13 @@ class ComplineConclusion(Module):
     def get_lines(self):
         return [
             Line("The Dismissal", "heading"),
-            Line("Let us bless the Lord.", "leader_dialogue"),
+            Line("Let us bless the Lord.", "leader_dialogue", drop_cap=True),
             Line("Thanks be to God.", "congregation_dialogue"),
             Line("The Officiant concludes with the following", "rubric"),
             Line(
                 "The almighty and merciful Lord, Father, Son, and Holy Spirit, bless us and keep us, this night and evermore.",
                 "leader_dialogue",
+                drop_cap=True,
             ),
             Line("Amen.", "congregation_dialogue"),
         ]

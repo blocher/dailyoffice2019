@@ -205,6 +205,20 @@
   display: none;
 }
 
+/* Versicles sit one to a row beside "Officiant" and "People", so the
+   initial that opens a set of them is two lines tall, as in the Breviary. */
+:is(#main, .book) p.drop-cap--dialogue::first-letter {
+  font-size: 3.1em;
+}
+
+@supports (initial-letter: 2) or (-webkit-initial-letter: 2) {
+  :is(#main, .book) p.drop-cap--dialogue::first-letter {
+    font-size: inherit;
+    -webkit-initial-letter: 2;
+    initial-letter: 2;
+  }
+}
+
 /* A psalm's opening verse: the initial takes the verse number's place at
    the margin rather than hanging into it. */
 :is(#main, .book) p.drop-cap:is(.hangingIndent, .hanging-indent) {

@@ -164,8 +164,13 @@ describe('officeDropCapLines', () => {
         line_type: 'leader_dialogue',
         drop_cap: true,
       },
+      {
+        content: 'And our mouth shall proclaim your praise.',
+        line_type: 'congregation_dialogue',
+      },
+      { content: 'All stand.', line_type: 'rubric', drop_cap: true },
     ];
-    expect([...officeDropCapLines(lines)]).toEqual([1, 3]);
+    expect([...officeDropCapLines(lines)]).toEqual([1, 3, 4]);
   });
 
   it('leaves other offices alone', () => {
