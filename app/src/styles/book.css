@@ -170,14 +170,16 @@
   color: var(--season-red);
 }
 
-/* Drop caps (a display setting): a reading opens with a large red initial
-   and its first line in small capitals, as in printed breviaries. Marked by
-   src/helpers/dropCap.js. The verse number before the first word is hidden;
-   the citation above names it. */
+/* Drop caps (a display setting): a reading opens with a red Lombardic
+   initial and its first line in small capitals, as in the St. Bernard
+   Breviary. Marked by src/helpers/dropCap.js. The verse number before the
+   first word is hidden; the citation above names it. Letters the Lombardic
+   font lacks (accented or non-Latin) fall back to the reading face. */
 :is(#main, .book) p.drop-cap::first-letter {
   float: left;
-  margin: 0.04em 0.08em 0 0;
-  font-size: 5.4em;
+  font-family: 'Junicode Lombardic', var(--font-reading);
+  margin: 0.14em 0.08em 0 0;
+  font-size: 4.6em;
   font-weight: 400;
   line-height: 0.8;
   color: var(--season-red);
