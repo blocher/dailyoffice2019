@@ -108,13 +108,13 @@
       <div class="display-row__copy">
         <h3 class="display-row__label">Drop caps</h3>
         <p class="display-row__hint">
-          Open each reading with a large red initial and its first line in small
-          capitals, as in a printed breviary.
+          Open each reading and psalm with a red initial and its first line in
+          small capitals, as in a printed breviary.
         </p>
       </div>
       <UiSwitch
         :model-value="state.dropCaps"
-        label="Open readings with a drop cap"
+        label="Open readings and psalms with a drop cap"
         @update:model-value="setDropCaps"
       />
     </section>

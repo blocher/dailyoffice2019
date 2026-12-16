@@ -178,8 +178,15 @@
               v-if="verse.first_half"
               :ref="(el) => setVerseRef(verse.number, el)"
             >
-              <p class="hangingIndent extra-space-before">
-                <sup v-if="!(showChant && verse.chant)">{{ verse.number }}</sup>
+              <p
+                class="hangingIndent extra-space-before"
+                :class="{ 'drop-cap': verse.number === dropCapVerse }"
+              >
+                <sup
+                  v-if="!(showChant && verse.chant)"
+                  :class="{ 'drop-cap-number': verse.number === dropCapVerse }"
+                  >{{ verse.number }}</sup
+                >
                 <sup v-else
                   ><button
                     type="button"
@@ -217,8 +224,15 @@
               {{ verse.section_heading }}
             </h4>
             <span v-if="verse.first_half_tle">
-              <p class="hangingIndent extra-space-before">
-                <sup>{{ verse.number }}</sup> {{ verse.first_half_tle }} *
+              <p
+                class="hangingIndent extra-space-before"
+                :class="{ 'drop-cap': verse.number === dropCapVerse }"
+              >
+                <sup
+                  :class="{ 'drop-cap-number': verse.number === dropCapVerse }"
+                  >{{ verse.number }}</sup
+                >
+                {{ verse.first_half_tle }} *
               </p>
               <p class="indent">
                 {{ verse.second_half_tle }}
@@ -326,6 +340,16 @@ export default {
     },
     showChant() {
       return this.display.chantMode && this.hasChant && !this.traditional;
+    },
+    // With drop caps on, the psalm opens with one at its first verse, unless
+    // that verse's number is the chant player's "play from here" button.
+    dropCapVerse() {
+      if (!this.display.dropCaps) return null;
+      const first = (this.psalm?.verses || []).find((verse) =>
+        this.traditional ? verse.first_half_tle : verse.first_half
+      );
+      if (!first || (this.showChant && first.chant)) return null;
+      return first.number;
     },
     chantVerseNumbers() {
       return (this.psalm?.verses || [])

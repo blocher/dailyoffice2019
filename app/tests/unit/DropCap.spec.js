@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markDropCap } from '@/helpers/dropCap';
+import { markDropCap, psalmDropCapLines } from '@/helpers/dropCap';
 
 function parse(html) {
   const element = document.createElement('div');
@@ -47,13 +47,73 @@ describe('markDropCap', () => {
     expect(result.querySelector('.drop-cap-number')).toBeNull();
   });
 
-  it('leaves psalms and text without paragraphs alone', () => {
-    const psalm =
-      "<div class='psalm'><p class='hanging-indent'><sup class='versenum'>1</sup> Behold now</p></div>";
-    const iframe = '<iframe src="https://www.esv.org/audio-player/John%201"></iframe>';
-    expect(markDropCap(psalm)).toBe(psalm);
+  it('opens each psalm on the Readings page with a drop cap', () => {
+    const psalm = (number) =>
+      `<div class='psalm'><h3>${number}</h3>` +
+      `<p class='hanging-indent'><sup class='versenum'>1</sup> Behold now *</p>` +
+      `<p class='indent'>all you servants</p>` +
+      `<p class='hanging-indent'><sup class='versenum'>2</sup> Lift up *</p></div>`;
+    const result = parse(markDropCap(psalm(134) + psalm(135)));
+    const opened = result.querySelectorAll('.drop-cap');
+    expect(opened).toHaveLength(2);
+    opened.forEach((paragraph) => {
+      expect(paragraph.querySelector('.versenum').classList).toContain(
+        'drop-cap-number'
+      );
+    });
+    expect(result.querySelectorAll('.drop-cap-number')).toHaveLength(2);
+  });
+
+  it('leaves text without paragraphs alone', () => {
+    const iframe =
+      '<iframe src="https://www.esv.org/audio-player/John%201"></iframe>';
     expect(markDropCap(iframe)).toBe(iframe);
     expect(markDropCap('')).toBe('');
     expect(markDropCap(null)).toBeNull();
+  });
+});
+
+describe('psalmDropCapLines', () => {
+  const verse = (content, line_type = 'leader', indented = 'hangingIndent') => ({
+    content,
+    line_type,
+    indented,
+  });
+
+  it("marks the first half-verse after each psalm's heading", () => {
+    const lines = [
+      { content: 'The Psalms', line_type: 'heading' },
+      { content: 'Thirty Day Cycle', line_type: 'subheading' },
+      { content: 'Psalm 30', line_type: 'heading' },
+      { content: 'Exaltabo te, Domine', line_type: 'subheading' },
+      verse('I will magnify you *'),
+      verse('for you have lifted me up', 'leader', 'indent'),
+      verse('O Lord my God *', 'congregation'),
+      { content: 'Psalm 31', line_type: 'heading' },
+      { content: 'In te, Domine, speravi', line_type: 'subheading' },
+      verse('In you, O Lord *'),
+      { content: 'Glory be to the Father', line_type: 'heading' },
+      verse('Glory be to the Father *'),
+    ];
+    expect([...psalmDropCapLines(lines)]).toEqual([4, 9]);
+  });
+
+  it('marks psalm headings in Spanish and Chinese', () => {
+    const lines = [
+      { content: 'Salmo 23', line_type: 'heading' },
+      verse('El Señor es mi pastor *'),
+      { content: '詩篇 23', line_type: 'heading' },
+      verse('耶和華是我的牧者 *'),
+    ];
+    expect([...psalmDropCapLines(lines)]).toEqual([1, 3]);
+  });
+
+  it('leaves other offices alone', () => {
+    const lines = [
+      { content: 'The Collect of the Day', line_type: 'heading' },
+      verse('Almighty God *'),
+    ];
+    expect(psalmDropCapLines(lines).size).toBe(0);
+    expect(psalmDropCapLines(undefined).size).toBe(0);
   });
 });

@@ -205,6 +205,13 @@
   display: none;
 }
 
+/* A psalm's opening verse: the initial takes the verse number's place at
+   the margin rather than hanging into it. */
+:is(#main, .book) p.drop-cap:is(.hangingIndent, .hanging-indent) {
+  margin-left: 0;
+  text-indent: 0;
+}
+
 /* Officiant / People call and response */
 :is(#main, .book) .row {
   display: flex;

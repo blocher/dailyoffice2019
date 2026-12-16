@@ -1,7 +1,9 @@
 <template>
   <span :data-line-id="line.id"></span>
-  <p :class="indentClass">
-    <sup v-if="line.preface">{{ line.preface }}&nbsp;</sup>
+  <p :class="[indentClass, { 'drop-cap': dropCap }]">
+    <sup v-if="line.preface" :class="{ 'drop-cap-number': dropCap }"
+      >{{ line.preface }}&nbsp;</sup
+    >
     <strong v-if="chant"
       ><ChantText :segments="chant" /><template v-if="asterisk"
         >&nbsp;*</template
@@ -21,7 +23,8 @@ import { displayState } from '@/helpers/displayPreferences';
 export default {
   name: 'Office Congregation',
   components: { ChantText },
-  props: ['line'],
+  // dropCap: this line opens a psalm (see OfficeLines.vue).
+  props: ['line', 'dropCap'],
   computed: {
     // Psalm lines carry plainsong pointing when the verse has been pointed.
     chant() {

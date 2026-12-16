@@ -3,7 +3,7 @@
   ===================
   Theme, text size, reading face, rubric style, the margin contents,
   whether audio controls show, whether psalms are pointed for chant, and
-  whether readings open with a drop cap. One
+  whether readings and psalms open with a drop cap. One
   reactive store shared by the header's Display panel, the Settings page, and
   the office page, so a change in one place shows everywhere at once.
   Values persist through DynamicStorage under the same keys the app has
@@ -104,7 +104,7 @@ export const displayState = reactive({
   audioEnabled: true,
   // Mark psalms for singing to plainsong tones (where they are pointed).
   chantMode: false,
-  // Open each scripture reading with a large red initial.
+  // Open each scripture reading and psalm with a red Lombardic initial.
   dropCaps: false,
   loaded: false,
 });
@@ -319,7 +319,7 @@ export async function setChantMode(enabled) {
   );
 }
 
-/** Open each scripture reading with a drop cap. */
+/** Open each scripture reading and psalm with a drop cap. */
 export async function setDropCaps(enabled) {
   displayState.dropCaps = Boolean(enabled);
   await DynamicStorage.setItem(
