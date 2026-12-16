@@ -4,24 +4,26 @@
       <p class="eyebrow">For your e-reader</p>
       <h1 class="page-title">Make an e-book</h1>
       <p class="page-lede">
-        Three months of the offices, prayed with your own settings, as an EPUB
+        A season of the church year, prayed with your own settings, as an EPUB
         for a Kindle or any other e-reader.
       </p>
     </header>
 
     <form class="ebook-form surface stack" @submit.prevent="build">
-      <UiField
-        label="Months"
-        for-id="ebook-quarter"
-        hint="A quarter at a time keeps the book quick to open and well within what Send to Kindle accepts."
-      >
+      <UiField label="Season" for-id="ebook-season" :hint="seasonHint">
         <UiSelect
-          id="ebook-quarter"
-          v-model="quarterKey"
-          :options="quarterOptions"
-          :disabled="busy"
+          id="ebook-season"
+          v-model="seasonId"
+          :options="seasonOptions"
+          :placeholder="seasonsLoading ? 'Finding the seasons…' : ''"
+          :disabled="busy || !seasons.length"
         />
       </UiField>
+      <UiAlert v-if="seasonsError" tone="error" :title="seasonsError">
+        <UiButton variant="secondary" size="sm" @click="findSeasons">
+          Try again
+        </UiButton>
+      </UiAlert>
 
       <fieldset
         v-for="group in groups"
@@ -92,11 +94,11 @@
           type="submit"
           variant="primary"
           icon="book"
-          :disabled="!chosen.length"
+          :disabled="!chosen.length || !season"
         >
           Make the e-book
         </UiButton>
-        <span class="ebook-count">
+        <span v-if="season" class="ebook-count">
           {{ plannedCount }} offices to download
         </span>
       </div>
@@ -113,32 +115,54 @@ import {
   buildEpub,
   downloadOffices,
   ebookFileName,
+  loadSeasons,
   officePage,
   planBook,
-  quarterDays,
-  quarterName,
-  quarterOf,
+  seasonDates,
 } from '@/helpers/ebook';
+import { monthUrl } from '@/offline/urls';
 import { saveFile } from '@/helpers/saveFile';
 import { DynamicStorage } from '@/helpers/storage';
 
 const store = useStore();
 
-// This quarter and the next five, so a book can be made ahead of time.
-const first = quarterOf(new Date());
-const quarters = Array.from({ length: 6 }, (_, index) => {
-  const n = first.quarter - 1 + index;
-  return { year: first.year + Math.floor(n / 4), quarter: (n % 4) + 1 };
-});
-const quarterOptions = quarters.map((q) => ({
-  value: `${q.year}-${q.quarter}`,
-  label: quarterName(q.year, q.quarter),
-}));
-const quarterKey = ref(quarterOptions[0].value);
-const selectedQuarter = computed(() => {
-  const [year, quarter] = quarterKey.value.split('-').map(Number);
-  return { year, quarter };
-});
+// The season we're in and the next three, so a book can be made ahead.
+const seasons = ref([]);
+const seasonId = ref('');
+const seasonsLoading = ref(false);
+const seasonsError = ref('');
+const season = computed(
+  () => seasons.value.find((s) => s.id === seasonId.value) || null
+);
+const seasonOptions = computed(() =>
+  seasons.value.map((s, index) => ({
+    value: s.id,
+    label: index === 0 ? `${s.title} (now)` : s.title,
+  }))
+);
+const seasonHint = computed(() =>
+  season.value
+    ? `${seasonDates(season.value)} · ${season.value.days.length} days`
+    : ''
+);
+
+async function findSeasons() {
+  seasonsLoading.value = true;
+  seasonsError.value = '';
+  try {
+    seasons.value = await loadSeasons({
+      fetchMonth: async (year, month) =>
+        (await axios.get(monthUrl(year, month))).data,
+    });
+    seasonId.value = seasons.value[0]?.id || '';
+    if (!seasons.value.length) throw new Error('No seasons');
+  } catch {
+    seasonsError.value =
+      "Couldn't find the seasons of the church year. Check your connection.";
+  } finally {
+    seasonsLoading.value = false;
+  }
+}
 
 const groups = ['Daily Office', 'Family Prayer'].map((name) => ({
   name,
@@ -147,9 +171,7 @@ const groups = ['Daily Office', 'Family Prayer'].map((name) => ({
 const chosen = ref(['office/morning_prayer', 'office/evening_prayer']);
 
 const plannedCount = computed(
-  () =>
-    quarterDays(selectedQuarter.value.year, selectedQuarter.value.quarter)
-      .length * chosen.value.length
+  () => (season.value?.days.length || 0) * chosen.value.length
 );
 
 const translation = ref('');
@@ -166,6 +188,7 @@ const progressText = computed(() =>
 );
 
 onMounted(async () => {
+  findSeasons();
   await store.dispatch('initializeSettings');
   const settings = store.state.settings || {};
   translation.value = String(settings.bible_translation || 'esv').toUpperCase();
@@ -188,17 +211,17 @@ async function extraCollects() {
 }
 
 async function build() {
-  if (!chosen.value.length || busy.value) return;
+  if (!chosen.value.length || busy.value || !season.value) return;
   error.value = '';
   book.value = null;
   busy.value = true;
   controller = new window.AbortController();
-  const { year, quarter } = selectedQuarter.value;
+  const chosenSeason = season.value;
   try {
     await store.dispatch('initializeSettings');
     const settings = { ...(store.state.settings || {}) };
     const language = settings.display_language || 'english';
-    const plan = planBook(quarterDays(year, quarter), chosen.value);
+    const plan = planBook(chosenSeason.days, chosen.value);
     progress.done = 0;
     progress.total = plan.length;
     progress.stage = 'download';
@@ -225,8 +248,8 @@ async function build() {
       year: 'numeric',
     });
     const bytes = buildEpub({
-      title: `The Daily Office: ${quarterName(year, quarter)}`,
-      subtitle: 'From the Book of Common Prayer (2019)',
+      title: `The Daily Office: ${chosenSeason.title}`,
+      subtitle: `${seasonDates(chosenSeason)}. From the Book of Common Prayer (2019)`,
       offices,
       note: `Made ${made} at dailyoffice2019.com with the reader's own settings (${translation.value}).`,
       pages,
@@ -234,7 +257,7 @@ async function build() {
     });
     book.value = {
       bytes,
-      fileName: ebookFileName(year, quarter),
+      fileName: ebookFileName(chosenSeason),
       size: megabytes(bytes.length),
       count: pages.length,
     };

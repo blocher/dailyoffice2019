@@ -4,12 +4,20 @@ import {
   buildEpub,
   downloadOffices,
   ebookFileName,
+  loadSeasons,
   officePage,
   planBook,
-  quarterDays,
-  quarterName,
-  quarterOf,
+  seasonDates,
+  seasonsFromDays,
 } from '@/helpers/ebook';
+import { calendarMonth } from './ebookCalendar';
+
+function daysOf(year, month, count) {
+  return Array.from(
+    { length: count },
+    (_, i) => new Date(year, month - 1, i + 1)
+  );
+}
 
 const READING = `<span data-line-id='first_reading_1'></span><div class="passage-content"><p class="chapter-1"><span class="text Isa-59-1"><sup class="versenum">1 </sup>Behold, the <span class="small-caps">Lord</span>'s hand is not shortened&nbsp;&amp; <i>his</i> ear</span></p></div><iframe src="https://www.esv.org/audio-player/Isaiah%2059"></iframe>`;
 
@@ -93,26 +101,81 @@ function parseXhtml(text) {
   return doc;
 }
 
-describe('quarters', () => {
-  it('lists every day of a quarter', () => {
-    const days = quarterDays(2027, 1);
-    expect(days).toHaveLength(90);
-    expect(days[0].getDate()).toBe(1);
-    expect(days[89].getMonth()).toBe(2);
-    expect(days[89].getDate()).toBe(31);
-    expect(quarterDays(2028, 1)).toHaveLength(91); // leap year
-    expect(quarterDays(2027, 4)).toHaveLength(92);
-    expect(quarterName(2027, 2)).toBe('April–June 2027');
-    expect(quarterOf(new Date(2026, 11, 16))).toEqual({
-      year: 2026,
-      quarter: 4,
+describe('seasons', () => {
+  it('groups calendar days into seasons, with Holy Week in Lent', async () => {
+    const days = [
+      ...(await calendarMonth(2026, 11)),
+      ...(await calendarMonth(2026, 12)),
+      ...(await calendarMonth(2027, 1)),
+      ...(await calendarMonth(2027, 2)),
+      ...(await calendarMonth(2027, 3)),
+    ];
+    const seasons = seasonsFromDays(days);
+    expect(seasons.map((season) => season.title)).toEqual([
+      'The Season after Pentecost 2026',
+      'Advent 2026',
+      'Christmastide 2026–27',
+      'Epiphanytide 2027',
+      'Lent and Holy Week 2027',
+      'Eastertide 2027',
+    ]);
+    const advent = seasons[1];
+    expect(advent.days).toHaveLength(26);
+    expect(seasonDates(advent)).toBe('November 29 – December 24, 2026');
+    expect(seasonDates(seasons[2])).toBe('December 25, 2026 – January 5, 2027');
+    const lent = seasons[4];
+    // Ash Wednesday through Holy Saturday.
+    expect(seasonDates(lent)).toBe('February 10 – March 27, 2027');
+    expect(lent.days).toHaveLength(46);
+    expect(ebookFileName(seasons[2])).toBe(
+      'Daily Office - Christmastide 2026-27.epub'
+    );
+  });
+
+  it('finds the current season and the three after it', async () => {
+    const fetched = [];
+    const fetchMonth = async (year, month) => {
+      fetched.push(`${year}-${month}`);
+      return calendarMonth(year, month);
+    };
+    const seasons = await loadSeasons({
+      fetchMonth,
+      today: new Date(2026, 11, 16),
     });
-    expect(ebookFileName(2027, 1)).toBe('Daily Office 2027-Q1.epub');
+    expect(seasons.map((season) => season.title)).toEqual([
+      'Advent 2026',
+      'Christmastide 2026–27',
+      'Epiphanytide 2027',
+      'Lent and Holy Week 2027',
+    ]);
+    // Back to November (where Advent began), on to Eastertide.
+    expect(fetched).toEqual([
+      '2026-12',
+      '2026-11',
+      '2027-1',
+      '2027-2',
+      '2027-3',
+    ]);
+    // The whole season, including the days already past.
+    expect(seasons[0].days[0]).toEqual(new Date(2026, 10, 29));
+  });
+
+  it('reaches back for a long season', async () => {
+    const seasons = await loadSeasons({
+      fetchMonth: calendarMonth,
+      today: new Date(2027, 6, 1),
+    });
+    expect(seasons[0].title).toBe('The Season after Pentecost 2027');
+    expect(seasonDates(seasons[0])).toBe('May 17 – November 27, 2027');
+    expect(seasons.map((season) => season.title).slice(1)).toEqual([
+      'Advent 2027',
+      'Christmastide 2027–28',
+      'Epiphanytide 2028',
+    ]);
   });
 
   it('plans the chosen offices in book order', () => {
-    const days = quarterDays(2027, 1).slice(0, 2);
-    const plan = planBook(days, [
+    const plan = planBook(daysOf(2027, 1, 2), [
       'office/evening_prayer',
       'office/morning_prayer',
     ]);
@@ -183,8 +246,8 @@ describe('the EPUB', () => {
       officePage({ ...MP, date: new Date(2027, 1, 1) }, OFFICE),
     ];
     const bytes = buildEpub({
-      title: 'The Daily Office: January–March 2027',
-      subtitle: 'January–March 2027',
+      title: 'The Daily Office: Epiphanytide 2027',
+      subtitle: 'January 6 – February 9, 2027',
       offices: ['Morning Prayer', 'Evening Prayer'],
       note: 'Made with your settings.',
       pages,
@@ -271,7 +334,7 @@ describe('downloading', () => {
         return { data: OFFICE };
       }),
     };
-    const plan = planBook(quarterDays(2027, 1).slice(0, 2), [
+    const plan = planBook(daysOf(2027, 1, 2), [
       'office/morning_prayer',
       'office/evening_prayer',
     ]);

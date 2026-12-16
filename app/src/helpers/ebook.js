@@ -1,17 +1,20 @@
 /*
   E-books
   =======
-  Makes an EPUB of a quarter of the offices, with the reader's own settings,
-  for an e-reader such as a Kindle (Send to Kindle takes EPUB). The app
-  downloads each office from the API as the office page does, sets its lines
-  as XHTML much as OfficeLines.vue draws them, and zips the book with fflate.
+  Makes an EPUB of a season of the church year (Advent, Christmastide,
+  Epiphanytide, Lent and Holy Week, Eastertide, the Season after Pentecost),
+  with the reader's own settings, for an e-reader such as a Kindle (Send to
+  Kindle takes EPUB). The app downloads each office from the API as the office
+  page does, sets its lines as XHTML much as OfficeLines.vue draws them, and
+  zips the book with fflate.
 
-  A quarter is the unit. A day of the four daily offices comes to roughly
-  150 KB of text, so a quarter of everything makes a book of a few MB:
-  comfortably within Send to Kindle's limits (50 MB by email or the app)
-  and small enough to stay quick on an e-reader. A whole year would be four
-  times the size, over a thousand sections, and over a thousand downloads to
-  build.
+  The seasons come from the calendar API (a day's season.name), a month at a
+  time, so their dates are the calendar's own. Holy Week goes with Lent.
+
+  A day of the four daily offices comes to roughly 100–150 KB of text, so
+  even the Season after Pentecost (up to about 28 weeks) of all four makes a
+  book of several MB: well within Send to Kindle's limits (50 MB by email or
+  the app, 200 MB on the web).
 
   Each office of each day is its own file, so no file is too large for an
   e-reader, and the contents list goes month, then day, then office.
@@ -114,30 +117,132 @@ const MONTHS = [
 
 /* ---------------------------------------------------------------- dates */
 
-/** Every day of a quarter (1–4) of a year, at local midnight. */
-export function quarterDays(year, quarter) {
-  const days = [];
-  const date = new Date(year, (quarter - 1) * 3, 1);
-  while (date.getMonth() < quarter * 3 && date.getFullYear() === year) {
-    days.push(new Date(date));
-    date.setDate(date.getDate() + 1);
+// The calendar's season names, as the e-book names them.
+const SEASON_TITLES = {
+  Advent: 'Advent',
+  Christmastide: 'Christmastide',
+  Epiphanytide: 'Epiphanytide',
+  Lent: 'Lent and Holy Week',
+  'Holy Week': 'Lent and Holy Week',
+  Eastertide: 'Eastertide',
+  'Season After Pentecost': 'the Season after Pentecost',
+};
+
+function seasonKey(name) {
+  // Holy Week ends Lent: one book.
+  return name === 'Holy Week' ? 'Lent' : name;
+}
+
+function parseIsoDate(value) {
+  const [year, month, day] = String(value).split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/*
+  Group calendar days (the calendar API's { date, season: { name } }) into
+  seasons, in date order. Each season has its days, first and last dates, a
+  title ("Advent 2026", "Christmastide 2026–27") and a key.
+*/
+export function seasonsFromDays(calendarDays) {
+  const days = [...(calendarDays || [])]
+    .filter((day) => day?.date && day.season?.name)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const seasons = [];
+  for (const day of days) {
+    const date = parseIsoDate(day.date);
+    const key = seasonKey(day.season.name);
+    let season = seasons[seasons.length - 1];
+    const previous = season?.days[season.days.length - 1];
+    const consecutive =
+      previous && date.getTime() - previous.getTime() < 36 * 3600 * 1000;
+    if (!season || season.key !== key || !consecutive) {
+      season = { key, name: day.season.name, days: [] };
+      seasons.push(season);
+    }
+    season.days.push(date);
   }
-  return days;
+  return seasons.map((season) => {
+    const first = season.days[0];
+    const last = season.days[season.days.length - 1];
+    const years =
+      first.getFullYear() === last.getFullYear()
+        ? `${first.getFullYear()}`
+        : `${first.getFullYear()}–${String(last.getFullYear()).slice(2)}`;
+    const name = SEASON_TITLES[season.key] || season.key;
+    return {
+      ...season,
+      first,
+      last,
+      id: `${season.key}-${isoDate(first)}`,
+      title: `${name.charAt(0).toUpperCase()}${name.slice(1)} ${years}`,
+    };
+  });
 }
 
-/** "January–March 2027" */
-export function quarterName(year, quarter) {
-  const first = MONTHS[(quarter - 1) * 3];
-  const last = MONTHS[(quarter - 1) * 3 + 2];
-  return `${first}–${last} ${year}`;
+function addMonths({ year, month }, count) {
+  const index = year * 12 + (month - 1) + count;
+  return { year: Math.floor(index / 12), month: (index % 12) + 1 };
 }
 
-/** The quarter a date falls in. */
-export function quarterOf(date) {
-  return {
-    year: date.getFullYear(),
-    quarter: Math.floor(date.getMonth() / 3) + 1,
-  };
+/*
+  The season today is in, and the ones after it: `count` in all, each
+  complete. Fetches calendar months (fetchMonth(year, month) → days) back to
+  the start of the current season and on until enough seasons have ended.
+*/
+export async function loadSeasons({
+  fetchMonth,
+  today = new Date(),
+  count = 4,
+  maxBack = 8,
+  maxAhead = 14,
+}) {
+  const todayIso = isoDate(today);
+  const thisMonth = { year: today.getFullYear(), month: today.getMonth() + 1 };
+  const days = [];
+  let earliest = thisMonth;
+  let latest = thisMonth;
+  days.push(...(await fetchMonth(thisMonth.year, thisMonth.month)));
+
+  const current = (seasons) =>
+    seasons.findIndex((season) =>
+      season.days.some((date) => isoDate(date) === todayIso)
+    );
+
+  // Back to the day before the current season began.
+  for (let back = 0; back < maxBack; back += 1) {
+    const seasons = seasonsFromDays(days);
+    if (current(seasons) > 0) break;
+    earliest = addMonths(earliest, -1);
+    days.push(...(await fetchMonth(earliest.year, earliest.month)));
+  }
+  // On until `count` seasons from today's have ended (the next one began).
+  for (let ahead = 0; ahead < maxAhead; ahead += 1) {
+    const seasons = seasonsFromDays(days);
+    const index = current(seasons);
+    if (index >= 0 && seasons.length - 1 - index >= count) break;
+    latest = addMonths(latest, 1);
+    days.push(...(await fetchMonth(latest.year, latest.month)));
+  }
+  const seasons = seasonsFromDays(days);
+  const index = current(seasons);
+  if (index < 0) return [];
+  // The last season listed may not have ended yet in what was fetched.
+  return seasons.slice(index, Math.min(index + count, seasons.length - 1));
+}
+
+/** "November 29 – December 24, 2026" */
+export function seasonDates(season) {
+  const short = { month: 'long', day: 'numeric' };
+  const first = season.first.toLocaleDateString('en-US', short);
+  const last = season.last.toLocaleDateString('en-US', {
+    ...short,
+    year: 'numeric',
+  });
+  const firstYear =
+    season.first.getFullYear() === season.last.getFullYear()
+      ? ''
+      : `, ${season.first.getFullYear()}`;
+  return `${first}${firstYear} – ${last}`;
 }
 
 function longDate(date) {
@@ -175,7 +280,7 @@ function wait(ms, signal) {
 /*
   Download every office in the plan, a few at a time, retrying a failed one
   twice. `render(item, data)` turns each answer into what the book keeps,
-  so a quarter's worth of API answers is never all in memory at once.
+  so a season's worth of API answers is never all in memory at once.
 */
 export async function downloadOffices({
   plan,
@@ -682,7 +787,7 @@ export function buildEpub({
   return zipSync(files, { level: 9 });
 }
 
-/** "Daily Office 2027-Q1.epub" */
-export function ebookFileName(year, quarter) {
-  return `Daily Office ${year}-Q${quarter}.epub`;
+/** "Daily Office - Advent 2026.epub" */
+export function ebookFileName(season) {
+  return `Daily Office - ${season.title.replace('–', '-')}.epub`;
 }

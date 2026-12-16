@@ -162,7 +162,7 @@ const groups = computed(() => {
         },
         {
           label: 'E-book',
-          hint: 'Three months for your Kindle',
+          hint: 'A season for your Kindle',
           icon: 'download',
           to: '/ebook',
         },
