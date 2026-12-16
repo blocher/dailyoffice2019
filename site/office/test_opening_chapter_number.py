@@ -35,3 +35,18 @@ class OpeningChapterNumberTests(SimpleTestCase):
         self.assertEqual(Scripture.without_opening_chapter_number(html), html)
         self.assertIsNone(Scripture.without_opening_chapter_number(None))
         self.assertEqual(Scripture.without_opening_chapter_number(""), "")
+
+
+class ReadingsPageTests(SimpleTestCase):
+    def test_readings_page_texts_get_verse_one(self):
+        from office.api.views.index import prepare_reading_texts
+
+        lesson = {"text": '<p><span class="chapternum">59 </span>Behold</p>'}
+        missing = {"text": None}
+        services = {
+            "Evening Prayer": {"readings": [{"full": lesson, "abbreviated": lesson}]},
+            "Mass": {"readings": [{"full": missing, "abbreviated": missing}]},
+        }
+        prepare_reading_texts(services)
+        self.assertEqual(lesson["text"], '<p><sup class="versenum">1 </sup>Behold</p>')
+        self.assertIsNone(missing["text"])
