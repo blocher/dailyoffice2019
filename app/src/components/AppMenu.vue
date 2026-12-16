@@ -160,12 +160,6 @@ const groups = computed(() => {
           icon: 'podcast',
           to: '/podcasts',
         },
-        {
-          label: 'E-book',
-          hint: 'A season for your Kindle',
-          icon: 'download',
-          to: '/ebook',
-        },
       ],
     },
     {
@@ -213,6 +207,12 @@ const groups = computed(() => {
           label: 'Add to your calendar app',
           icon: 'calendar-plus',
           action: openCalendarSubscription,
+        },
+        {
+          label: 'E-book',
+          hint: 'A season for your Kindle',
+          icon: 'download',
+          to: '/ebook',
         },
         {
           label: 'Offline',
