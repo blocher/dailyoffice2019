@@ -434,6 +434,40 @@ function appendHtml(doc, parent, html) {
   parent.append(wrapper);
 }
 
+/*
+  The day's name comes from the API as a little HTML ("Thursday after the
+  Third Sunday in Advent <em>(O Adonai / O Lord of Might)</em>"). The page
+  keeps its italics; the contents and the file titles take the words alone.
+*/
+const FEAST_TAGS = ['em', 'i', 'strong', 'b', 'sup', 'sub', 'small', 'br'];
+
+function feastMarkup(html) {
+  return DOMPurify.sanitize(String(html || ''), {
+    ALLOWED_TAGS: FEAST_TAGS,
+    ALLOWED_ATTR: [],
+  });
+}
+
+export function feastText(html) {
+  const parsed = new window.DOMParser().parseFromString(
+    `<!DOCTYPE html><html><body>${feastMarkup(html)}</body></html>`,
+    'text/html'
+  );
+  return parsed.body.textContent.replace(/\s+/g, ' ').trim();
+}
+
+function appendFeast(doc, parent, html) {
+  const parsed = new window.DOMParser().parseFromString(
+    `<!DOCTYPE html><html><body>${feastMarkup(html)}</body></html>`,
+    'text/html'
+  );
+  const p = el(doc, 'p', { className: 'feast' });
+  for (const node of Array.from(parsed.body.childNodes)) {
+    p.append(doc.importNode(node, true));
+  }
+  parent.append(p);
+}
+
 /** Append an office's lines to `body`, as OfficeLines.vue draws them. */
 export function appendLines(doc, body, modules) {
   for (const module of modules || []) {
@@ -515,8 +549,9 @@ export function appendLines(doc, body, modules) {
 export function officePage(item, data, lang = 'en') {
   const card = data?.calendar_day || {};
   const evening = EVENING_OFFICES.includes(item.office);
-  const feast =
+  const feastHtml =
     (evening && card.primary_evening_feast) || card.primary_feast || '';
+  const feast = feastText(feastHtml);
   const title = `${item.label}, ${longDate(item.date)}`;
   const { doc, body } = newDocument(title, lang);
   const header = el(doc, 'header', { className: 'office-title' });
@@ -526,7 +561,7 @@ export function officePage(item, data, lang = 'en') {
     h1,
     el(doc, 'p', { className: 'date', text: longDate(item.date) })
   );
-  if (feast) header.append(el(doc, 'p', { className: 'feast', text: feast }));
+  if (feast) appendFeast(doc, header, feastHtml);
   body.append(header);
   appendLines(doc, body, data?.modules);
   return {
@@ -555,6 +590,7 @@ h3.psalm-section { font-style: normal; font-variant: small-caps; }
 .office-title { margin-bottom: 1.2em; }
 .office-title .date, .office-title .feast { text-align: center; margin: 0; }
 .office-title .feast { font-style: italic; }
+.office-title .feast em, .office-title .feast i { font-style: normal; }
 p { margin: 0.35em 0; text-indent: 0; }
 p.rubric { font-style: italic; font-size: 0.85em; }
 p.citation { text-align: right; font-variant: small-caps; margin-top: 0.2em; }

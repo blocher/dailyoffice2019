@@ -228,6 +228,34 @@ describe('office pages', () => {
     );
     expect(page.feast).toBe('Eve of Christmas');
   });
+
+  it('keeps the italics in a day name but not the tags', () => {
+    const name =
+      'Thursday after the Third Sunday in Advent <em>(O Adonai / O Lord of Might)</em>';
+    const page = officePage(
+      { ...MP, date: new Date(2026, 11, 17) },
+      { ...OFFICE, calendar_day: { primary_feast: name } }
+    );
+    expect(page.feast).toBe(
+      'Thursday after the Third Sunday in Advent (O Adonai / O Lord of Might)'
+    );
+    const feast = parseXhtml(page.xhtml).querySelector('.feast');
+    expect(feast.textContent).toBe(page.feast);
+    expect(feast.querySelector('em').textContent).toBe(
+      '(O Adonai / O Lord of Might)'
+    );
+    expect(page.xhtml).not.toContain('&lt;em&gt;');
+
+    const files = unzipSync(
+      buildEpub({ title: 'T', offices: ['Morning Prayer'], pages: [page] })
+    );
+    const nav = strFromU8(files['OEBPS/nav.xhtml']);
+    expect(nav).toContain(
+      'December 17, 2026: Thursday after the Third Sunday in Advent (O Adonai / O Lord of Might)'
+    );
+    expect(nav).not.toContain('&lt;em');
+    expect(strFromU8(files['OEBPS/toc.ncx'])).not.toContain('&lt;em');
+  });
 });
 
 describe('the EPUB', () => {
