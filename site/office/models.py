@@ -701,6 +701,23 @@ class Scripture(BaseModel):
                 return str(soup)
         return markup
 
+    # Verse and chapter number markers in stored readings: Bible Gateway (versenum, chapternum),
+    # the ESV XML adapter (verse-num) and Oremus (cc vnumVis).
+    NUMBER_MARKER_CLASSES = frozenset({"versenum", "verse-num", "verse-number", "chapternum", "vnumVis"})
+
+    @staticmethod
+    def no_verse_numbers(markup):
+        """Remove verse and chapter numbers so a reading runs as continuous text."""
+        if not markup:
+            return markup
+        soup = BeautifulSoup(markup, "html.parser")
+        markers = [tag for tag in soup.find_all(True) if set(tag.get("class") or []) & Scripture.NUMBER_MARKER_CLASSES]
+        if not markers:
+            return markup
+        for tag in markers:
+            tag.decompose()
+        return str(soup)
+
     @property
     def esv_no_headings(self):
         return self.no_headings(self.esv)

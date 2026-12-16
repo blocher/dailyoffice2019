@@ -117,6 +117,11 @@ export const SETTINGS_UI_FALLBACK_METADATA = {
     priority: 220,
     keywords: ['esv headings', 'headings'],
   },
+  reading_verse_numbers: {
+    category: 'Readings',
+    priority: 225,
+    keywords: ['verse numbers', 'chapter numbers', 'verses'],
+  },
   national_holidays: {
     category: 'Calendar',
     priority: 240,

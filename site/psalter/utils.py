@@ -118,6 +118,7 @@ def get_psalms(
     language_style="contemporary",
     headings="whole_verse",
     display_language="english",
+    verse_numbers=True,
 ):
     citations = normalize_citations(citations)
     html = ""
@@ -150,6 +151,7 @@ def get_psalms(
             language_style=language_style,
             headings=headings,
             display_language=display_language,
+            verse_numbers=verse_numbers,
         )
         lines = lines + psalm_api_lines(
             citation,
@@ -158,6 +160,7 @@ def get_psalms(
             headings=headings,
             display_language=display_language,
             next_verse=next_verse,
+            verse_numbers=verse_numbers,
         )
     if api:
         return lines
@@ -195,6 +198,7 @@ def psalm_api_lines(
     headings="whole_verse",
     display_language="english",
     next_verse=None,
+    verse_numbers=True,
 ):
     # Decide at the psalm level: use target language for all verses, or English for all
     use_target = _psalm_has_language(verses, display_language)
@@ -237,7 +241,7 @@ def psalm_api_lines(
             Line(
                 "{} *".format(first_half),
                 style,
-                preface=verse.number,
+                preface=verse.number if verse_numbers else None,
                 indented="hangingIndent",
                 **({"chant": chant["first_half"]} if chant else {}),
             )
@@ -271,6 +275,7 @@ def psalm_html(
     language_style="contemporary",
     headings="whole_verse",
     display_language="english",
+    verse_numbers=True,
 ):
     # Decide at the psalm level: use target language for all verses, or English for all
     use_target = _psalm_has_language(verses, display_language)
@@ -293,10 +298,11 @@ def psalm_html(
             section = _section_heading(verse, use_target)
             if section:
                 html = html + format_html("<h4 class='psalm-section'>{}</h4>", section)
+            number = format_html("<sup class='versenum'>{}</sup> ", verse.number) if verse_numbers else ""
             if headings == "half_verse":
                 html = html + format_html(
-                    "<p class='hanging-indent'><sup class='versenum'>{}</sup> {} <span class='asterisk'>*</span> </p>",
-                    verse.number,
+                    "<p class='hanging-indent'>{}{} <span class='asterisk'>*</span> </p>",
+                    number,
                     first_half,
                 )
                 html = html + format_html(
@@ -305,8 +311,8 @@ def psalm_html(
                 )
             elif headings in ["none", "unison"]:
                 html = html + format_html(
-                    "<p class='hanging-indent'><sup class='versenum'>{}</sup> {} <span class='asterisk'>*</span> </p>",
-                    verse.number,
+                    "<p class='hanging-indent'>{}{} <span class='asterisk'>*</span> </p>",
+                    number,
                     first_half,
                 )
                 html = html + format_html(
@@ -316,8 +322,8 @@ def psalm_html(
             else:  # whole_verse
                 if (i % 2) == 0:
                     html = html + format_html(
-                        "<p class='hanging-indent'><sup class='versenum'>{}</sup> {} <span class='asterisk'>*</span> </p>",
-                        verse.number,
+                        "<p class='hanging-indent'>{}{} <span class='asterisk'>*</span> </p>",
+                        number,
                         first_half,
                     )
                     html = html + format_html(
@@ -326,8 +332,8 @@ def psalm_html(
                     )
                 else:
                     html = html + format_html(
-                        "<p class='hanging-indent'><sup class='versenum'>{}</sup> <strong>{}</strong> <span class='asterisk'>*</span> </p>",
-                        verse.number,
+                        "<p class='hanging-indent'>{}<strong>{}</strong> <span class='asterisk'>*</span> </p>",
+                        number,
                         first_half,
                     )
                     html = html + format_html(

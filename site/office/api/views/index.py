@@ -807,6 +807,8 @@ class ReadingModule(Module):
     def remove_headings_if_needed(self, text):
         # The citation above the reading already names the chapter.
         text = Scripture.without_opening_chapter_number(text)
+        if self.office.settings.get("reading_verse_numbers", "show") == "hide":
+            text = Scripture.no_verse_numbers(text)
         reading_headings = self.office.settings["reading_headings"] == "on"
         if reading_headings:
             return text
@@ -1147,7 +1149,12 @@ class MPPsalms(CanticleModule, ReadingModule):
         language_style = self.office.settings["psalm_translation"]
         psalm_style = self.office.settings["psalm_style"]
         psalms = get_psalms(
-            psalms, api=True, language_style=language_style, headings=psalm_style, display_language=self.language
+            psalms,
+            api=True,
+            verse_numbers=self.show_verse_numbers,
+            language_style=language_style,
+            headings=psalm_style,
+            display_language=self.language,
         )
 
         return [Line(heading, "heading"), Line("Thirty Day Cycle", "subheading")] + psalms
@@ -1169,7 +1176,12 @@ class MPPsalms(CanticleModule, ReadingModule):
         language_style = self.office.settings["psalm_translation"]
         psalm_style = self.office.settings["psalm_style"]
         psalms = get_psalms(
-            psalms, api=True, language_style=language_style, headings=psalm_style, display_language=self.language
+            psalms,
+            api=True,
+            verse_numbers=self.show_verse_numbers,
+            language_style=language_style,
+            headings=psalm_style,
+            display_language=self.language,
         )
 
         return [Line(heading, "heading"), Line("Sixty Day Cycle", "subheading")] + psalms
@@ -1193,7 +1205,12 @@ class MPPsalms(CanticleModule, ReadingModule):
         language_style = self.office.settings["psalm_translation"]
         psalm_style = self.office.settings["psalm_style"]
         psalms = get_psalms(
-            mass_psalm, api=True, language_style=language_style, headings=psalm_style, display_language=self.language
+            mass_psalm,
+            api=True,
+            verse_numbers=self.show_verse_numbers,
+            language_style=language_style,
+            headings=psalm_style,
+            display_language=self.language,
         )
         return [Line(heading, "heading"), Line("Sunday & Holy Day Psalms", "subheading")] + psalms
 
@@ -1994,6 +2011,7 @@ class FamilyMorningPsalm(Module):
             get_psalms(
                 "51:10-12",
                 api=True,
+                verse_numbers=self.show_verse_numbers,
                 language_style=language_style,
                 headings=psalm_style,
                 display_language=self.language,
@@ -2014,6 +2032,7 @@ class FamilyMiddayPsalm(Module):
             get_psalms(
                 "113:1-4",
                 api=True,
+                verse_numbers=self.show_verse_numbers,
                 language_style=language_style,
                 headings=psalm_style,
                 display_language=self.language,
@@ -2032,7 +2051,12 @@ class FamilyCloseOfDayPsalm(Module):
         psalm_style = self.office.settings["psalm_style"]
         return (
             get_psalms(
-                "134", api=True, language_style=language_style, headings=psalm_style, display_language=self.language
+                "134",
+                api=True,
+                verse_numbers=self.show_verse_numbers,
+                language_style=language_style,
+                headings=psalm_style,
+                display_language=self.language,
             )
             + [Line("", "spacer")]
             + self._ftl(gloria_patri)
@@ -2500,7 +2524,12 @@ class MiddayPsalms(Module):
         psalm_style = self.office.settings["psalm_style"]
         lines = self._ftl(file_name)
         psalms = get_psalms(
-            psalms, api=True, language_style=language_style, headings=psalm_style, display_language=self.language
+            psalms,
+            api=True,
+            verse_numbers=self.show_verse_numbers,
+            language_style=language_style,
+            headings=psalm_style,
+            display_language=self.language,
         )
 
         return [Line("The Psalms", "heading")] + psalms + lines
@@ -2810,7 +2839,12 @@ class ComplinePsalms(Module):
         language_style = self.office.settings["language_style"]
         psalm_style = self.office.settings["psalm_style"]
         psalms = get_psalms(
-            psalms, api=True, language_style=language_style, headings=psalm_style, display_language=self.language
+            psalms,
+            api=True,
+            verse_numbers=self.show_verse_numbers,
+            language_style=language_style,
+            headings=psalm_style,
+            display_language=self.language,
         )
 
         return [Line("The Psalms", "heading")] + psalms + self.gloria_patri()
@@ -4515,13 +4549,17 @@ def mass_readings(
     return result
 
 
-def prepare_reading_texts(services):
+def prepare_reading_texts(services, settings=None):
     """Apply the Offices' display rules for scripture text to the Readings page."""
+    hide_verse_numbers = (settings or {}).get("reading_verse_numbers", "show") == "hide"
     for service in services.values():
         for reading in service["readings"]:
             for length in ("full", "abbreviated"):
                 version = reading[length]
                 version["text"] = Scripture.without_opening_chapter_number(version["text"])
+                if hide_verse_numbers:
+                    # Psalms included: their verse numbers use the same versenum markers.
+                    version["text"] = Scripture.no_verse_numbers(version["text"])
 
 
 class ReadingsSerializer(serializers.Serializer):
@@ -4601,7 +4639,7 @@ class ReadingsSerializer(serializers.Serializer):
                     non_ferias[name]["rank"] = commemoration.rank.name
         services.update(non_ferias)
         services.update(ferias)
-        prepare_reading_texts(services)
+        prepare_reading_texts(services, obj.settings)
         return services
 
 
@@ -4849,6 +4887,11 @@ SETTING_UI_METADATA = {
         "ui_category": "Readings",
         "ui_priority": 220,
         "ui_keywords": ["esv headings", "headings"],
+    },
+    "reading_verse_numbers": {
+        "ui_category": "Readings",
+        "ui_priority": 225,
+        "ui_keywords": ["verse numbers", "chapter numbers", "verses"],
     },
     "display_language": {
         "ui_category": "Language",
