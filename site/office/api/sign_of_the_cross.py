@@ -6,22 +6,25 @@ offices can mark the place with ✠, as many breviaries and office books do.
 The mark is shown only when the reader turns on the "Sign of the Cross"
 setting; it is off by default.
 
-The places, in contemporary and traditional language:
+The places follow Anglo-Catholic custom, which largely keeps that of the Sarum
+and Roman offices. Each is supported by at least one of: the 1960 Roman
+Breviary's general rules (nos. 263-265); "The Daily Office" (Fr. Nicholas
+Alford, ROCOR Western Rite, 2016, following the English Use); and the
+"Manual of Catholic Worship" (Morehouse, 1934). In contemporary and
+traditional language:
 
-- the opening versicles: "O Lord, open our lips" (traditionally a small cross
-  on the lips) and "O God, make speed to save us";
-- Compline's opening: "The Lord Almighty grant us a peaceful night" and
-  "Our help is in the Name of the Lord";
+- the opening versicles: "O Lord, open our lips" (a small cross on the lips)
+  and "O God, make speed to save us";
+- Compline's "Our help is in the Name of the Lord";
 - the absolution pronounced by a priest, in either form, and Compline's. The
   form for a lay officiant ("Grant to your faithful people ... pardon and
   peace") is a prayer, not an absolution, so it has none; its words are also
   a Sunday collect;
 - the Gospel canticles: the Benedictus, Magnificat and Nunc dimittis, at their
   first words;
-- the last verse of the Te Deum ("let us never be put to shame");
 - the Apostles' Creed, at "and the life everlasting";
-- the blessing at the end: the grace, "May the God of hope", and Compline's
-  "The almighty and merciful Lord ... bless us and keep us".
+- Compline's closing blessing ("The almighty and merciful Lord ... bless us
+  and keep us").
 
 The rules match the English and traditional-language texts. The mark is added
 after a line's audio id is worked out, so the office audio is unchanged.
@@ -41,8 +44,7 @@ RULES = [
     # Opening versicles
     re.compile(r"^O Lord, open (?:thou )?our lips"),
     re.compile(r"^O God, make speed to save us"),
-    # Compline's opening
-    re.compile(r"^The Lord Almighty grant us a peaceful night"),
+    # Compline
     re.compile(r"^Our help is in the Name of the Lord"),
     # Absolution
     re.compile(r"^The Almighty and merciful Lord grant you absolution"),
@@ -52,13 +54,9 @@ RULES = [
     re.compile(r"^Blessed be the Lord,? (?:the )?God of Israel"),
     re.compile(r"^My soul (?:magnifies|doth magnify) the Lord"),
     re.compile(r"^Lord, now (?:let your servant|lettest thou thy servant)"),
-    # The last verse of the Te Deum
-    re.compile(r"^(?:let us never be put to shame|Let me never be confounded)"),
     # The Apostles' Creed
     re.compile(r"^and the life everlasting"),
-    # Blessings at the end
-    re.compile(r"^The grace of our Lord Jesus Christ, and the love of God"),
-    re.compile(r"^May the God of hope fill us"),
+    # Compline's closing blessing
     re.compile(r"^The almighty and merciful Lord, Father, Son, and Holy Spirit, bless us"),
 ]
 

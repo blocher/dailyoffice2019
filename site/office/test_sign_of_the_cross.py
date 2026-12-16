@@ -21,7 +21,6 @@ class WithCrossTests(SimpleTestCase):
             "O Lord, open our lips;": "✠ O Lord, open our lips;",
             "O Lord, open thou our lips;": "✠ O Lord, open thou our lips;",
             "O God, make speed to save us;": "✠ O God, make speed to save us;",
-            "The Lord Almighty grant us a peaceful night and a perfect end.": "✠ The Lord Almighty grant us a peaceful night and a perfect end.",
             "Our help is in the Name of the Lord;": "✠ Our help is in the Name of the Lord;",
             "Blessed be the Lord, the God of Israel; *": "✠ Blessed be the Lord, the God of Israel; *",
             "Blessed be the Lord God of Israel, *": "✠ Blessed be the Lord God of Israel, *",
@@ -29,11 +28,8 @@ class WithCrossTests(SimpleTestCase):
             "My soul doth magnify the Lord, *": "✠ My soul doth magnify the Lord, *",
             "Lord, now let your servant depart in peace, *": "✠ Lord, now let your servant depart in peace, *",
             "Lord, now lettest thou thy servant depart in peace, *": "✠ Lord, now lettest thou thy servant depart in peace, *",
-            "let us never be put to shame.": "✠ let us never be put to shame.",
-            "Let me never be confounded.": "✠ Let me never be confounded.",
             "and the life everlasting. Amen.": "✠ and the life everlasting. Amen.",
             "May almighty God grant us forgiveness of all our sins, and the grace and comfort of the Holy Spirit.": "✠ May almighty God grant us forgiveness of all our sins, and the grace and comfort of the Holy Spirit.",
-            "May the God of hope fill us with all joy and peace in believing through the power of the Holy Spirit.": "✠ May the God of hope fill us with all joy and peace in believing through the power of the Holy Spirit.",
         }
         for text, marked in cases.items():
             with self.subTest(text=text):
@@ -58,6 +54,12 @@ class WithCrossTests(SimpleTestCase):
             "Glory to God whose power, working in us, can do infinitely more than we can ask or imagine.",
             "And grant that in the world to come we may have life everlasting. Amen.",
             "Let us bless the Lord.",
+            # Customs without good support: left unmarked.
+            "The Lord Almighty grant us a peaceful night and a perfect end.",
+            "let us never be put to shame.",
+            "Let me never be confounded.",
+            "The grace of our Lord Jesus Christ, and the love of God, and the fellowship of the Holy Spirit, be with us all evermore.",
+            "May the God of hope fill us with all joy and peace in believing through the power of the Holy Spirit.",
             None,
         ]:
             with self.subTest(text=text):
@@ -174,21 +176,18 @@ class OfficeModuleTests(SimpleTestCase):
             "contemporary": {
                 "Preces": ["✠ O Lord, open our lips;", "✠ O God, make speed to save us;"],
                 "Creed": ["✠ and the life everlasting. Amen."],
-                "MPFirstCanticle": ["✠ let us never be put to shame."],
+                "MPFirstCanticle": [],
                 "MPSecondCanticle": ["✠ Blessed be the Lord, the God of Israel; *"],
                 "EPFirstCanticle": ["✠ My soul magnifies the Lord, *"],
                 "EPSecondCanticle": ["✠ Lord, now let your servant depart in peace, *"],
                 "MiddayInvitatory": ["✠ O God, make speed to save us;"],
-                "ComplineOpeningSentence": [
-                    "✠ The Lord Almighty grant us a peaceful night and a perfect end.",
-                    "✠ Our help is in the Name of the Lord;",
-                ],
+                "ComplineOpeningSentence": ["✠ Our help is in the Name of the Lord;"],
                 "ComplineCanticle": ["✠ Lord, now let your servant depart in peace, *"],
             },
             "traditional": {
                 "Preces": ["✠ O Lord, open thou our lips;", "✠ O God, make speed to save us;"],
                 "Creed": ["✠ and the life everlasting. Amen."],
-                "MPFirstCanticle": ["✠ Let me never be confounded."],
+                "MPFirstCanticle": [],
                 "MPSecondCanticle": ["✠ Blessed be the Lord God of Israel, *"],
                 "EPFirstCanticle": ["✠ My soul doth magnify the Lord, *"],
                 "EPSecondCanticle": ["✠ Lord, now lettest thou thy servant depart in peace, *"],
@@ -200,11 +199,12 @@ class OfficeModuleTests(SimpleTestCase):
                     module = getattr(views, name)(self.office(language_style=style))
                     self.assertEqual(self.marked(module), lines)
 
-    def test_blessings_at_the_end(self):
-        for name in ("Dismissal", "MiddayConclusion"):
-            with self.subTest(module=name):
-                (line,) = self.marked(getattr(views, name)(self.office()))
-                self.assertTrue(line.startswith("✠ The grace of our Lord Jesus Christ"))
+    def test_compline_absolution_and_blessing(self):
+        # The grace and other closing sentences are left unmarked.
+        for weekday in range(7):
+            for name in ("Dismissal", "MiddayConclusion"):
+                with self.subTest(module=name, weekday=weekday):
+                    self.assertEqual(self.marked(getattr(views, name)(self.office(weekday))), [])
         (line,) = self.marked(views.ComplineConfession(self.office()))
         self.assertTrue(line.startswith("✠ May almighty God grant us forgiveness"))
         (line,) = self.marked(views.ComplineConclusion(self.office()))
