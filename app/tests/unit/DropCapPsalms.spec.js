@@ -54,6 +54,13 @@ const MODULES = [
         indented: 'hangingIndent',
         preface: 2,
       },
+      { content: '', line_type: 'spacer' },
+      {
+        content:
+          'Glory be to the Father, and to the Son, and to the Holy Spirit; *',
+        line_type: 'congregation',
+        indented: 'hangingIndent',
+      },
     ],
   },
 ];
@@ -84,13 +91,14 @@ afterEach(() => {
 });
 
 describe('drop caps on psalms', () => {
-  it('opens an office psalm at its first verse', () => {
+  it('opens an office psalm and its Gloria Patri with drop caps', () => {
     displayState.dropCaps = true;
     const wrapper = mount(OfficeLines, { props: { modules: MODULES } });
     const opened = wrapper.findAll('p.drop-cap');
-    expect(opened).toHaveLength(1);
+    expect(opened).toHaveLength(2);
     expect(opened[0].text()).toContain('Behold now');
     expect(opened[0].find('sup').classes()).toContain('drop-cap-number');
+    expect(opened[1].text()).toContain('Glory be to the Father');
   });
 
   it('leaves office psalms plain with drop caps off', () => {

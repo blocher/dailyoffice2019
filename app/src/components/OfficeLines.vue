@@ -48,7 +48,7 @@ import OfficeRubric from '@/components/OfficeRubric.vue';
 import OfficeSpacer from '@/components/OfficeSpacer.vue';
 import OfficeSubheading from '@/components/OfficeSubheading.vue';
 import { displayState } from '@/helpers/displayPreferences';
-import { psalmDropCapLines } from '@/helpers/dropCap';
+import { officeDropCapLines } from '@/helpers/dropCap';
 
 /*
   The lines of an office, drawn with the book styles. Used by the office
@@ -60,15 +60,17 @@ const props = defineProps({
 
 const NO_DROP_CAPS = new Set();
 
-// Speaker lines are for the audio only. With drop caps on, each psalm opens
-// with one (see helpers/dropCap.js).
+// Speaker lines are for the audio only. With drop caps on, each psalm and
+// Gloria Patri opens with one (see helpers/dropCap.js).
 const shownModules = computed(() =>
   props.modules.map((module) => {
     const lines = module.lines.filter((l) => l.line_type !== 'speaker');
     return {
       name: module.name,
       lines,
-      dropCaps: displayState.dropCaps ? psalmDropCapLines(lines) : NO_DROP_CAPS,
+      dropCaps: displayState.dropCaps
+        ? officeDropCapLines(lines)
+        : NO_DROP_CAPS,
     };
   })
 );

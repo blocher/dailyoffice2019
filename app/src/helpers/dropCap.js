@@ -12,7 +12,7 @@
 
   Psalms (the Readings page sends each as a div.psalm) get an initial at
   their first verse, one per psalm. In the Offices psalms arrive as lines,
-  marked by psalmDropCapLines below.
+  marked by officeDropCapLines below, which also marks the Gloria Patri.
 */
 
 const NUMBER_CLASSES = [
@@ -87,23 +87,34 @@ export function markDropCap(html) {
 // A psalm's heading in the Offices: "Psalm 31", "Salmo 31", "詩篇 31".
 const PSALM_HEADING = /^(Psalm|Salmo|詩篇)\s/;
 
+// The Gloria Patri after the psalms and canticles, in each language.
+const GLORIA_PATRI =
+  /^(Glory be to the Father|Gloria al Padre|但願榮耀歸於聖父)/;
+
+function isVerse(line) {
+  return (
+    line.indented === 'hangingIndent' &&
+    ['leader', 'congregation'].includes(line.line_type)
+  );
+}
+
 /*
-  The indexes of an office module's lines that open a psalm: the first
-  half-verse after each psalm's heading. Lines are numbered as the module
-  lists them.
+  The indexes of an office module's lines that open with a drop cap: the
+  first half-verse after each psalm's heading, and each Gloria Patri (as in
+  the St. Bernard Breviary). The versicle "Glory be to the Father" in the
+  opening dialogue is a dialogue line, not a verse, and is left plain. Lines
+  are numbered as the module lists them.
 */
-export function psalmDropCapLines(lines) {
+export function officeDropCapLines(lines) {
   const opening = new Set();
   let inPsalm = false;
   (lines || []).forEach((line, index) => {
     if (line.line_type === 'heading') {
       inPsalm = PSALM_HEADING.test(String(line.content || '').trim());
-    } else if (
-      inPsalm &&
-      line.indented === 'hangingIndent' &&
-      ['leader', 'congregation'].includes(line.line_type)
-    ) {
-      opening.add(index);
+    } else if (isVerse(line)) {
+      if (inPsalm || GLORIA_PATRI.test(String(line.content || '').trim())) {
+        opening.add(index);
+      }
       inPsalm = false;
     }
   });

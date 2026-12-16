@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markDropCap, psalmDropCapLines } from '@/helpers/dropCap';
+import { markDropCap, officeDropCapLines } from '@/helpers/dropCap';
 
 function parse(html) {
   const element = document.createElement('div');
@@ -73,7 +73,7 @@ describe('markDropCap', () => {
   });
 });
 
-describe('psalmDropCapLines', () => {
+describe('officeDropCapLines', () => {
   const verse = (content, line_type = 'leader', indented = 'hangingIndent') => ({
     content,
     line_type,
@@ -92,10 +92,37 @@ describe('psalmDropCapLines', () => {
       { content: 'Psalm 31', line_type: 'heading' },
       { content: 'In te, Domine, speravi', line_type: 'subheading' },
       verse('In you, O Lord *'),
-      { content: 'Glory be to the Father', line_type: 'heading' },
-      verse('Glory be to the Father *'),
+      verse('let me never be put to confusion', 'leader', 'indent'),
+      verse('Bow down your ear to me *', 'congregation'),
     ];
-    expect([...psalmDropCapLines(lines)]).toEqual([4, 9]);
+    expect([...officeDropCapLines(lines)]).toEqual([4, 9]);
+  });
+
+  it('marks each Gloria Patri, in each language', () => {
+    const lines = [
+      { content: 'Psalm 134', line_type: 'heading' },
+      verse('Behold now *'),
+      { content: '', line_type: 'spacer' },
+      verse(
+        'Glory be to the Father, and to the Son, and to the Holy Spirit; *',
+        'congregation'
+      ),
+      verse('as it was in the beginning', 'congregation', 'indent'),
+      verse('Gloria al Padre, al Hijo y al Espíritu Santo; *', 'congregation'),
+      verse('但願榮耀歸於聖父、聖子、聖靈；*', 'congregation'),
+    ];
+    expect([...officeDropCapLines(lines)]).toEqual([1, 3, 5, 6]);
+  });
+
+  it('leaves the versicle "Glory be to the Father" plain', () => {
+    const lines = [
+      {
+        content:
+          'Glory be to the Father, and to the Son, and to the Holy Spirit;',
+        line_type: 'leader_dialogue',
+      },
+    ];
+    expect(officeDropCapLines(lines).size).toBe(0);
   });
 
   it('marks psalm headings in Spanish and Chinese', () => {
@@ -105,7 +132,7 @@ describe('psalmDropCapLines', () => {
       { content: '詩篇 23', line_type: 'heading' },
       verse('耶和華是我的牧者 *'),
     ];
-    expect([...psalmDropCapLines(lines)]).toEqual([1, 3]);
+    expect([...officeDropCapLines(lines)]).toEqual([1, 3]);
   });
 
   it('leaves other offices alone', () => {
@@ -113,7 +140,7 @@ describe('psalmDropCapLines', () => {
       { content: 'The Collect of the Day', line_type: 'heading' },
       verse('Almighty God *'),
     ];
-    expect(psalmDropCapLines(lines).size).toBe(0);
-    expect(psalmDropCapLines(undefined).size).toBe(0);
+    expect(officeDropCapLines(lines).size).toBe(0);
+    expect(officeDropCapLines(undefined).size).toBe(0);
   });
 });
