@@ -3,6 +3,7 @@
 Extracted to break circular imports between office.api.views, office.api.views.index, and psalter.utils.
 """
 
+import copy
 import csv
 import os
 from distutils.util import strtobool
@@ -39,6 +40,31 @@ class Line(dict):
             *args,
             **kwargs,
         )
+
+
+# Lines that are said or sung, as opposed to headings, rubrics and dialogue.
+DROP_CAP_LINE_TYPES = ("leader", "congregation", "reader")
+
+
+def drop_cap(lines):
+    """Flag the first spoken line of a text (a canticle, creed, collect, ...) to open with a drop cap.
+
+    Only the flag is added; the app shows the initial when the reader has chosen drop caps.
+    Versicles and other dialogue lines are never flagged.
+    """
+    lines = list(lines)
+    for index, line in enumerate(lines):
+        if (
+            isinstance(line, dict)
+            # Text files pad their columns; lines are stripped later, in Module.strip_line.
+            and str(line.get("line_type") or "congregation").strip() in DROP_CAP_LINE_TYPES
+            and str(line.get("content") or "").strip()
+        ):
+            flagged = copy.copy(line)
+            flagged["drop_cap"] = True
+            lines[index] = flagged
+            break
+    return lines
 
 
 def file_to_lines(filename, language="english"):

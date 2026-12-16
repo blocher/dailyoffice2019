@@ -12,7 +12,8 @@
 
   Psalms (the Readings page sends each as a div.psalm) get an initial at
   their first verse, one per psalm. In the Offices psalms arrive as lines,
-  marked by officeDropCapLines below, which also marks the Gloria Patri.
+  marked by officeDropCapLines below, with the Gloria Patri and the other
+  texts the server flags (canticles, creeds, collects and so on).
 */
 
 const NUMBER_CLASSES = [
@@ -77,6 +78,13 @@ export function markDropCap(html) {
     'text/html'
   );
   const body = doc.body;
+  // A short reading can arrive as bare text; set it as a paragraph.
+  if (!body.querySelector('p, div, h1, h2, h3, h4, h5, h6, iframe')) {
+    if (!/[\p{L}\p{N}]/u.test(body.textContent)) return html;
+    const paragraph = doc.createElement('p');
+    paragraph.append(...body.childNodes);
+    body.append(paragraph);
+  }
   const psalms = body.querySelectorAll('.psalm');
   const marked = psalms.length
     ? Array.from(psalms).filter(markOpening).length > 0
@@ -100,15 +108,23 @@ function isVerse(line) {
 
 /*
   The indexes of an office module's lines that open with a drop cap: the
-  first half-verse after each psalm's heading, and each Gloria Patri (as in
-  the St. Bernard Breviary). The versicle "Glory be to the Father" in the
-  opening dialogue is a dialogue line, not a verse, and is left plain. Lines
-  are numbered as the module lists them.
+  first half-verse after each psalm's heading, each Gloria Patri (as in the
+  St. Bernard Breviary), and the lines the server flags with drop_cap (the
+  first line of each canticle, creed, confession, Lord's Prayer, collect,
+  closing prayer and of the Great Litany). The versicle "Glory be to the
+  Father" in the opening dialogue is a dialogue line, not a verse, and is left
+  plain. Lines are numbered as the module lists them.
 */
 export function officeDropCapLines(lines) {
   const opening = new Set();
   let inPsalm = false;
   (lines || []).forEach((line, index) => {
+    if (
+      line.drop_cap &&
+      ['leader', 'congregation', 'reader'].includes(line.line_type)
+    ) {
+      opening.add(index);
+    }
     if (line.line_type === 'heading') {
       inPsalm = PSALM_HEADING.test(String(line.content || '').trim());
     } else if (isVerse(line)) {

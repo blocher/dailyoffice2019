@@ -64,6 +64,19 @@ describe('markDropCap', () => {
     expect(result.querySelectorAll('.drop-cap-number')).toHaveLength(2);
   });
 
+  it('sets a short reading given as bare text as a paragraph', () => {
+    const result = parse(
+      markDropCap(
+        "<span data-line-id='x'></span>Jesus said, “Now is the judgment of this world”"
+      )
+    );
+    const paragraph = result.querySelector('p.drop-cap');
+    expect(paragraph.textContent).toBe(
+      'Jesus said, “Now is the judgment of this world”'
+    );
+    expect(result.querySelector('[data-line-id]')).not.toBeNull();
+  });
+
   it('leaves text without paragraphs alone', () => {
     const iframe =
       '<iframe src="https://www.esv.org/audio-player/John%201"></iframe>';
@@ -131,6 +144,26 @@ describe('officeDropCapLines', () => {
       verse('El Señor es mi pastor *'),
       { content: '詩篇 23', line_type: 'heading' },
       verse('耶和華是我的牧者 *'),
+    ];
+    expect([...officeDropCapLines(lines)]).toEqual([1, 3]);
+  });
+
+  it('marks the lines the server flags', () => {
+    const lines = [
+      { content: 'The Apostles\' Creed', line_type: 'heading' },
+      {
+        content: 'I believe in God, the Father almighty,',
+        line_type: 'congregation',
+        indented: 'hangingIndent',
+        drop_cap: true,
+      },
+      { content: 'Collect of the Day', line_type: 'heading' },
+      { content: 'Almighty God', line_type: 'leader', drop_cap: true },
+      {
+        content: 'O Lord, open our lips;',
+        line_type: 'leader_dialogue',
+        drop_cap: true,
+      },
     ];
     expect([...officeDropCapLines(lines)]).toEqual([1, 3]);
   });

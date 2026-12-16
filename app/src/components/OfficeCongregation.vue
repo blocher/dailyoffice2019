@@ -23,7 +23,7 @@ import { displayState } from '@/helpers/displayPreferences';
 export default {
   name: 'Office Congregation',
   components: { ChantText },
-  // dropCap: this line opens a psalm or the Gloria Patri (see OfficeLines.vue).
+  // dropCap: this line opens a psalm, canticle, prayer… (see OfficeLines.vue).
   props: ['line', 'dropCap'],
   computed: {
     // Psalm lines carry plainsong pointing when the verse has been pointed.
