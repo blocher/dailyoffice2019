@@ -104,6 +104,21 @@
       />
     </section>
 
+    <section class="display-row display-row--inline">
+      <div class="display-row__copy">
+        <h3 class="display-row__label">Drop caps</h3>
+        <p class="display-row__hint">
+          Open each reading with a large red initial and its first line in small
+          capitals, as in a printed breviary.
+        </p>
+      </div>
+      <UiSwitch
+        :model-value="state.dropCaps"
+        label="Open readings with a drop cap"
+        @update:model-value="setDropCaps"
+      />
+    </section>
+
     <section v-if="showAudio" class="display-row display-row--inline">
       <div class="display-row__copy">
         <h3 class="display-row__label">Audio player</h3>
@@ -133,6 +148,7 @@ import {
   fontSizePercent,
   setAudioEnabled,
   setChantMode,
+  setDropCaps,
   setFontSize,
   setReadingFont,
   setRubricStyle,

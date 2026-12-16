@@ -33,11 +33,14 @@
         @change="setCycle"
       />
     </div>
-    <div class="readingText" v-html="current.text"></div>
+    <div class="readingText" v-html="readingText"></div>
   </section>
 </template>
 
 <script>
+import { displayState } from '@/helpers/displayPreferences';
+import { markDropCap } from '@/helpers/dropCap';
+
 export default {
   emits: ['cycle-30', 'cycle-60'],
   props: [
@@ -69,6 +72,11 @@ export default {
     },
     source() {
       return this.scriptureLink(this.abbreviated);
+    },
+    readingText() {
+      return displayState.dropCaps
+        ? markDropCap(this.current.text)
+        : this.current.text;
     },
     isChinese() {
       return ['cuvs', 'cuv', 'znsigao', 'sigao'].includes(this.translation);
