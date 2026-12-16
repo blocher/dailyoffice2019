@@ -805,6 +805,8 @@ class EPInvitatory(Module):
 
 class ReadingModule(Module):
     def remove_headings_if_needed(self, text):
+        # The citation above the reading already names the chapter.
+        text = Scripture.without_opening_chapter_number(text)
         reading_headings = self.office.settings["reading_headings"] == "on"
         if reading_headings:
             return text
