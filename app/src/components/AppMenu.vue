@@ -160,6 +160,12 @@ const groups = computed(() => {
           icon: 'podcast',
           to: '/podcasts',
         },
+        {
+          label: 'E-book',
+          hint: 'Three months for your Kindle',
+          icon: 'download',
+          to: '/ebook',
+        },
       ],
     },
     {
