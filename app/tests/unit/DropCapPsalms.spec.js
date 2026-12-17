@@ -144,37 +144,3 @@ describe('drop caps on psalms', () => {
     expect(opened[0].find('sup').classes()).toContain('drop-cap-number');
   });
 });
-
-describe('an opening that stands alone', () => {
-  it('sits in its own line, before the rubric that follows it', () => {
-    displayState.dropCaps = true;
-    const wrapper = mount(OfficeLines, {
-      props: {
-        modules: [
-          {
-            name: 'Confession of Sin',
-            lines: [
-              { content: 'Confession of Sin', line_type: 'heading' },
-              {
-                content: 'Let us humbly confess our sins to Almighty God.',
-                line_type: 'leader',
-                drop_cap: true,
-              },
-              {
-                content:
-                  'Silence is kept. All kneeling, the Officiant and People say',
-                line_type: 'rubric',
-              },
-            ],
-          },
-        ],
-      },
-    });
-    const lines = wrapper.findAll('.office-line');
-    const opening = lines.findIndex((line) => line.find('p.drop-cap').exists());
-    expect(opening).toBe(1);
-    // book.css keeps the initial to itself when the next line is a rubric.
-    expect(lines[opening + 1].find(':scope > p.rubric').exists()).toBe(true);
-    displayState.dropCaps = false;
-  });
-});

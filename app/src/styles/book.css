@@ -205,17 +205,6 @@
   display: none;
 }
 
-/* An opening that stands alone (the next line is a rubric, heading or
-   citation, as with "Let us humbly confess our sins to Almighty God")
-   keeps its initial to itself, so the initial doesn't run down beside the
-   rubric or the next text. Openings followed by more of their text (a
-   canticle's verses) still let it wrap beside the initial. */
-:is(#main, .book)
-  .office-line:is(:last-child, :has(+ .office-line > :is(.rubric, h2, h4, h5)))
-  p.drop-cap {
-  display: flow-root;
-}
-
 /* Versicles sit one to a row beside "Officiant" and "People", so the
    initial that opens a set of them is two lines tall, as in the Breviary. */
 :is(#main, .book) p.drop-cap--dialogue::first-letter {
