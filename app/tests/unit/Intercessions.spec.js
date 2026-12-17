@@ -149,6 +149,7 @@ describe('in the office', () => {
           content:
             'The Officiant may invite the People to offer intercessions and thanksgivings.',
         },
+        { line_type: 'rubric', content: 'A hymn or anthem may be sung.' },
       ],
     },
     {
@@ -165,11 +166,12 @@ describe('in the office', () => {
       intercessionsDate: MONDAY,
     });
     const text = wrapper.text();
-    expect(text.indexOf('Intercessions, Thanksgivings')).toBeLessThan(
+    // Right after the invitation to offer intercessions, before the hymn.
+    expect(text.indexOf('may invite the People')).toBeLessThan(
       text.indexOf('My intercessions')
     );
     expect(text.indexOf('My intercessions')).toBeLessThan(
-      text.indexOf('Final Prayers')
+      text.indexOf('A hymn or anthem may be sung.')
     );
     expect(text).toContain('Mom');
     expect(text).toContain('her surgery');

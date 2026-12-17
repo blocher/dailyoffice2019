@@ -31,9 +31,21 @@
       />
       <OfficeRubric v-if="line.line_type === 'rubric'" :line="line" />
       <OfficeSpacer v-if="line.line_type === 'spacer'" />
+      <MyIntercessions
+        v-if="
+          intercessionsDate &&
+          moduleIndex === intercessionsAt &&
+          index === intercessionsLine
+        "
+        :date="intercessionsDate"
+      />
     </div>
     <MyIntercessions
-      v-if="intercessionsDate && moduleIndex === intercessionsAt"
+      v-if="
+        intercessionsDate &&
+        moduleIndex === intercessionsAt &&
+        intercessionsLine === -1
+      "
       :date="intercessionsDate"
     />
   </div>
@@ -64,14 +76,18 @@ const props = defineProps({
   intercessionsDate: { type: Date, default: null },
 });
 
-// Where the reader's intercessions go: after Intercessions, Thanksgivings,
-// and Praise (Morning and Evening Prayer) or the Intercessions of Family
-// Prayer. When the Great Litany is said in their place, after the Litany.
+// Where the reader's intercessions go: in Intercessions, Thanksgivings, and
+// Praise (Morning and Evening Prayer), right after "The Officiant may invite
+// the People to offer intercessions and thanksgivings"; at the end of the
+// Intercessions of Family Prayer; and after the Great Litany when it is said
+// in their place.
 const INTERCESSION_HEADINGS = [
   'Intercessions, Thanksgivings, and Praise',
   'Intercessions',
 ];
 const LITANY_HEADINGS = ['The Great Litany', 'The Supplication'];
+const INVITATION =
+  /^The Officiant may invite the People to offer intercessions/;
 
 function headingOf(module) {
   const heading = (module?.lines || []).find(
@@ -85,5 +101,19 @@ const intercessionsAt = computed(() => {
   const at = headings.findIndex((h) => INTERCESSION_HEADINGS.includes(h));
   if (at !== -1) return at;
   return headings.findLastIndex((h) => LITANY_HEADINGS.includes(h));
+});
+
+// The line it follows within that section (counted as drawn, without the
+// audio's speaker lines), or -1 for the end of the section.
+const intercessionsLine = computed(() => {
+  const module = props.modules[intercessionsAt.value];
+  if (!module) return -1;
+  return (module.lines || [])
+    .filter((line) => line.line_type !== 'speaker')
+    .findIndex(
+      (line) =>
+        line.line_type === 'rubric' &&
+        INVITATION.test(String(line.content).trim())
+    );
 });
 </script>
