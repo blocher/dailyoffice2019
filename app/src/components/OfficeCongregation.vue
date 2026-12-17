@@ -1,7 +1,10 @@
 <template>
   <span :data-line-id="line.id"></span>
   <p :class="[indentClass, { 'drop-cap': dropCap }]">
-    <sup v-if="line.preface" :class="{ 'drop-cap-number': dropCap }"
+    <sup
+      v-if="line.preface"
+      class="verse-number"
+      :class="{ 'drop-cap-number': dropCap }"
       >{{ line.preface }}&nbsp;</sup
     >
     <strong v-if="chant"

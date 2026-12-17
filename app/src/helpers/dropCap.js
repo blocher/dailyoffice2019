@@ -23,6 +23,7 @@ const NUMBER_CLASSES = [
   'chapternum',
   'vnumVis',
 ];
+const NUMBER_SELECTOR = NUMBER_CLASSES.map((name) => `.${name}`).join(', ');
 
 /*
   The paragraph's leading number markers, or null when its first text is not
@@ -37,9 +38,7 @@ function leadingNumbers(paragraph) {
   let node = walker.nextNode();
   while (node) {
     if (node.data.trim()) {
-      const marker = node.parentElement?.closest(
-        NUMBER_CLASSES.map((name) => `.${name}`).join(', ')
-      );
+      const marker = node.parentElement?.closest(NUMBER_SELECTOR);
       if (marker && paragraph.contains(marker)) {
         if (!markers.includes(marker)) markers.push(marker);
       } else {
@@ -164,11 +163,7 @@ function firstCharacter(paragraph, after = 0) {
   );
   let skipped = 0;
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (
-      node.parentElement?.closest(
-        NUMBER_CLASSES.map((name) => `.${name}`).join(', ')
-      )
-    ) {
+    if (node.parentElement?.closest(NUMBER_SELECTOR)) {
       continue;
     }
     for (let i = 0; i < node.data.length; i += 1) {

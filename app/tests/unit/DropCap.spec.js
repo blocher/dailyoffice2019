@@ -201,7 +201,7 @@ describe('makeRoomBesideInitials', () => {
   function layout(initialLetter = '3') {
     const root = parse(
       '<p class="drop-cap" data-top="0" data-left="0">O come, let us sing</p>' +
-        '<p data-top="20" data-left="40"><sup class="versenum" data-left="0">2 </sup><span data-left="40">let us heartily rejoice</span></p>' +
+        '<p data-top="20" data-left="40"><sup class="verse-number" data-left="0">2 </sup><span data-left="40">let us heartily rejoice</span></p>' +
         '<p data-top="40" data-left="0" data-padding="15px">Let us come before him</p>' +
         '<p data-top="60" data-left="0">and show ourselves glad</p>'
     );

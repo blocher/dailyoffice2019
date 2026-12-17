@@ -101,6 +101,7 @@ describe('drop caps on psalms', () => {
     expect([
       ...opened[0].element.parentElement.nextElementSibling.classList,
     ]).toContain('clear-drop-cap');
+    expect(wrapper.findAll('sup.verse-number')).toHaveLength(2);
     expect(opened[1].text()).toContain('Glory be to the Father');
   });
 
