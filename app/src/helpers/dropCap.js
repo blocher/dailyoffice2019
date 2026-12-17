@@ -244,13 +244,17 @@ export function keepRoomBesideInitials(element) {
     ? new window.ResizeObserver(arrange)
     : null;
   observer?.observe(element);
+  // The initials' typeface loads only when first used, after the lines are
+  // drawn; measure again once it (or any other typeface) arrives.
   document.fonts?.ready.then(arrange);
+  document.fonts?.addEventListener?.('loadingdone', arrange);
   arrange();
   return {
     arrange,
     stop() {
       cancelFrame(frame);
       observer?.disconnect();
+      document.fonts?.removeEventListener?.('loadingdone', arrange);
     },
   };
 }
