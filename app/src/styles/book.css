@@ -222,3 +222,10 @@
   color: var(--season-red);
   font-weight: normal;
 }
+
+/* A cross that opens a line set with a drop cap stands just before the
+   initial, so the initial is the first word's letter, not the cross. */
+:is(#main, .book) .drop-cap .sign-of-the-cross--leading {
+  float: left;
+  margin-right: 0.25em;
+}

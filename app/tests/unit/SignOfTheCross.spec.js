@@ -29,6 +29,21 @@ describe('the sign of the cross', () => {
     }
   });
 
+  it('marks only a cross that opens the line as leading', () => {
+    const opening = mount(OfficeLeader, {
+      props: { line: line('✠ O God, make speed to save us;') },
+    });
+    expect(
+      opening.find('.sign-of-the-cross').classes('sign-of-the-cross--leading')
+    ).toBe(true);
+    const within = mount(OfficeLeader, {
+      props: { line: line('He ✠ pardons and absolves all those who') },
+    });
+    expect(
+      within.find('.sign-of-the-cross').classes('sign-of-the-cross--leading')
+    ).toBe(false);
+  });
+
   it('keeps the space before a canticle asterisk', () => {
     const wrapper = mount(OfficeCongregation, {
       props: {
