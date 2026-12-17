@@ -41,5 +41,9 @@ describe('verse numbers (Display → Verse numbers)', () => {
       expect(rule.slice(0, rule.indexOf('}'))).toContain(marker);
     }
     expect(rule.slice(0, rule.indexOf('}'))).toContain('display: none');
+    // The KJV Apocrypha's bare superscripts, in reading text only.
+    expect(rule.slice(0, rule.indexOf('}'))).toContain(
+      ':is(.officeHTML, .readingText) sup:not([class])'
+    );
   });
 });
