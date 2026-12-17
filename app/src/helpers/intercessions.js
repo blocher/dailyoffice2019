@@ -129,17 +129,27 @@ export function describeDays(days) {
 */
 export const intercessions = reactive({
   ...normalizeList(read(STORAGE_KEY, null)),
-  prayed: [],
-  prayedOn: '',
+  // Ticks by office day: { 'YYYY-MM-DD': [ids] }.
+  prayedDays: {},
   available: storage() !== null,
 });
 
-function loadPrayed(date) {
-  const key = dayKey(date);
+// Ticks are kept by day ({ days: { 'YYYY-MM-DD': [ids] } }) for the last
+// week of office days, so moving between days keeps each day's ticks.
+const PRAYED_DAYS_KEPT = 7;
+
+function readPrayedDays() {
   const stored = read(PRAYED_KEY, null);
-  intercessions.prayedOn = key;
-  intercessions.prayed =
-    stored?.day === key && Array.isArray(stored.ids) ? stored.ids : [];
+  if (stored?.days && typeof stored.days === 'object') return stored.days;
+  // The first version kept one day: { day, ids }.
+  if (typeof stored?.day === 'string' && Array.isArray(stored.ids)) {
+    return { [stored.day]: stored.ids };
+  }
+  return {};
+}
+
+function loadPrayed() {
+  intercessions.prayedDays = readPrayedDays();
 }
 
 function save() {
@@ -151,7 +161,7 @@ function save() {
 
 export function reloadIntercessions() {
   Object.assign(intercessions, normalizeList(read(STORAGE_KEY, null)));
-  loadPrayed(new Date());
+  loadPrayed();
 }
 
 export function setShowInOffice(show) {
@@ -201,18 +211,27 @@ export function restoreIntercession(id) {
   return updateIntercession(id, { answered: null });
 }
 
-/** Tick or untick an item for today's prayers. */
+/** Tick or untick an item for an office day's prayers (default today). */
 export function togglePrayed(id, date = new Date()) {
-  if (intercessions.prayedOn !== dayKey(date)) loadPrayed(date);
-  intercessions.prayed = intercessions.prayed.includes(id)
-    ? intercessions.prayed.filter((x) => x !== id)
-    : [...intercessions.prayed, id];
-  write(PRAYED_KEY, { day: intercessions.prayedOn, ids: intercessions.prayed });
+  const key = dayKey(date);
+  const ids = intercessions.prayedDays[key] || [];
+  const days = {
+    ...intercessions.prayedDays,
+    [key]: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id],
+  };
+  const kept = Object.keys(days)
+    .filter((day) => Array.isArray(days[day]) && days[day].length)
+    .sort()
+    .slice(-PRAYED_DAYS_KEPT);
+  intercessions.prayedDays = Object.fromEntries(
+    kept.map((day) => [day, days[day]])
+  );
+  write(PRAYED_KEY, { days: intercessions.prayedDays });
 }
 
 export function isPrayed(id, date = new Date()) {
-  if (intercessions.prayedOn !== dayKey(date)) loadPrayed(date);
-  return intercessions.prayed.includes(id);
+  const ids = intercessions.prayedDays[dayKey(date)];
+  return Array.isArray(ids) && ids.includes(id);
 }
 
 /** The list as text to copy to another device. */
@@ -250,7 +269,7 @@ export function importIntercessions(text) {
   return added.length;
 }
 
-loadPrayed(new Date());
+loadPrayed();
 
 // Keep other open tabs in step.
 if (typeof window !== 'undefined') {

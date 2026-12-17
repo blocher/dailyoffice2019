@@ -97,15 +97,43 @@ describe('the list', () => {
     expect(intercessions.items.map((i) => i.name)).toEqual(['B']);
   });
 
-  it('keeps the ticks for one day only', () => {
+  it("keeps each day's ticks separately", () => {
     const mom = addIntercession({ name: 'Mom' });
     togglePrayed(mom.id, MONDAY);
     expect(isPrayed(mom.id, MONDAY)).toBe(true);
-    expect(JSON.parse(window.localStorage.getItem(PRAYED_KEY))).toEqual({
-      day: '2026-12-14',
-      ids: [mom.id],
-    });
     expect(isPrayed(mom.id, WEDNESDAY)).toBe(false);
+    togglePrayed(mom.id, WEDNESDAY);
+    expect(JSON.parse(window.localStorage.getItem(PRAYED_KEY))).toEqual({
+      days: { '2026-12-14': [mom.id], '2026-12-16': [mom.id] },
+    });
+    // Going back to Monday still shows Monday's tick.
+    expect(isPrayed(mom.id, MONDAY)).toBe(true);
+  });
+
+  it('keeps only the last week of ticks', () => {
+    const mom = addIntercession({ name: 'Mom' });
+    for (let d = 1; d <= 9; d += 1) togglePrayed(mom.id, new Date(2026, 11, d));
+    const { days } = JSON.parse(window.localStorage.getItem(PRAYED_KEY));
+    expect(Object.keys(days)).toEqual([
+      '2026-12-03',
+      '2026-12-04',
+      '2026-12-05',
+      '2026-12-06',
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+    ]);
+  });
+
+  it('reads ticks saved by the first version', () => {
+    const mom = addIntercession({ name: 'Mom' });
+    window.localStorage.setItem(
+      PRAYED_KEY,
+      JSON.stringify({ day: '2026-12-14', ids: [mom.id] })
+    );
+    reloadIntercessions();
+    expect(isPrayed(mom.id, WEDNESDAY)).toBe(false);
+    expect(isPrayed(mom.id, MONDAY)).toBe(true);
   });
 
   it('describes the days in words', () => {
@@ -188,6 +216,36 @@ describe('in the office', () => {
     expect(text).toContain('Mom');
     expect(text).toContain('her surgery');
     expect(text).not.toContain('Our parish');
+  });
+
+  it('follows the Great Litany when the Litany replaces the intercessions', () => {
+    addIntercession({ name: 'Mom' });
+    const litanyModules = [
+      {
+        name: 'collects',
+        lines: [{ line_type: 'heading', content: 'A Collect for Protection' }],
+      },
+      {
+        name: 'litany',
+        lines: [{ line_type: 'heading', content: 'The Great Litany' }],
+      },
+      {
+        name: 'supplication',
+        lines: [{ line_type: 'heading', content: 'The Supplication' }],
+      },
+      { name: 'end', lines: [{ line_type: 'heading', content: 'Closing' }] },
+    ];
+    const text = mountWith(OfficeLines, {
+      modules: litanyModules,
+      intercessionsDate: MONDAY,
+    }).text();
+    expect(text.match(/My intercessions/g)).toHaveLength(1);
+    expect(text.indexOf('The Supplication')).toBeLessThan(
+      text.indexOf('My intercessions')
+    );
+    expect(text.indexOf('My intercessions')).toBeLessThan(
+      text.indexOf('Closing')
+    );
   });
 
   it('is left out where no day is given, such as the Litany page', () => {

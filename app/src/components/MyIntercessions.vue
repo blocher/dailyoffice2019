@@ -19,7 +19,7 @@
               type="checkbox"
               :checked="prayed(item.id)"
               :aria-label="`Prayed for ${item.name}`"
-              @change="togglePrayed(item.id, today)"
+              @change="togglePrayed(item.id, day)"
             />
             <span>
               <span class="my-intercessions__name">{{ item.name }}</span>
@@ -66,9 +66,8 @@ const props = defineProps({
 
 const day = computed(() => props.date || new Date());
 const due = computed(() => dueOn(intercessions.items, day.value));
-// Ticks are kept for the day the office is prayed on, which is today.
-const today = new Date();
-const prayed = (id) => isPrayed(id, today);
+// Ticks belong to the office's day, so tomorrow's office starts unticked.
+const prayed = (id) => isPrayed(id, day.value);
 </script>
 
 <style scoped>
@@ -80,8 +79,11 @@ const prayed = (id) => isPrayed(id, today);
   background: color-mix(in srgb, var(--paper) 92%, var(--accent) 8%);
 }
 
-.my-intercessions__title {
+.my-intercessions__title,
+/* The book's heading spacing is for the office's own headings. */
+:is(#main, .book) .my-intercessions__title {
   margin: 0 0 0.4em;
+  padding: 0;
   font-size: 1em;
   font-weight: normal;
   font-variant-caps: all-small-caps;
