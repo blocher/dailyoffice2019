@@ -202,7 +202,7 @@ describe('makeRoomBesideInitials', () => {
     const root = parse(
       '<p class="drop-cap" data-top="0" data-left="0">O come, let us sing</p>' +
         '<p data-top="20" data-left="40">let us heartily rejoice</p>' +
-        '<p data-top="40" data-left="0">Let us come before him</p>' +
+        '<p data-top="40" data-left="0" data-padding="15px">Let us come before him</p>' +
         '<p data-top="60" data-left="0">and show ourselves glad</p>'
     );
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
@@ -218,7 +218,11 @@ describe('makeRoomBesideInitials', () => {
     vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) =>
       pseudo === '::first-letter'
         ? { initialLetter: initialLetter }
-        : { ...real(el), lineHeight: '20px' }
+        : {
+            ...real(el),
+            lineHeight: '20px',
+            paddingInlineStart: el.dataset.padding || '0px',
+          }
     );
     return root;
   }
@@ -229,7 +233,8 @@ describe('makeRoomBesideInitials', () => {
     const [, second, third, fourth] = root.querySelectorAll('p');
     // "come" starts at 20px: the indented line is already past it.
     expect(second.style.paddingInlineStart).toBe('');
-    expect(third.style.paddingInlineStart).toBe('20px');
+    // Its hanging indent's 15px padding is kept.
+    expect(third.style.paddingInlineStart).toBe('35px');
     expect(fourth.style.paddingInlineStart).toBe('');
   });
 

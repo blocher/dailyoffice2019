@@ -212,7 +212,12 @@ export function makeRoomBesideInitials(root) {
       if (box.top >= bottom - lineHeight / 2) break;
       const start = firstCharacter(line);
       if (!start || start.left >= beside.left) continue;
-      line.style.paddingInlineStart = `${beside.left - start.left}px`;
+      // Added to the padding the line has (a hanging indent's, say).
+      const padding = parseFloat(
+        window.getComputedStyle(line).paddingInlineStart
+      );
+      const room = beside.left - start.left + (padding || 0);
+      line.style.paddingInlineStart = `${room}px`;
       line.setAttribute(ROOM, '');
     }
   }
