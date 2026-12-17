@@ -201,19 +201,6 @@
   color: var(--season-red);
 }
 
-@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
-  :is(#main, .book) p.drop-cap::first-letter {
-    float: none;
-    /* The initials' lower serifs and bowls reach their right edge, so the
-       third line needs this much room to clear them. */
-    margin: 0 0.35em 0 0;
-    font-size: inherit;
-    line-height: inherit;
-    -webkit-initial-letter: 3;
-    initial-letter: 3;
-  }
-}
-
 :is(#main, .book) p.drop-cap::first-line {
   font-variant-caps: small-caps;
   letter-spacing: 0.04em;
