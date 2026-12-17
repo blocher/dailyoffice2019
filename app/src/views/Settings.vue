@@ -181,6 +181,8 @@ const DISPLAY_TERMS = [
   'gothic',
   'sans',
   'legible',
+  'dyslexia',
+  'dyslexic',
   'audio',
   'player',
   'rubric',
