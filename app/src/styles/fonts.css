@@ -21,6 +21,8 @@
     sans         Gill Sans where the device has it (Apple, Office), else
                  Source Sans 3. Common Worship (2000) is set in Gill Sans.
     legible      Atkinson Hyperlegible Next, designed for low-vision readers.
+    opendyslexic OpenDyslexic, weighted letterforms some readers with
+                 dyslexia find easier to follow.
 */
 
 @import '@fontsource/eb-garamond/400.css';
@@ -43,6 +45,9 @@
 @import '@fontsource/atkinson-hyperlegible-next/400-italic.css';
 @import '@fontsource/atkinson-hyperlegible-next/600.css';
 @import '@fontsource/atkinson-hyperlegible-next/700.css';
+@import '@fontsource/opendyslexic/400.css';
+@import '@fontsource/opendyslexic/400-italic.css';
+@import '@fontsource/opendyslexic/700.css';
 
 @font-face {
   font-family: 'Adobe Caslon Pro';
@@ -138,5 +143,12 @@
   --font-reading:
     'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI',
     'Noto Sans SC', 'Noto Sans TC', sans-serif;
+  --reading-scale: 0.84;
+}
+
+:root[data-reading-font='opendyslexic'] {
+  --font-reading:
+    'OpenDyslexic', system-ui, -apple-system, 'Segoe UI', 'Noto Sans SC',
+    'Noto Sans TC', sans-serif;
   --reading-scale: 0.84;
 }

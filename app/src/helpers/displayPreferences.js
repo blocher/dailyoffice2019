@@ -61,6 +61,12 @@ export const READING_FONTS = [
     note: 'Designed for low vision',
     family: "'Atkinson Hyperlegible Next', sans-serif",
   },
+  {
+    value: 'opendyslexic',
+    label: 'OpenDyslexic',
+    note: 'Easier to read with dyslexia',
+    family: "'OpenDyslexic', sans-serif",
+  },
 ];
 
 export const RUBRIC_STYLES = [
