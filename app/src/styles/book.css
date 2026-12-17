@@ -134,10 +134,8 @@
   margin-left: 1em;
 }
 
-/* Keep a floated drop cap from narrowing the following verse. */
-:is(#main, .book) p.indent,
-:is(#main, .book) p.hangingIndent,
-:is(#main, .book) p.hanging-indent {
+/* Contain the fallback floated initial within its opening paragraph. */
+:is(#main, .book) p.drop-cap {
   display: flow-root;
 }
 
