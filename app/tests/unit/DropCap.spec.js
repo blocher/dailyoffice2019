@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { markDropCap, officeDropCapLines } from '@/helpers/dropCap';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  makeRoomBesideInitials,
+  markDropCap,
+  officeDropCapLines,
+} from '@/helpers/dropCap';
 
 function parse(html) {
   const element = document.createElement('div');
@@ -40,8 +44,7 @@ describe('markDropCap', () => {
   });
 
   it('keeps a verse number that follows the first word', () => {
-    const html =
-      '<p>Then <sup class="verse-num">2</sup>he said</p><p>More</p>';
+    const html = '<p>Then <sup class="verse-num">2</sup>he said</p><p>More</p>';
     const result = parse(markDropCap(html));
     expect(result.querySelector('p').classList).toContain('drop-cap');
     expect(result.querySelector('.drop-cap-number')).toBeNull();
@@ -87,7 +90,11 @@ describe('markDropCap', () => {
 });
 
 describe('officeDropCapLines', () => {
-  const verse = (content, line_type = 'leader', indented = 'hangingIndent') => ({
+  const verse = (
+    content,
+    line_type = 'leader',
+    indented = 'hangingIndent'
+  ) => ({
     content,
     line_type,
     indented,
@@ -150,7 +157,7 @@ describe('officeDropCapLines', () => {
 
   it('marks the lines the server flags', () => {
     const lines = [
-      { content: 'The Apostles\' Creed', line_type: 'heading' },
+      { content: "The Apostles' Creed", line_type: 'heading' },
       {
         content: 'I believe in God, the Father almighty,',
         line_type: 'congregation',
@@ -180,5 +187,58 @@ describe('officeDropCapLines', () => {
     ];
     expect(officeDropCapLines(lines).size).toBe(0);
     expect(officeDropCapLines(undefined).size).toBe(0);
+  });
+});
+
+describe('makeRoomBesideInitials', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete window.Range.prototype.getBoundingClientRect;
+  });
+
+  // Each paragraph says where it sits (data-top) and where its text starts
+  // (data-left); characters are 10px wide.
+  function layout(initialLetter = '3') {
+    const root = parse(
+      '<p class="drop-cap" data-top="0" data-left="0">O come, let us sing</p>' +
+        '<p data-top="20" data-left="40">let us heartily rejoice</p>' +
+        '<p data-top="40" data-left="0">Let us come before him</p>' +
+        '<p data-top="60" data-left="0">and show ourselves glad</p>'
+    );
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+      function () {
+        return { top: Number(this.dataset.top), height: 20 };
+      }
+    );
+    window.Range.prototype.getBoundingClientRect = function () {
+      const paragraph = this.startContainer.parentElement;
+      return { left: Number(paragraph.dataset.left) + this.startOffset * 10 };
+    };
+    const real = window.getComputedStyle;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) =>
+      pseudo === '::first-letter'
+        ? { initialLetter: initialLetter }
+        : { ...real(el), lineHeight: '20px' }
+    );
+    return root;
+  }
+
+  it('moves the lines beside a three-line initial to its text', () => {
+    const root = layout();
+    makeRoomBesideInitials(root);
+    const [, second, third, fourth] = root.querySelectorAll('p');
+    // "come" starts at 20px: the indented line is already past it.
+    expect(second.style.paddingInlineStart).toBe('');
+    expect(third.style.paddingInlineStart).toBe('20px');
+    expect(fourth.style.paddingInlineStart).toBe('');
+  });
+
+  it('undoes its room when the initial is floated instead', () => {
+    const root = layout();
+    makeRoomBesideInitials(root);
+    vi.restoreAllMocks();
+    layout('normal');
+    makeRoomBesideInitials(root);
+    expect(root.querySelectorAll('p')[2].style.paddingInlineStart).toBe('');
   });
 });

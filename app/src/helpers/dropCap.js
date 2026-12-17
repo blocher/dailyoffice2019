@@ -142,3 +142,110 @@ export function officeDropCapLines(lines) {
   });
   return opening;
 }
+
+/*
+  Room beside an initial
+  ======================
+  An initial set with initial-letter reaches down three lines, but only the
+  lines of its own paragraph make room for it. In the Offices a psalm verse,
+  canticle or creed comes as one paragraph per line, so the next lines would
+  run into the initial. Move those lines over to where the first line's text
+  begins, as they would be in a single paragraph. (With the float that other
+  browsers use, the following lines already wrap around the initial.)
+*/
+const ROOM = 'data-initial-room';
+
+function firstCharacter(paragraph, after = 0) {
+  const walker = paragraph.ownerDocument.createTreeWalker(
+    paragraph,
+    window.NodeFilter.SHOW_TEXT
+  );
+  let skipped = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.parentElement?.closest('.drop-cap-number')) continue;
+    for (let i = 0; i < node.data.length; i += 1) {
+      if (/\s/.test(node.data[i])) continue;
+      if (skipped < after) {
+        skipped += 1;
+        continue;
+      }
+      const range = paragraph.ownerDocument.createRange();
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      return range.getBoundingClientRect();
+    }
+  }
+  return null;
+}
+
+function initialLines(paragraph) {
+  const style = window.getComputedStyle(paragraph, '::first-letter');
+  const value = style.initialLetter || style.webkitInitialLetter || '';
+  const lines = parseFloat(value);
+  return Number.isFinite(lines) ? lines : 0;
+}
+
+export function makeRoomBesideInitials(root) {
+  if (!root?.querySelectorAll || typeof window === 'undefined') return;
+  for (const line of root.querySelectorAll(`[${ROOM}]`)) {
+    line.style.removeProperty('padding-inline-start');
+    line.removeAttribute(ROOM);
+  }
+  const paragraphs = Array.from(root.querySelectorAll('p'));
+  for (const paragraph of root.querySelectorAll(
+    'p.drop-cap:not(.drop-cap--dialogue)'
+  )) {
+    const lines = initialLines(paragraph);
+    if (lines < 2) continue;
+    const lineHeight = parseFloat(
+      window.getComputedStyle(paragraph).lineHeight
+    );
+    const top = paragraph.getBoundingClientRect().top;
+    // Where the text beside the initial begins: its first word after the
+    // initial letter (the second visible character).
+    const beside = firstCharacter(paragraph, 1);
+    if (!Number.isFinite(lineHeight) || !beside) continue;
+    const bottom = top + lines * lineHeight;
+    for (const line of paragraphs.slice(paragraphs.indexOf(paragraph) + 1)) {
+      const box = line.getBoundingClientRect();
+      if (!box.height) continue;
+      if (box.top >= bottom - lineHeight / 2) break;
+      const start = firstCharacter(line);
+      if (!start || start.left >= beside.left) continue;
+      line.style.paddingInlineStart = `${beside.left - start.left}px`;
+      line.setAttribute(ROOM, '');
+    }
+  }
+}
+
+/*
+  Keep room beside the initials in `element` as the page reflows: a new
+  width, text size or typeface. Returns { arrange, stop }; call arrange after
+  the content changes and stop when the element goes away.
+*/
+export function keepRoomBesideInitials(element) {
+  const nextFrame = window.requestAnimationFrame
+    ? (callback) => window.requestAnimationFrame(callback)
+    : (callback) => window.setTimeout(callback, 0);
+  const cancelFrame = window.cancelAnimationFrame
+    ? (id) => window.cancelAnimationFrame(id)
+    : (id) => window.clearTimeout(id);
+  let frame = 0;
+  const arrange = () => {
+    cancelFrame(frame);
+    frame = nextFrame(() => makeRoomBesideInitials(element));
+  };
+  const observer = window.ResizeObserver
+    ? new window.ResizeObserver(arrange)
+    : null;
+  observer?.observe(element);
+  document.fonts?.ready.then(arrange);
+  arrange();
+  return {
+    arrange,
+    stop() {
+      cancelFrame(frame);
+      observer?.disconnect();
+    },
+  };
+}

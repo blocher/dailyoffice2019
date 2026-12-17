@@ -1,5 +1,11 @@
 <template>
-  <section v-show="show" :id="id" class="reading" :class="wrapperClass">
+  <section
+    v-show="show"
+    :id="id"
+    ref="section"
+    class="reading"
+    :class="wrapperClass"
+  >
     <h2>{{ displayName }}</h2>
     <h4 :id="readingID(current)">
       {{ current.citation }}
@@ -39,7 +45,7 @@
 
 <script>
 import { displayState } from '@/helpers/displayPreferences';
-import { markDropCap } from '@/helpers/dropCap';
+import { keepRoomBesideInitials, markDropCap } from '@/helpers/dropCap';
 
 export default {
   emits: ['cycle-30', 'cycle-60'],
@@ -147,6 +153,16 @@ export default {
     length: function () {
       this.abbreviated = this.length == 'abbreviated';
     },
+  },
+  mounted() {
+    // Psalm verses beside an initial make room for it (helpers/dropCap.js).
+    this.initials = keepRoomBesideInitials(this.$refs.section);
+  },
+  updated() {
+    this.$nextTick(() => this.initials?.arrange());
+  },
+  beforeUnmount() {
+    this.initials?.stop();
   },
   created() {
     this.psalmCycle60 = this.psalmCycle == '60';
