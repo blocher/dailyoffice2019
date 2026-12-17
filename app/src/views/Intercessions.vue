@@ -5,8 +5,8 @@
       <h1 class="page-title">My intercessions</h1>
       <p class="page-lede">
         People and needs to pray for. They appear under Intercessions,
-        Thanksgivings, and Praise in Morning and Evening Prayer, and in the
-        intercessions of Family Prayer, each with a box to tick as you pray.
+        Thanksgivings, and Praise in Morning and Evening Prayer (after the Great
+        Litany when it is said), and in the intercessions of Family Prayer.
       </p>
     </header>
 

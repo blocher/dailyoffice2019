@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MyIntercessions from '@/components/MyIntercessions.vue';
 import OfficeLines from '@/components/OfficeLines.vue';
 import {
-  PRAYED_KEY,
   STORAGE_KEY,
   addIntercession,
   dayKey,
@@ -15,7 +14,6 @@ import {
   exportIntercessions,
   importIntercessions,
   intercessions,
-  isPrayed,
   markAnswered,
   moveIntercession,
   normalizeItem,
@@ -23,7 +21,6 @@ import {
   removeIntercession,
   restoreIntercession,
   setShowInOffice,
-  togglePrayed,
   updateIntercession,
 } from '@/helpers/intercessions';
 import UiKit from '@/ui';
@@ -95,45 +92,6 @@ describe('the list', () => {
     expect(intercessions.items.map((i) => i.name)).toEqual(['B', 'A']);
     removeIntercession(a.id);
     expect(intercessions.items.map((i) => i.name)).toEqual(['B']);
-  });
-
-  it("keeps each day's ticks separately", () => {
-    const mom = addIntercession({ name: 'Mom' });
-    togglePrayed(mom.id, MONDAY);
-    expect(isPrayed(mom.id, MONDAY)).toBe(true);
-    expect(isPrayed(mom.id, WEDNESDAY)).toBe(false);
-    togglePrayed(mom.id, WEDNESDAY);
-    expect(JSON.parse(window.localStorage.getItem(PRAYED_KEY))).toEqual({
-      days: { '2026-12-14': [mom.id], '2026-12-16': [mom.id] },
-    });
-    // Going back to Monday still shows Monday's tick.
-    expect(isPrayed(mom.id, MONDAY)).toBe(true);
-  });
-
-  it('keeps only the last week of ticks', () => {
-    const mom = addIntercession({ name: 'Mom' });
-    for (let d = 1; d <= 9; d += 1) togglePrayed(mom.id, new Date(2026, 11, d));
-    const { days } = JSON.parse(window.localStorage.getItem(PRAYED_KEY));
-    expect(Object.keys(days)).toEqual([
-      '2026-12-03',
-      '2026-12-04',
-      '2026-12-05',
-      '2026-12-06',
-      '2026-12-07',
-      '2026-12-08',
-      '2026-12-09',
-    ]);
-  });
-
-  it('reads ticks saved by the first version', () => {
-    const mom = addIntercession({ name: 'Mom' });
-    window.localStorage.setItem(
-      PRAYED_KEY,
-      JSON.stringify({ day: '2026-12-14', ids: [mom.id] })
-    );
-    reloadIntercessions();
-    expect(isPrayed(mom.id, WEDNESDAY)).toBe(false);
-    expect(isPrayed(mom.id, MONDAY)).toBe(true);
   });
 
   it('describes the days in words', () => {
@@ -254,12 +212,12 @@ describe('in the office', () => {
     expect(wrapper.text()).not.toContain('My intercessions');
   });
 
-  it('ticks a name as prayed', async () => {
-    addIntercession({ name: 'Mom' });
+  it('shows names and notes with no boxes to tick', () => {
+    addIntercession({ name: 'Mom', note: 'her surgery' });
     const wrapper = mountWith(MyIntercessions, { date: new Date() });
-    await wrapper.find('input[type="checkbox"]').setValue(true);
-    expect(wrapper.find('li').classes()).toContain('is-prayed');
-    expect(isPrayed(intercessions.items[0].id)).toBe(true);
+    expect(wrapper.text()).toContain('Mom');
+    expect(wrapper.text()).toContain('her surgery');
+    expect(wrapper.find('input').exists()).toBe(false);
   });
 
   it('invites starting a list when there is none, and hides when turned off', async () => {

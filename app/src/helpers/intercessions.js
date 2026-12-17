@@ -18,7 +18,6 @@
 import { reactive } from 'vue';
 
 export const STORAGE_KEY = 'myIntercessions';
-export const PRAYED_KEY = 'myIntercessionsPrayed';
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const WEEKDAY_NAMES = [
   'Sunday',
@@ -129,28 +128,8 @@ export function describeDays(days) {
 */
 export const intercessions = reactive({
   ...normalizeList(read(STORAGE_KEY, null)),
-  // Ticks by office day: { 'YYYY-MM-DD': [ids] }.
-  prayedDays: {},
   available: storage() !== null,
 });
-
-// Ticks are kept by day ({ days: { 'YYYY-MM-DD': [ids] } }) for the last
-// week of office days, so moving between days keeps each day's ticks.
-const PRAYED_DAYS_KEPT = 7;
-
-function readPrayedDays() {
-  const stored = read(PRAYED_KEY, null);
-  if (stored?.days && typeof stored.days === 'object') return stored.days;
-  // The first version kept one day: { day, ids }.
-  if (typeof stored?.day === 'string' && Array.isArray(stored.ids)) {
-    return { [stored.day]: stored.ids };
-  }
-  return {};
-}
-
-function loadPrayed() {
-  intercessions.prayedDays = readPrayedDays();
-}
 
 function save() {
   intercessions.available = write(STORAGE_KEY, {
@@ -161,7 +140,6 @@ function save() {
 
 export function reloadIntercessions() {
   Object.assign(intercessions, normalizeList(read(STORAGE_KEY, null)));
-  loadPrayed();
 }
 
 export function setShowInOffice(show) {
@@ -211,29 +189,6 @@ export function restoreIntercession(id) {
   return updateIntercession(id, { answered: null });
 }
 
-/** Tick or untick an item for an office day's prayers (default today). */
-export function togglePrayed(id, date = new Date()) {
-  const key = dayKey(date);
-  const ids = intercessions.prayedDays[key] || [];
-  const days = {
-    ...intercessions.prayedDays,
-    [key]: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id],
-  };
-  const kept = Object.keys(days)
-    .filter((day) => Array.isArray(days[day]) && days[day].length)
-    .sort()
-    .slice(-PRAYED_DAYS_KEPT);
-  intercessions.prayedDays = Object.fromEntries(
-    kept.map((day) => [day, days[day]])
-  );
-  write(PRAYED_KEY, { days: intercessions.prayedDays });
-}
-
-export function isPrayed(id, date = new Date()) {
-  const ids = intercessions.prayedDays[dayKey(date)];
-  return Array.isArray(ids) && ids.includes(id);
-}
-
 /** The list as text to copy to another device. */
 export function exportIntercessions() {
   return JSON.stringify(
@@ -269,12 +224,10 @@ export function importIntercessions(text) {
   return added.length;
 }
 
-loadPrayed();
-
 // Keep other open tabs in step.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
-    if (event.key === STORAGE_KEY || event.key === PRAYED_KEY) {
+    if (event.key === STORAGE_KEY) {
       reloadIntercessions();
     }
   });

@@ -9,25 +9,11 @@
         My intercessions
       </h3>
       <ul class="my-intercessions__list">
-        <li
-          v-for="item in due"
-          :key="item.id"
-          :class="{ 'is-prayed': prayed(item.id) }"
-        >
-          <label class="my-intercessions__item">
-            <input
-              type="checkbox"
-              :checked="prayed(item.id)"
-              :aria-label="`Prayed for ${item.name}`"
-              @change="togglePrayed(item.id, day)"
-            />
-            <span>
-              <span class="my-intercessions__name">{{ item.name }}</span>
-              <span v-if="item.note" class="my-intercessions__note">{{
-                item.note
-              }}</span>
-            </span>
-          </label>
+        <li v-for="item in due" :key="item.id">
+          <span class="my-intercessions__name">{{ item.name }}</span>
+          <span v-if="item.note" class="my-intercessions__note">{{
+            item.note
+          }}</span>
         </li>
       </ul>
       <p class="my-intercessions__edit">
@@ -47,17 +33,11 @@
 <script setup>
 /*
   The reader's own intercessions, under the office's Intercessions,
-  Thanksgivings, and Praise: those due on the office's day, each with a box to
-  tick as it is prayed. See helpers/intercessions.js.
+  Thanksgivings, and Praise: those due on the office's day. See helpers/intercessions.js.
 */
 import { computed } from 'vue';
 
-import {
-  dueOn,
-  intercessions,
-  isPrayed,
-  togglePrayed,
-} from '@/helpers/intercessions';
+import { dueOn, intercessions } from '@/helpers/intercessions';
 
 const props = defineProps({
   // The office's day: decides which weekday's names are shown.
@@ -66,8 +46,6 @@ const props = defineProps({
 
 const day = computed(() => props.date || new Date());
 const due = computed(() => dueOn(intercessions.items, day.value));
-// Ticks belong to the office's day, so tomorrow's office starts unticked.
-const prayed = (id) => isPrayed(id, day.value);
 </script>
 
 <style scoped>
@@ -101,21 +79,6 @@ const prayed = (id) => isPrayed(id, day.value);
   margin-top: 0.35em;
 }
 
-.my-intercessions__item {
-  display: flex;
-  gap: 0.6em;
-  align-items: flex-start;
-  cursor: pointer;
-}
-
-.my-intercessions__item input {
-  flex: none;
-  width: 1.15em;
-  height: 1.15em;
-  margin-top: 0.2em;
-  accent-color: var(--accent);
-}
-
 .my-intercessions__name {
   font-weight: 600;
 }
@@ -124,11 +87,6 @@ const prayed = (id) => isPrayed(id, day.value);
   display: block;
   font-size: 0.92em;
   color: var(--ink-soft);
-}
-
-.is-prayed .my-intercessions__name,
-.is-prayed .my-intercessions__note {
-  color: var(--ink-faint, var(--ink-soft));
 }
 
 .my-intercessions__edit,
