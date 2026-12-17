@@ -134,6 +134,13 @@
   margin-left: 1em;
 }
 
+/* Keep a floated drop cap from narrowing the following verse. */
+:is(#main, .book) p.indent,
+:is(#main, .book) p.hangingIndent,
+:is(#main, .book) p.hanging-indent {
+  display: flow-root;
+}
+
 :is(#main, .book) a {
   color: var(--accent);
 }
