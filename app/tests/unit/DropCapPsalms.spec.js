@@ -98,6 +98,9 @@ describe('drop caps on psalms', () => {
     expect(opened).toHaveLength(2);
     expect(opened[0].text()).toContain('Behold now');
     expect(opened[0].find('sup').classes()).toContain('drop-cap-number');
+    expect([
+      ...opened[0].element.parentElement.nextElementSibling.classList,
+    ]).toContain('clear-drop-cap');
     expect(opened[1].text()).toContain('Glory be to the Father');
   });
 
@@ -142,5 +145,6 @@ describe('drop caps on psalms', () => {
     expect(opened).toHaveLength(1);
     expect(opened[0].text()).toContain('Behold now 1');
     expect(opened[0].find('sup').classes()).toContain('drop-cap-number');
+    expect(wrapper.find('p.indent').classes()).toContain('clear-drop-cap');
   });
 });

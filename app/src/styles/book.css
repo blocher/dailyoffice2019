@@ -139,6 +139,10 @@
   display: flow-root;
 }
 
+:is(#main, .book) .clear-drop-cap {
+  clear: both;
+}
+
 :is(#main, .book) a {
   color: var(--accent);
 }
