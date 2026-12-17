@@ -30,6 +30,7 @@
 import ChantText from '@/components/ChantText.vue';
 import SignedText from '@/components/SignedText.vue';
 import { displayState } from '@/helpers/displayPreferences';
+import { shownContent } from '@/helpers/signOfTheCross';
 
 export default {
   name: 'Office Leader',
@@ -40,12 +41,16 @@ export default {
     chant() {
       return displayState.chantMode && this.line.chant ? this.line.chant : null;
     },
-    // Lines marked with the sign of the cross (✠).
+    // The words, with ✠ where the sign of the cross is made, when the reader
+    // has "Sign of the cross" on (helpers/signOfTheCross.js).
+    shown() {
+      return shownContent(this.line);
+    },
     signed() {
-      return this.line.content.includes('✠');
+      return this.shown.includes('✠');
     },
     spoken() {
-      return this.line.content.replace(' *', '*').replace('*', '\u00a0*');
+      return this.shown.replace(' *', '*').replace('*', '\u00a0*');
     },
     asterisk() {
       return this.line.content.includes('*');

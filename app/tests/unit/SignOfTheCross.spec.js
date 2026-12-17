@@ -1,28 +1,145 @@
 // @vitest-environment jsdom
 
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import OfficeCongregation from '@/components/OfficeCongregation.vue';
 import OfficeCongregationDialogue from '@/components/OfficeCongregationDialogue.vue';
 import OfficeLeader from '@/components/OfficeLeader.vue';
 import OfficeLeaderDialogue from '@/components/OfficeLeaderDialogue.vue';
+import { displayState } from '@/helpers/displayPreferences';
+import { RULES, shownContent, withCross } from '@/helpers/signOfTheCross';
 
-const line = (content, extra = {}) => ({ id: 'x', content, ...extra });
+const line = (content, extra = {}) => ({
+  id: 'x',
+  content,
+  line_type: 'leader',
+  ...extra,
+});
 
-describe('the sign of the cross', () => {
+describe('the places for the sign of the cross', () => {
+  it('marks the customary places, in both language styles', () => {
+    const cases = {
+      'O Lord, open our lips;': '✠ O Lord, open our lips;',
+      'O Lord, open thou our lips;': '✠ O Lord, open thou our lips;',
+      'O God, make speed to save us;': '✠ O God, make speed to save us;',
+      'Our help is in the Name of the Lord;':
+        '✠ Our help is in the Name of the Lord;',
+      'Blessed be the Lord, the God of Israel; *':
+        '✠ Blessed be the Lord, the God of Israel; *',
+      'Blessed be the Lord God of Israel, *':
+        '✠ Blessed be the Lord God of Israel, *',
+      'My soul magnifies the Lord, *': '✠ My soul magnifies the Lord, *',
+      'My soul doth magnify the Lord, *': '✠ My soul doth magnify the Lord, *',
+      'Lord, now let your servant depart in peace, *':
+        '✠ Lord, now let your servant depart in peace, *',
+      'Lord, now lettest thou thy servant depart in peace, *':
+        '✠ Lord, now lettest thou thy servant depart in peace, *',
+      'and the life everlasting. Amen.': '✠ and the life everlasting. Amen.',
+      'May almighty God grant us forgiveness of all our sins.':
+        '✠ May almighty God grant us forgiveness of all our sins.',
+      'The almighty and merciful Lord, Father, Son, and Holy Spirit, bless us and keep us. Amen.':
+        '✠ The almighty and merciful Lord, Father, Son, and Holy Spirit, bless us and keep us. Amen.',
+    };
+    for (const [text, marked] of Object.entries(cases)) {
+      expect(withCross(text), text).toBe(marked);
+    }
+  });
+
+  it('marks the pardon in the absolution', () => {
+    expect(
+      withCross(
+        'Almighty God ... live. He pardons and absolves all who truly repent.'
+      )
+    ).toBe(
+      'Almighty God ... live. ✠ He pardons and absolves all who truly repent.'
+    );
+    expect(
+      withCross(
+        'The Almighty and merciful Lord grant you absolution and remission of all your sins.'
+      )
+    ).toMatch(/^✠ The Almighty/);
+  });
+
+  it('leaves other text alone', () => {
+    for (const text of [
+      'O Lord, make haste to help us.',
+      // Said by a lay officiant, it is a prayer, not an absolution.
+      'Grant to your faithful people, merciful Lord, pardon and peace; that we may be cleansed from all our sins.',
+      'And grant that in the world to come we may have life everlasting. Amen.',
+      'Let us bless the Lord.',
+      // Customs without good support: left unmarked.
+      'The Lord Almighty grant us a peaceful night and a perfect end.',
+      'let us never be put to shame.',
+      'The grace of our Lord Jesus Christ, and the love of God, and the fellowship of the Holy Spirit, be with us all evermore.',
+      'May the God of hope fill us with all joy and peace in believing through the power of the Holy Spirit.',
+      // Family Morning Prayer's Psalm 51:15 is not the office's versicle.
+      'O Lord, open my lips, and my mouth shall proclaim your praise.',
+      null,
+    ]) {
+      expect(withCross(text), String(text)).toBeNull();
+    }
+    expect(withCross('✠ O God, make speed to save us;')).toBeNull();
+  });
+
+  it('still matches the Prayer Book texts the server sends', () => {
+    // A guard against a text's wording changing under a rule.
+    const site = path.resolve(__dirname, '../../../site/office/api');
+    const texts = fs
+      .readdirSync(path.join(site, 'texts'))
+      .filter((name) => name.endsWith('.csv'))
+      .map((name) => fs.readFileSync(path.join(site, 'texts', name), 'utf8'));
+    texts.push(fs.readFileSync(path.join(site, 'views', 'index.py'), 'utf8'));
+    const lines = texts.flatMap((text) =>
+      [...text.matchAll(/"([^"\n]+)"/g)].map((match) => match[1].trim())
+    );
+    for (const rule of RULES) {
+      expect(
+        lines.some((text) => rule.test(text)),
+        String(rule)
+      ).toBe(true);
+    }
+  });
+});
+
+describe('Display → Sign of the cross', () => {
+  beforeEach(() => {
+    displayState.signOfTheCross = true;
+  });
+  afterEach(() => {
+    displayState.signOfTheCross = false;
+  });
+
+  it('marks only spoken lines, and only when turned on', () => {
+    const versicle = line('O God, make speed to save us;', {
+      line_type: 'leader_dialogue',
+    });
+    expect(shownContent(versicle)).toBe('✠ O God, make speed to save us;');
+    expect(
+      shownContent(
+        line('O God, make speed to save us;', { line_type: 'rubric' })
+      )
+    ).toBe('O God, make speed to save us;');
+    displayState.signOfTheCross = false;
+    expect(shownContent(versicle)).toBe('O God, make speed to save us;');
+  });
+
   it('sets ✠ in its own red span in each kind of spoken line', () => {
-    for (const component of [
-      OfficeLeader,
-      OfficeCongregation,
-      OfficeLeaderDialogue,
-      OfficeCongregationDialogue,
+    for (const [component, lineType] of [
+      [OfficeLeader, 'leader'],
+      [OfficeCongregation, 'congregation'],
+      [OfficeLeaderDialogue, 'leader_dialogue'],
+      [OfficeCongregationDialogue, 'congregation_dialogue'],
     ]) {
       const wrapper = mount(component, {
-        props: { line: line('✠ O God, make speed to save us;') },
+        props: {
+          line: line('O God, make speed to save us;', { line_type: lineType }),
+        },
       });
       const cross = wrapper.find('.sign-of-the-cross');
-      expect(cross.exists()).toBe(true);
+      expect(cross.exists(), lineType).toBe(true);
       expect(cross.text()).toBe('✠');
       expect(cross.attributes('aria-label')).toBe('sign of the cross');
       expect(wrapper.text()).toContain('✠ O God, make speed to save us;');
@@ -31,13 +148,15 @@ describe('the sign of the cross', () => {
 
   it('marks only a cross that opens the line as leading', () => {
     const opening = mount(OfficeLeader, {
-      props: { line: line('✠ O God, make speed to save us;') },
+      props: { line: line('O God, make speed to save us;') },
     });
     expect(
       opening.find('.sign-of-the-cross').classes('sign-of-the-cross--leading')
     ).toBe(true);
     const within = mount(OfficeLeader, {
-      props: { line: line('He ✠ pardons and absolves all those who') },
+      props: {
+        line: line('Almighty God ... He pardons and absolves all who repent.'),
+      },
     });
     expect(
       within.find('.sign-of-the-cross').classes('sign-of-the-cross--leading')
@@ -47,31 +166,22 @@ describe('the sign of the cross', () => {
   it('keeps the space before a canticle asterisk', () => {
     const wrapper = mount(OfficeCongregation, {
       props: {
-        line: line('✠ My soul magnifies the Lord, *', {
+        line: line('My soul magnifies the Lord, *', {
+          line_type: 'congregation',
           indented: 'hangingIndent',
         }),
       },
     });
     expect(wrapper.find('strong').text()).toBe(
-      '✠ My soul magnifies the Lord, *'
+      '✠ My soul magnifies the Lord,\u00a0*'
     );
-    const leader = mount(OfficeLeader, {
-      props: {
-        line: line('✠ Lord, now let your servant depart in peace, *', {
-          extra_space_before: true,
-        }),
-      },
-    });
-    expect(leader.find('p').text()).toContain('peace, *');
   });
 
-  it('leaves lines without the mark as they were', () => {
-    const wrapper = mount(OfficeCongregation, {
-      props: { line: line('And our mouth shall proclaim your praise.') },
+  it('leaves lines that take no cross as they were', () => {
+    const wrapper = mount(OfficeLeader, {
+      props: { line: line('Let us bless the Lord.') },
     });
     expect(wrapper.find('.sign-of-the-cross').exists()).toBe(false);
-    expect(wrapper.find('strong').text()).toBe(
-      'And our mouth shall proclaim your praise.'
-    );
+    expect(wrapper.text()).toBe('Let us bless the Lord.');
   });
 });

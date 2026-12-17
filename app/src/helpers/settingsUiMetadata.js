@@ -107,11 +107,6 @@ export const SETTINGS_UI_FALLBACK_METADATA = {
     priority: 200,
     keywords: ['priest', 'lay', 'deacon'],
   },
-  sign_of_the_cross: {
-    category: 'Prayer',
-    priority: 205,
-    keywords: ['cross', 'sign of the cross', 'crossing', 'symbols'],
-  },
   morning_prayer_invitatory: {
     category: 'Prayer',
     priority: 210,

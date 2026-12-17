@@ -14,7 +14,8 @@
 <script setup>
 /*
   A line of the office with ✠ where the sign of the cross is made (the
-  "Sign of the Cross" setting). The cross is set in red, as in the breviaries.
+  "Sign of the cross" display option). The cross is set in red, as in the
+  breviaries.
   A cross that opens the line is marked --leading, so that a drop cap (the
   "Drop caps" display option) falls on the first word, not on the cross.
 */
