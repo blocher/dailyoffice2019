@@ -232,10 +232,12 @@ describe('makeRoomBesideInitials', () => {
     makeRoomBesideInitials(root);
     const [, second, third, fourth] = root.querySelectorAll('p');
     // "come" starts at 20px: the indented line is already past it.
-    expect(second.style.paddingInlineStart).toBe('');
-    // Its hanging indent's 15px padding is kept.
+    expect(second.style.textIndent).toBe('');
+    // Its hanging indent goes; were it still short (as here, where nothing
+    // reflows), padding is added to its own 15px.
+    expect(third.style.textIndent).toBe('0px');
     expect(third.style.paddingInlineStart).toBe('35px');
-    expect(fourth.style.paddingInlineStart).toBe('');
+    expect(fourth.style.textIndent).toBe('');
   });
 
   it('undoes its room when the initial is floated instead', () => {
@@ -244,6 +246,8 @@ describe('makeRoomBesideInitials', () => {
     vi.restoreAllMocks();
     layout('normal');
     makeRoomBesideInitials(root);
-    expect(root.querySelectorAll('p')[2].style.paddingInlineStart).toBe('');
+    const third = root.querySelectorAll('p')[2];
+    expect(third.style.paddingInlineStart).toBe('');
+    expect(third.style.textIndent).toBe('');
   });
 });

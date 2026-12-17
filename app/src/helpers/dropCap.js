@@ -146,12 +146,14 @@ export function officeDropCapLines(lines) {
 /*
   Room beside an initial
   ======================
-  An initial set with initial-letter reaches down three lines, but only the
-  lines of its own paragraph make room for it. In the Offices a psalm verse,
-  canticle or creed comes as one paragraph per line, so the next lines would
-  run into the initial. Move those lines over to where the first line's text
-  begins, as they would be in a single paragraph. (With the float that other
-  browsers use, the following lines already wrap around the initial.)
+  An initial set with initial-letter reaches down three lines. In the
+  Offices a psalm verse, canticle or creed comes as one paragraph per line;
+  the browser keeps the following paragraphs clear of the initial, but a
+  hanging indent pulls a line's first words back over it (the "I" of the
+  Apostles' Creed, the "O" of the Venite). Lines beside an initial lose their
+  hanging indent, so they start where the first line's text does, as in a
+  single paragraph. (With the float that other browsers use, the following
+  lines already wrap around the initial.)
 */
 const ROOM = 'data-initial-room';
 
@@ -188,6 +190,7 @@ function initialLines(paragraph) {
 export function makeRoomBesideInitials(root) {
   if (!root?.querySelectorAll || typeof window === 'undefined') return;
   for (const line of root.querySelectorAll(`[${ROOM}]`)) {
+    line.style.removeProperty('text-indent');
     line.style.removeProperty('padding-inline-start');
     line.removeAttribute(ROOM);
   }
@@ -210,15 +213,19 @@ export function makeRoomBesideInitials(root) {
       const box = line.getBoundingClientRect();
       if (!box.height) continue;
       if (box.top >= bottom - lineHeight / 2) break;
-      const start = firstCharacter(line);
-      if (!start || start.left >= beside.left) continue;
-      // Added to the padding the line has (a hanging indent's, say).
+      let start = firstCharacter(line);
+      if (!start || start.left >= beside.left - 0.5) continue;
+      line.setAttribute(ROOM, '');
+      line.style.textIndent = '0px';
+      start = firstCharacter(line);
+      if (!start || start.left >= beside.left - 0.5) continue;
+      // Still short of it: add the difference to the line's own padding.
       const padding = parseFloat(
         window.getComputedStyle(line).paddingInlineStart
       );
-      const room = beside.left - start.left + (padding || 0);
-      line.style.paddingInlineStart = `${room}px`;
-      line.setAttribute(ROOM, '');
+      line.style.paddingInlineStart = `${
+        beside.left - start.left + (padding || 0)
+      }px`;
     }
   }
 }
@@ -247,6 +254,7 @@ export function keepRoomBesideInitials(element) {
   // The initials' typeface loads only when first used, after the lines are
   // drawn; measure again once it (or any other typeface) arrives.
   document.fonts?.ready.then(arrange);
+  document.fonts?.load?.('1em "Junicode Lombardic"').then(arrange, () => {});
   document.fonts?.addEventListener?.('loadingdone', arrange);
   arrange();
   return {
