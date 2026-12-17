@@ -164,7 +164,13 @@ function firstCharacter(paragraph, after = 0) {
   );
   let skipped = 0;
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (node.parentElement?.closest('.drop-cap-number')) continue;
+    if (
+      node.parentElement?.closest(
+        NUMBER_CLASSES.map((name) => `.${name}`).join(', ')
+      )
+    ) {
+      continue;
+    }
     for (let i = 0; i < node.data.length; i += 1) {
       if (/\s/.test(node.data[i])) continue;
       if (skipped < after) {
