@@ -12,12 +12,6 @@ class Module(object):
         self.office = office
 
     @property
-    def show_verse_numbers(self):
-        """False when the reader has chosen to hide verse numbers in readings and psalms."""
-        settings = getattr(self.office, "settings", None) or {}
-        return settings.get("reading_verse_numbers", "show") != "hide"
-
-    @property
     def language(self):
         """Get the display language from office settings."""
         if self.office and hasattr(self.office, "settings"):

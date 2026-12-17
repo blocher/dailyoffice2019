@@ -90,6 +90,21 @@
 
     <section class="display-row display-row--inline">
       <div class="display-row__copy">
+        <h3 class="display-row__label">Verse numbers</h3>
+        <p class="display-row__hint">
+          Verse and chapter numbers in Bible readings and psalms, wherever they
+          appear. Turn off to read them as continuous text.
+        </p>
+      </div>
+      <UiSwitch
+        :model-value="state.verseNumbers"
+        label="Show verse numbers"
+        @update:model-value="setVerseNumbers"
+      />
+    </section>
+
+    <section class="display-row display-row--inline">
+      <div class="display-row__copy">
         <h3 class="display-row__label">Pointed for chant</h3>
         <p class="display-row__hint">
           Mark psalms for singing to plainsong tones: a bar where the tone
@@ -133,6 +148,7 @@ import {
   fontSizePercent,
   setAudioEnabled,
   setChantMode,
+  setVerseNumbers,
   setFontSize,
   setReadingFont,
   setRubricStyle,
