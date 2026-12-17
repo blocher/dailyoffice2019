@@ -179,7 +179,9 @@
               :ref="(el) => setVerseRef(verse.number, el)"
             >
               <p class="hangingIndent extra-space-before">
-                <sup v-if="!(showChant && verse.chant)">{{ verse.number }}</sup>
+                <sup v-if="!(showChant && verse.chant)" class="verse-number">{{
+                  verse.number
+                }}</sup>
                 <sup v-else
                   ><button
                     type="button"

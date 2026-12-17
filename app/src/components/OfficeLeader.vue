@@ -1,7 +1,7 @@
 <template>
   <span :data-line-id="line.id"></span>
   <p v-if="!line.extra_space_before" :class="indentClass">
-    <sup v-if="line.preface">{{ line.preface }}&nbsp;</sup>
+    <sup v-if="line.preface" class="verse-number">{{ line.preface }}&nbsp;</sup>
     <template v-if="chant"
       ><ChantText :segments="chant" /><template v-if="asterisk"
         >&nbsp;*</template
@@ -16,7 +16,7 @@
     class="extra-space-before"
     :class="indentClass"
   >
-    <sup v-if="line.preface">{{ line.preface }}</sup>
+    <sup v-if="line.preface" class="verse-number">{{ line.preface }}</sup>
     {{ line.content.replace(' *', '*').replace('*', '&nbsp;*') }}
   </p>
 </template>

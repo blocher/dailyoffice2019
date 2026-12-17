@@ -805,6 +805,8 @@ class EPInvitatory(Module):
 
 class ReadingModule(Module):
     def remove_headings_if_needed(self, text):
+        # The citation above the reading already names the chapter.
+        text = Scripture.without_opening_chapter_number(text)
         reading_headings = self.office.settings["reading_headings"] == "on"
         if reading_headings:
             return text
@@ -4513,6 +4515,15 @@ def mass_readings(
     return result
 
 
+def prepare_reading_texts(services):
+    """Apply the Offices' display rules for scripture text to the Readings page."""
+    for service in services.values():
+        for reading in service["readings"]:
+            for length in ("full", "abbreviated"):
+                version = reading[length]
+                version["text"] = Scripture.without_opening_chapter_number(version["text"])
+
+
 class ReadingsSerializer(serializers.Serializer):
     services = serializers.SerializerMethodField()
     calendarDate = DaySerializer(source="date")
@@ -4590,6 +4601,7 @@ class ReadingsSerializer(serializers.Serializer):
                     non_ferias[name]["rank"] = commemoration.rank.name
         services.update(non_ferias)
         services.update(ferias)
+        prepare_reading_texts(services)
         return services
 
 

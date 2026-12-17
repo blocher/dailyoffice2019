@@ -215,3 +215,16 @@
   font-size: 1.6rem;
   margin: var(--space-2) auto var(--space-1);
 }
+
+/* Display → Verse numbers off: no verse or chapter numbers wherever Bible
+   text is shown. Readings carry Bible Gateway (versenum, chapternum), ESV
+   (verse-num) and Oremus (vnumVis) markers; psalm lines carry verse-number.
+   Some KJV readings (the Apocrypha) mark verses with a bare <sup>, so in
+   reading text a superscript without a class is a verse number too
+   (footnote markers always have a class). Set on <html> by
+   displayPreferences.js. */
+[data-verse-numbers='hidden']
+  :is(.versenum, .chapternum, .verse-num, .vnumVis, .verse-number),
+[data-verse-numbers='hidden'] :is(.officeHTML, .readingText) sup:not([class]) {
+  display: none;
+}

@@ -2,12 +2,13 @@
   Display preferences
   ===================
   Theme, text size, reading face, rubric style, the margin contents,
-  whether audio controls show, and whether psalms are pointed for chant. One
-  reactive store shared by the header's Display panel, the Settings page, and
-  the office page, so a change in one place shows everywhere at once.
+  whether audio controls show, whether psalms are pointed for chant, and
+  whether verse numbers show. One reactive store shared by the header's
+  Display panel, the Settings page, and the office page, so a change in one
+  place shows everywhere at once.
   Values persist through DynamicStorage under the same keys the app has
   always used ('user-theme', 'fontSize', 'audioEnabled') plus 'readingFont',
-  'rubricStyle', 'showContents', and 'chantMode'.
+  'rubricStyle', 'showContents', 'chantMode', and 'verseNumbers'.
 */
 import { reactive } from 'vue';
 import { DynamicStorage } from '@/helpers/storage';
@@ -103,6 +104,8 @@ export const displayState = reactive({
   audioEnabled: true,
   // Mark psalms for singing to plainsong tones (where they are pointed).
   chantMode: false,
+  // Verse and chapter numbers in Bible readings and psalms.
+  verseNumbers: true,
   loaded: false,
 });
 
@@ -174,11 +177,24 @@ export function applyRubricStyle() {
   }
 }
 
+// Hidden by book.css wherever Bible text is shown: readings (Bible Gateway,
+// ESV and Oremus markup), psalms in the offices and on the psalm pages.
+export function applyVerseNumbers() {
+  const el = root();
+  if (!el) return;
+  if (displayState.verseNumbers) {
+    delete el.dataset.verseNumbers;
+  } else {
+    el.dataset.verseNumbers = 'hidden';
+  }
+}
+
 export function applyAll() {
   applyTheme();
   applyFontSize();
   applyReadingFont();
   applyRubricStyle();
+  applyVerseNumbers();
 }
 
 function watchSystemTheme() {
@@ -212,6 +228,7 @@ export async function loadDisplayPreferences() {
     showContents,
     audioEnabled,
     chantMode,
+    verseNumbers,
   ] = await Promise.all([
     DynamicStorage.getItem('user-theme'),
     DynamicStorage.getItem('fontSize'),
@@ -220,6 +237,7 @@ export async function loadDisplayPreferences() {
     DynamicStorage.getItem('showContents'),
     DynamicStorage.getItem('audioEnabled'),
     DynamicStorage.getItem('chantMode'),
+    DynamicStorage.getItem('verseNumbers'),
   ]);
   displayState.theme = THEME_VALUES.includes(theme) ? theme : 'auto';
   displayState.fontSize = parseFontSize(fontSize ?? DEFAULT_FONT_SIZE);
@@ -234,6 +252,9 @@ export async function loadDisplayPreferences() {
     audioEnabled === 'false' || audioEnabled === false
   );
   displayState.chantMode = chantMode === 'true' || chantMode === true;
+  displayState.verseNumbers = !(
+    verseNumbers === 'false' || verseNumbers === false
+  );
   displayState.loaded = true;
   mirror('user-theme', displayState.theme);
   mirror('fontSize', displayState.fontSize);
@@ -313,6 +334,16 @@ export async function setChantMode(enabled) {
   );
 }
 
+/** Show or hide verse and chapter numbers in Bible readings and psalms. */
+export async function setVerseNumbers(show) {
+  displayState.verseNumbers = Boolean(show);
+  applyVerseNumbers();
+  await DynamicStorage.setItem(
+    'verseNumbers',
+    displayState.verseNumbers ? 'true' : 'false'
+  );
+}
+
 export async function resetDisplayPreferences() {
   await Promise.all([
     setTheme('auto'),
@@ -322,5 +353,6 @@ export async function resetDisplayPreferences() {
     setShowContents(true),
     setAudioEnabled(true),
     setChantMode(false),
+    setVerseNumbers(true),
   ]);
 }
