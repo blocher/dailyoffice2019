@@ -134,6 +134,13 @@
   margin-left: 1em;
 }
 
+/* A drop cap must not carry its line wrapping into later verse halves. */
+:is(#main, .book) p.indent,
+:is(#main, .book) p.hangingIndent,
+:is(#main, .book) p.hanging-indent {
+  display: flow-root;
+}
+
 /* Contain the fallback floated initial within its opening paragraph. */
 :is(#main, .book) p.drop-cap {
   display: flow-root;
