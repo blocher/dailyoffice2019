@@ -176,6 +176,12 @@ const groups = computed(() => {
       items: [
         { label: 'Settings', icon: 'settings', to: '/settings' },
         {
+          label: 'My intercessions',
+          hint: 'People to pray for',
+          icon: 'hand-heart',
+          to: '/intercessions',
+        },
+        {
           label: 'Display',
           hint: 'Theme, size, typeface',
           icon: 'text-size',
