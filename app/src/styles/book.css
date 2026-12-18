@@ -134,22 +134,6 @@
   margin-left: 1em;
 }
 
-/* A drop cap must not carry its line wrapping into later verse halves. */
-:is(#main, .book) p.indent,
-:is(#main, .book) p.hangingIndent,
-:is(#main, .book) p.hanging-indent {
-  display: flow-root;
-}
-
-/* Contain the fallback floated initial within its opening paragraph. */
-:is(#main, .book) p.drop-cap {
-  display: flow-root;
-}
-
-:is(#main, .book) .clear-drop-cap {
-  clear: both;
-}
-
 :is(#main, .book) a {
   color: var(--accent);
 }
@@ -199,6 +183,19 @@
   font-weight: 400;
   line-height: 0.8;
   color: var(--season-red);
+}
+
+@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+  :is(#main, .book) p.drop-cap::first-letter {
+    float: none;
+    /* The initials' lower serifs and bowls reach their right edge, so the
+       third line needs this much room to clear them. */
+    margin: 0 0.35em 0 0;
+    font-size: inherit;
+    line-height: inherit;
+    -webkit-initial-letter: 3;
+    initial-letter: 3;
+  }
 }
 
 :is(#main, .book) p.drop-cap::first-line {

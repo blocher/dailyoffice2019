@@ -4,7 +4,6 @@
       <div
         v-for="(line, index) in module.lines"
         :key="`${index}-${line.content}`"
-        :class="{ 'clear-drop-cap': module.clearDropCaps.has(index) }"
       >
         <OfficeHeading v-if="line.line_type === 'heading'" :line="line" />
         <OfficeSubheading v-if="line.line_type === 'subheading'" :line="line" />
@@ -78,19 +77,12 @@ const NO_DROP_CAPS = new Set();
 const shownModules = computed(() =>
   props.modules.map((module) => {
     const lines = module.lines.filter((l) => l.line_type !== 'speaker');
-    const dropCaps = displayState.dropCaps
-      ? officeDropCapLines(lines)
-      : NO_DROP_CAPS;
     return {
       name: module.name,
       lines,
-      dropCaps,
-      clearDropCaps: new Set(
-        [...dropCaps]
-          .filter((index) => lines[index]?.indented === 'hangingIndent')
-          .map((index) => index + 1)
-          .filter((index) => lines[index]?.indented === 'indent')
-      ),
+      dropCaps: displayState.dropCaps
+        ? officeDropCapLines(lines)
+        : NO_DROP_CAPS,
     };
   })
 );

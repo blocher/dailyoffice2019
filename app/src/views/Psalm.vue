@@ -204,10 +204,7 @@
                 />
                 <template v-else>{{ verse.first_half }}</template> *
               </p>
-              <p
-                class="indent"
-                :class="{ 'clear-drop-cap': verse.number === dropCapVerse }"
-              >
+              <p class="indent">
                 <ChantText
                   v-if="showChant && verse.chant"
                   :segments="verse.chant.second_half"
@@ -237,10 +234,7 @@
                 >
                 {{ verse.first_half_tle }} *
               </p>
-              <p
-                class="indent"
-                :class="{ 'clear-drop-cap': verse.number === dropCapVerse }"
-              >
+              <p class="indent">
                 {{ verse.second_half_tle }}
               </p>
             </span>
