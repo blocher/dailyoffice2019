@@ -53,6 +53,29 @@ describe('the sign of the cross by a line’s place', () => {
     ]);
   });
 
+  it('leaves Compline’s opening versicle to its cross at “Our help”', () => {
+    expect(
+      shown(
+        [
+          line('Opening Sentence', { line_type: 'heading' }),
+          line(
+            'The Lord Almighty grant us a peaceful night and a perfect end.',
+            {
+              line_type: 'leader_dialogue',
+            }
+          ),
+          line('Our help is in the Name of the Lord;', {
+            line_type: 'leader_dialogue',
+          }),
+        ],
+        'Opening Sentence'
+      ).slice(1)
+    ).toEqual([
+      'The Lord Almighty grant us a peaceful night and a perfect end.',
+      '✠ Our help is in the Name of the Lord;',
+    ]);
+  });
+
   it('marks “O God, make speed” only where it opens its section', () => {
     const preces = [
       line('The Preces', { line_type: 'heading' }),
