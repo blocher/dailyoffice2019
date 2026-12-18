@@ -215,3 +215,32 @@
   font-size: 1.6rem;
   margin: var(--space-2) auto var(--space-1);
 }
+
+/* The sign of the cross (✠), where the "Sign of the cross" display option
+   marks it:
+   in red, as in the breviaries. */
+:is(#main, .book) .sign-of-the-cross {
+  color: var(--season-red);
+  font-weight: normal;
+}
+
+/* A cross that opens a line set with a drop cap stands just before the
+   initial, so the initial is the first word's letter, not the cross. */
+:is(#main, .book) .drop-cap .sign-of-the-cross--leading {
+  float: left;
+  margin-right: 0.25em;
+  /* Centered on the initial's height: a three-line initial's middle line. */
+  margin-top: 1lh;
+}
+
+/* A two-line initial (a psalm or canticle verse): between its two lines. */
+:is(#main, .book)
+  p.drop-cap:is(.hangingIndent, .hanging-indent)
+  .sign-of-the-cross--leading {
+  margin-top: 0.5lh;
+}
+
+/* A raised initial (the versicles) stands on the first line, as the cross does. */
+:is(#main, .book) p.drop-cap--dialogue .sign-of-the-cross--leading {
+  margin-top: 0;
+}
