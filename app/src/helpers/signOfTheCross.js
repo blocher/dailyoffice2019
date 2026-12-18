@@ -11,9 +11,11 @@
   The places follow Anglo-Catholic custom, which largely keeps that of the
   Sarum and Roman offices. Each is supported by at least one of: the 1960
   Roman Breviary's general rules (nos. 263–265); "The Daily Office" (Fr.
-  Nicholas Alford, ROCOR Western Rite, 2016, following the English Use); and
-  the "Manual of Catholic Worship" (Morehouse, 1934). In contemporary and
-  traditional language:
+  Nicholas Alford, ROCOR Western Rite, 2016, following the English Use); the
+  "Manual of Catholic Worship" (Morehouse, 1934); and the St. Bernard
+  Breviary, which the opening sentence, the cross before "open" at the
+  invitatory, the creed's place and the preces' unmarked second versicle
+  follow. In contemporary and traditional language:
 
   - the opening sentence of each office, before its first word;
   - the opening versicles: "O Lord, open our lips" (a small cross on the
