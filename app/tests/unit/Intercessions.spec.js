@@ -1,0 +1,483 @@
+// @vitest-environment jsdom
+
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import MyIntercessions from '@/components/MyIntercessions.vue';
+import OfficeLines from '@/components/OfficeLines.vue';
+import {
+  STORAGE_KEY,
+  addIntercession,
+  dayKey,
+  describeDays,
+  describeOffices,
+  dueOn,
+  exportIntercessions,
+  importIntercessions,
+  intercessions,
+  markAnswered,
+  moveIntercession,
+  normalizeItem,
+  reloadIntercessions,
+  removeIntercession,
+  restoreIntercession,
+  setShowInOffice,
+  updateIntercession,
+} from '@/helpers/intercessions';
+import UiKit from '@/ui';
+import IntercessionsPage from '@/views/Intercessions.vue';
+
+vi.mock('@/ui/feedback', () => ({
+  confirm: vi.fn(() => Promise.resolve(true)),
+  toast: Object.assign(vi.fn(), {
+    info: vi.fn(),
+    success: vi.fn(),
+    warning: vi.fn(),
+    error: vi.fn(),
+  }),
+}));
+
+const MONDAY = new Date(2026, 11, 14);
+const WEDNESDAY = new Date(2026, 11, 16);
+
+beforeEach(() => {
+  window.localStorage.clear();
+  reloadIntercessions();
+});
+
+describe('the list', () => {
+  it('is saved on this device as it changes', () => {
+    const mom = addIntercession({ name: '  Mom ', note: 'her surgery' });
+    expect(mom.name).toBe('Mom');
+    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
+    expect(saved.items.map((i) => i.name)).toEqual(['Mom']);
+    expect(saved.show).toBe(true);
+
+    updateIntercession(mom.id, { note: 'recovery' });
+    expect(intercessions.items[0].note).toBe('recovery');
+    // A new page load reads the same list.
+    intercessions.items = [];
+    reloadIntercessions();
+    expect(intercessions.items[0].note).toBe('recovery');
+  });
+
+  it('ignores items without a name', () => {
+    expect(addIntercession({ name: '   ' })).toBeNull();
+    expect(intercessions.items).toEqual([]);
+  });
+
+  it('shows each item on its days, or every day', () => {
+    addIntercession({ name: 'Mom' });
+    addIntercession({ name: 'Our parish', days: [0, 3] });
+    addIntercession({ name: 'Missionaries', days: [1, 3, 5] });
+    const names = (date) => dueOn(intercessions.items, date).map((i) => i.name);
+    expect(names(MONDAY)).toEqual(['Mom', 'Missionaries']);
+    expect(names(WEDNESDAY)).toEqual(['Mom', 'Our parish', 'Missionaries']);
+  });
+
+  it('keeps answered prayers out of the office until prayed again', () => {
+    const job = addIntercession({ name: 'Sam, looking for work' });
+    markAnswered(job.id, WEDNESDAY);
+    expect(intercessions.items[0].answered).toBe('2026-12-16');
+    expect(dueOn(intercessions.items, WEDNESDAY)).toEqual([]);
+    restoreIntercession(job.id);
+    expect(dueOn(intercessions.items, WEDNESDAY)).toHaveLength(1);
+  });
+
+  it('reorders and removes', () => {
+    const a = addIntercession({ name: 'A' });
+    addIntercession({ name: 'B' });
+    moveIntercession(a.id, 1);
+    expect(intercessions.items.map((i) => i.name)).toEqual(['B', 'A']);
+    moveIntercession(a.id, 1); // already last
+    expect(intercessions.items.map((i) => i.name)).toEqual(['B', 'A']);
+    removeIntercession(a.id);
+    expect(intercessions.items.map((i) => i.name)).toEqual(['B']);
+  });
+
+  it('describes the days in words', () => {
+    expect(describeDays([])).toBe('Every day');
+    expect(describeDays([1, 2, 3, 4, 5])).toBe('Weekdays');
+    expect(describeDays([0, 6])).toBe('Weekends');
+    expect(describeDays([0])).toBe('Sundays');
+    expect(describeDays([1, 3, 5])).toBe('Mondays, Wednesdays and Fridays');
+    // All seven is every day.
+    expect(
+      normalizeItem({ name: 'x', days: [0, 1, 2, 3, 4, 5, 6] }).days
+    ).toEqual([]);
+  });
+
+  it('moves to another device by copying and pasting', () => {
+    addIntercession({ name: 'Mom', days: [0] });
+    const text = exportIntercessions();
+    window.localStorage.clear();
+    intercessions.items = [];
+    expect(importIntercessions(text)).toBe(1);
+    expect(intercessions.items[0]).toMatchObject({ name: 'Mom', days: [0] });
+    // Pasting again adds nothing twice.
+    expect(importIntercessions(text)).toBe(0);
+    expect(() => importIntercessions('hello')).toThrow(
+      "That isn't a copied list."
+    );
+  });
+
+  it('keeps an answer to the prayer', () => {
+    const job = addIntercession({ name: 'Sam', answer: '  An interview  ' });
+    expect(job.answer).toBe('An interview');
+    markAnswered(job.id, WEDNESDAY);
+    updateIntercession(job.id, { answer: 'Started work on Monday' });
+    expect(intercessions.items[0]).toMatchObject({
+      answer: 'Started work on Monday',
+      answered: '2026-12-16',
+    });
+    reloadIntercessions();
+    expect(intercessions.items[0].answer).toBe('Started work on Monday');
+  });
+
+  it('shows each item in its offices, or every office', () => {
+    addIntercession({ name: 'Mom' });
+    addIntercession({
+      name: 'Our parish',
+      offices: ['office/evening_prayer', 'office/morning_prayer', 'nonsense'],
+    });
+    addIntercession({
+      name: 'The children',
+      offices: ['family/close_of_day_prayer'],
+    });
+    expect(intercessions.items[1].offices).toEqual([
+      'office/morning_prayer',
+      'office/evening_prayer',
+    ]);
+    const names = (office) =>
+      dueOn(intercessions.items, MONDAY, office).map((i) => i.name);
+    expect(names('office/morning_prayer')).toEqual(['Mom', 'Our parish']);
+    expect(names('office/compline')).toEqual(['Mom']);
+    expect(names('family/close_of_day_prayer')).toEqual([
+      'Mom',
+      'The children',
+    ]);
+    // With no office given, every item due that day.
+    expect(names(null)).toHaveLength(3);
+  });
+
+  it('describes the offices in words', () => {
+    expect(describeOffices([])).toBe('Every office');
+    expect(describeOffices(['office/compline'])).toBe('Compline');
+    expect(
+      describeOffices(['office/morning_prayer', 'office/evening_prayer'])
+    ).toBe('Morning and Evening Prayer');
+    expect(
+      describeOffices([
+        'office/midday_prayer',
+        'office/compline',
+        'family/midday_prayer',
+      ])
+    ).toBe('Midday Prayer, Compline and Family Prayer at Midday');
+    expect(
+      describeOffices([
+        'office/morning_prayer',
+        'family/morning_prayer',
+        'family/midday_prayer',
+        'family/early_evening_prayer',
+        'family/close_of_day_prayer',
+      ])
+    ).toBe('Morning Prayer and Family Prayer');
+  });
+
+  it('reads lists saved before answers and offices, and treats all offices as every office', () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        show: true,
+        items: [{ id: 'a', name: 'Mom', days: [] }],
+      })
+    );
+    reloadIntercessions();
+    expect(intercessions.items[0]).toMatchObject({ answer: '', offices: [] });
+    const all = [
+      'office/morning_prayer',
+      'office/midday_prayer',
+      'office/evening_prayer',
+      'office/compline',
+      'family/morning_prayer',
+      'family/midday_prayer',
+      'family/early_evening_prayer',
+      'family/close_of_day_prayer',
+    ];
+    expect(normalizeItem({ name: 'x', offices: all }).offices).toEqual([]);
+  });
+
+  it('copies answers and offices to another device', () => {
+    addIntercession({
+      name: 'Mom',
+      answer: 'Home again',
+      offices: ['office/compline'],
+    });
+    const text = exportIntercessions();
+    window.localStorage.clear();
+    intercessions.items = [];
+    importIntercessions(text);
+    expect(intercessions.items[0]).toMatchObject({
+      answer: 'Home again',
+      offices: ['office/compline'],
+    });
+  });
+
+  it('uses local dates, not UTC', () => {
+    expect(dayKey(new Date(2026, 0, 1, 23, 30))).toBe('2026-01-01');
+  });
+});
+
+const mountWith = (component, props) =>
+  mount(component, {
+    props,
+    global: { plugins: [UiKit], stubs: { RouterLink: RouterLinkStub } },
+  });
+
+describe('in the office', () => {
+  const modules = [
+    {
+      name: 'The Prayers',
+      lines: [{ line_type: 'heading', content: 'The Prayers' }],
+    },
+    {
+      name: 'Intercessions, Thanksgivings, and Praise',
+      lines: [
+        {
+          line_type: 'heading',
+          content: 'Intercessions, Thanksgivings, and Praise',
+        },
+        {
+          line_type: 'rubric',
+          content:
+            'The Officiant may invite the People to offer intercessions and thanksgivings.',
+        },
+        { line_type: 'rubric', content: 'A hymn or anthem may be sung.' },
+      ],
+    },
+    {
+      name: 'Final Prayers',
+      lines: [{ line_type: 'heading', content: 'Final Prayers' }],
+    },
+  ];
+
+  it("comes right after the office's intercessions, with the day's names", () => {
+    addIntercession({ name: 'Mom', note: 'her surgery' });
+    addIntercession({ name: 'Our parish', days: [0] });
+    const wrapper = mountWith(OfficeLines, {
+      modules,
+      intercessionsDate: MONDAY,
+    });
+    const text = wrapper.text();
+    // Right after the invitation to offer intercessions, before the hymn.
+    expect(text.indexOf('may invite the People')).toBeLessThan(
+      text.indexOf('My intercessions')
+    );
+    expect(text.indexOf('My intercessions')).toBeLessThan(
+      text.indexOf('A hymn or anthem may be sung.')
+    );
+    expect(text).toContain('Mom');
+    expect(text).toContain('her surgery');
+    expect(text).not.toContain('Our parish');
+  });
+
+  it('follows the Great Litany when the Litany replaces the intercessions', () => {
+    addIntercession({ name: 'Mom' });
+    const litanyModules = [
+      {
+        name: 'collects',
+        lines: [{ line_type: 'heading', content: 'A Collect for Protection' }],
+      },
+      {
+        name: 'litany',
+        lines: [{ line_type: 'heading', content: 'The Great Litany' }],
+      },
+      {
+        name: 'supplication',
+        lines: [{ line_type: 'heading', content: 'The Supplication' }],
+      },
+      { name: 'end', lines: [{ line_type: 'heading', content: 'Closing' }] },
+    ];
+    const text = mountWith(OfficeLines, {
+      modules: litanyModules,
+      intercessionsDate: MONDAY,
+    }).text();
+    expect(text.match(/My intercessions/g)).toHaveLength(1);
+    expect(text.indexOf('The Supplication')).toBeLessThan(
+      text.indexOf('My intercessions')
+    );
+    expect(text.indexOf('My intercessions')).toBeLessThan(
+      text.indexOf('Closing')
+    );
+  });
+
+  // As the API sends them (module names stay the same in Spanish).
+  const prayers = {
+    name: 'Prayers',
+    lines: [
+      { line_type: 'heading', content: 'The Prayers' },
+      { line_type: 'leader', content: 'Collect text' },
+    ],
+  };
+  const dismissal = {
+    name: 'Conclusion',
+    lines: [{ line_type: 'heading', content: 'The Dismissal' }],
+  };
+  const nunc = {
+    name: 'Nunc Dimittis',
+    lines: [{ line_type: 'heading', content: 'Nunc Dimittis' }],
+  };
+  const order = (text, ...parts) =>
+    parts
+      .map((part) => text.indexOf(part))
+      .every((at, i, all) => at !== -1 && (!i || all[i - 1] < at));
+
+  it('comes after the collects at Midday Prayer, before the Dismissal', () => {
+    addIntercession({ name: 'Mom' });
+    const text = mountWith(OfficeLines, {
+      modules: [prayers, dismissal],
+      intercessionsDate: MONDAY,
+      intercessionsOffice: 'office/midday_prayer',
+    }).text();
+    expect(
+      order(text, 'Collect text', 'My intercessions', 'The Dismissal')
+    ).toBe(true);
+  });
+
+  it('comes after the collects at Compline, before the Nunc Dimittis', () => {
+    addIntercession({ name: 'Mom' });
+    const text = mountWith(OfficeLines, {
+      modules: [prayers, nunc, dismissal],
+      intercessionsDate: MONDAY,
+      intercessionsOffice: 'office/compline',
+    }).text();
+    expect(text.match(/My intercessions/g)).toHaveLength(1);
+    expect(
+      order(text, 'Collect text', 'My intercessions', 'Nunc Dimittis')
+    ).toBe(true);
+  });
+
+  it('shows only the items chosen for this office', () => {
+    addIntercession({ name: 'Mom' });
+    addIntercession({ name: 'Our parish', offices: ['office/morning_prayer'] });
+    const at = (office) =>
+      mountWith(OfficeLines, {
+        modules,
+        intercessionsDate: MONDAY,
+        intercessionsOffice: office,
+      }).text();
+    expect(at('office/morning_prayer')).toContain('Our parish');
+    expect(at('office/evening_prayer')).not.toContain('Our parish');
+    expect(at('office/evening_prayer')).toContain('Mom');
+  });
+
+  it('is left out where no day is given, such as the Litany page', () => {
+    addIntercession({ name: 'Mom' });
+    const wrapper = mountWith(OfficeLines, { modules });
+    expect(wrapper.text()).not.toContain('My intercessions');
+  });
+
+  it('shows names and notes with no boxes to tick', () => {
+    addIntercession({ name: 'Mom', note: 'her surgery' });
+    const wrapper = mountWith(MyIntercessions, { date: new Date() });
+    expect(wrapper.text()).toContain('Mom');
+    expect(wrapper.text()).toContain('her surgery');
+    expect(wrapper.find('input').exists()).toBe(false);
+  });
+
+  it('invites starting a list when there is none, and hides when turned off', async () => {
+    const wrapper = mountWith(MyIntercessions, { date: MONDAY });
+    expect(wrapper.text()).toContain('Start a list');
+    setShowInOffice(false);
+    await flushPromises();
+    expect(wrapper.html()).not.toContain('my-intercessions');
+  });
+});
+
+describe('the list page', () => {
+  it('adds a name with its days, edits it, and marks it answered', async () => {
+    const wrapper = mountWith(IntercessionsPage, {});
+    await wrapper.find('#intercession-name').setValue('Mom');
+    await wrapper.find('#intercession-note').setValue('her surgery');
+    const chip = (label) =>
+      wrapper
+        .findAll('.day-chip')
+        .find((b) => b.attributes('aria-label') === label);
+    await chip('Monday').trigger('click');
+    await chip('Wednesday').trigger('click');
+    await wrapper.find('form').trigger('submit');
+
+    expect(intercessions.items[0]).toMatchObject({
+      name: 'Mom',
+      note: 'her surgery',
+      days: [1, 3],
+    });
+    expect(wrapper.text()).toContain('Mondays and Wednesdays');
+
+    await wrapper.find('[aria-label="Edit Mom"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('#intercession-name').element.value).toBe('Mom');
+    await wrapper.find('#intercession-name').setValue('Mother');
+    await wrapper.find('form').trigger('submit');
+    expect(intercessions.items.map((i) => i.name)).toEqual(['Mother']);
+
+    const answered = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Answered'));
+    await answered.trigger('click');
+    expect(intercessions.items[0].answered).toBe(dayKey());
+    expect(wrapper.text()).toContain('Pray again');
+  });
+
+  it('saves an answer and the chosen offices, and edits an answered item', async () => {
+    const wrapper = mountWith(IntercessionsPage, {});
+    await wrapper.find('#intercession-name').setValue('Sam');
+    await wrapper.find('#intercession-answer').setValue('An interview');
+    const chip = (text) =>
+      wrapper.findAll('.day-chip').find((b) => b.text() === text);
+    await chip('Morning Prayer').trigger('click');
+    await wrapper
+      .findAll('.day-chip')
+      .find((b) => b.attributes('aria-label') === 'Family Prayer at Midday')
+      .trigger('click');
+    await wrapper.find('form').trigger('submit');
+    expect(intercessions.items[0]).toMatchObject({
+      name: 'Sam',
+      answer: 'An interview',
+      offices: ['office/morning_prayer', 'family/midday_prayer'],
+    });
+    expect(wrapper.text()).toContain('An interview');
+    expect(wrapper.text()).toContain(
+      'Every day · Morning Prayer and Family Prayer at Midday'
+    );
+
+    // "Every office" clears the choice.
+    await wrapper.find('[aria-label="Edit Sam"]').trigger('click');
+    await flushPromises();
+    expect(chip('Morning Prayer').attributes('aria-pressed')).toBe('true');
+    await chip('Every office').trigger('click');
+    await wrapper.find('form').trigger('submit');
+    expect(intercessions.items[0].offices).toEqual([]);
+
+    // Answered, then the answer written down from the Answered list.
+    markAnswered(intercessions.items[0].id);
+    await flushPromises();
+    await wrapper.find('.is-answered [aria-label="Edit Sam"]').trigger('click');
+    await flushPromises();
+    await wrapper.find('#intercession-answer').setValue('Started work');
+    await wrapper.find('form').trigger('submit');
+    expect(intercessions.items[0]).toMatchObject({
+      answer: 'Started work',
+      answered: dayKey(),
+    });
+    expect(wrapper.find('.is-answered').text()).toContain('Started work');
+  });
+
+  it('removes after confirming', async () => {
+    addIntercession({ name: 'Mom' });
+    const wrapper = mountWith(IntercessionsPage, {});
+    await wrapper.find('[aria-label="Remove Mom"]').trigger('click');
+    await flushPromises();
+    expect(intercessions.items).toEqual([]);
+  });
+});
