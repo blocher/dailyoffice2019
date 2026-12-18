@@ -171,30 +171,32 @@
 }
 
 /* Drop caps (a display setting): a reading opens with a red Lombardic
-   initial and its first line in small capitals, as in the St. Bernard
-   Breviary. Marked by src/helpers/dropCap.js. The verse number before the
-   first word is hidden; the citation above names it. Letters the Lombardic
-   font lacks (accented or non-Latin) fall back to the reading face. */
+   initial two lines tall and its first line in small capitals, as in the
+   St. Bernard Breviary, where each Lombardic initial is two lines tall and
+   each psalm's woodcut initial three (below). Marked by
+   src/helpers/dropCap.js. The verse number before the first word is
+   hidden; the citation above names it. Letters the Lombardic font lacks
+   (accented or non-Latin) fall back to the reading face. */
 :is(#main, .book) p.drop-cap::first-letter {
   float: left;
   font-family: 'Junicode Lombardic', var(--font-reading);
   margin: 0.14em 0.08em 0 0;
-  font-size: 4.6em;
+  font-size: 3.1em;
   font-weight: 400;
   line-height: 0.8;
   color: var(--season-red);
 }
 
-@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+@supports (initial-letter: 2) or (-webkit-initial-letter: 2) {
   :is(#main, .book) p.drop-cap::first-letter {
     float: none;
     /* The initials' lower serifs and bowls reach their right edge, so the
-       third line needs this much room to clear them. */
+       last line beside them needs this much room to clear them. */
     margin: 0 0.35em 0 0;
     font-size: inherit;
     line-height: inherit;
-    -webkit-initial-letter: 3;
-    initial-letter: 3;
+    -webkit-initial-letter: 2;
+    initial-letter: 2;
   }
 }
 
@@ -234,31 +236,26 @@
   text-indent: 0;
 }
 
-/* A psalm, canticle, creed or prayer set in half-lines opens with a verse of
-   two lines (the half-verse to the asterisk, then the rest), so its initial
-   is two lines tall: a third line would put the second verse beside the
-   initial, pushed in from the margin. */
-:is(#main, .book) p.drop-cap:is(.hangingIndent, .hanging-indent)::first-letter {
-  font-size: 3.1em;
-}
-
-@supports (initial-letter: 2) or (-webkit-initial-letter: 2) {
-  :is(#main, .book)
-    p.drop-cap:is(.hangingIndent, .hanging-indent)::first-letter {
-    font-size: inherit;
-    -webkit-initial-letter: 2;
-    initial-letter: 2;
-  }
-}
-
-/* A psalm opens with a woodcut initial, a white letter cut into a red block,
-   as in the St. Bernard Breviary; the Gloria Patri and the other texts keep
-   the Lombardic one. The block's edge is straight, so it needs less room
-   beside it than the Lombardic letters' serifs. Marked drop-cap--woodcut by
-   src/helpers/dropCap.js and src/views/Psalm.vue. */
+/* A psalm opens with a woodcut initial three lines tall, a white letter cut
+   into a red block, as in the St. Bernard Breviary; the Gloria Patri and the
+   other texts keep the two-line Lombardic one. The block's edge is straight,
+   so it needs less room beside it than the Lombardic letters' serifs. The
+   lines beside it give up their hanging indent (makeRoomBesideInitials in
+   src/helpers/dropCap.js). Marked drop-cap--woodcut by src/helpers/dropCap.js
+   and src/views/Psalm.vue. */
 :is(#main, .book) p.drop-cap.drop-cap--woodcut::first-letter {
   font-family: 'Shaw Woodcut', 'Junicode Lombardic', var(--font-reading);
-  margin-right: 0.25em;
+  margin: 0.1em 0.25em 0 0;
+  font-size: 5em;
+}
+
+@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+  :is(#main, .book) p.drop-cap.drop-cap--woodcut::first-letter {
+    margin: 0 0.25em 0 0;
+    font-size: inherit;
+    -webkit-initial-letter: 3;
+    initial-letter: 3;
+  }
 }
 
 /* Officiant / People call and response */

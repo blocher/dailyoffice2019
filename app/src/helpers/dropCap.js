@@ -162,8 +162,8 @@ export function officePsalmOpenings(lines) {
 /*
   Room beside an initial
   ======================
-  An initial set with initial-letter reaches down three lines (two where it
-  opens a verse set in half-lines, src/styles/book.css). In the
+  An initial set with initial-letter reaches down two lines (three for a
+  psalm's woodcut initial, src/styles/book.css). In the
   Offices a psalm verse, canticle or creed comes as one paragraph per line;
   the browser keeps the following paragraphs clear of the initial, but a
   hanging indent pulls a line's first words back over it (the "I" of the
