@@ -120,6 +120,7 @@ import {
   planBook,
   seasonDates,
 } from '@/helpers/ebook';
+import { coverImage } from '@/helpers/ebookCover';
 import { monthUrl } from '@/offline/urls';
 import { saveFile } from '@/helpers/saveFile';
 import { DynamicStorage } from '@/helpers/storage';
@@ -247,6 +248,10 @@ async function build() {
       day: 'numeric',
       year: 'numeric',
     });
+    const cover = await coverImage({
+      title: 'Daily Office',
+      season: chosenSeason.title,
+    }).catch(() => null);
     const bytes = buildEpub({
       title: `The Daily Office: ${chosenSeason.title}`,
       subtitle: `${seasonDates(chosenSeason)}. From the Book of Common Prayer (2019)`,
@@ -254,6 +259,7 @@ async function build() {
       note: `Made ${made} at dailyoffice2019.com with the reader's own settings (${translation.value}).`,
       pages,
       language,
+      cover,
     });
     book.value = {
       bytes,

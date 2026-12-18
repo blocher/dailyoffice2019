@@ -792,8 +792,14 @@ function ncxDocument(id, title, pages) {
   );
 }
 
-function opfDocument({ id, title, lang, pages, modified }) {
+function opfDocument({ id, title, lang, pages, modified, cover = false }) {
   const manifest = [
+    ...(cover
+      ? [
+          '<item id="cover-image" href="cover.jpg" media-type="image/jpeg" properties="cover-image"/>',
+          '<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>',
+        ]
+      : []),
     '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>',
     '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>',
     '<item id="style" href="style.css" media-type="text/css"/>',
@@ -804,6 +810,7 @@ function opfDocument({ id, title, lang, pages, modified }) {
     ),
   ].join('');
   const spine = [
+    ...(cover ? ['<itemref idref="cover"/>'] : []),
     '<itemref idref="title-page"/>',
     '<itemref idref="nav" linear="no"/>',
     ...pages.map((page) => `<itemref idref="p-${page.id}"/>`),
@@ -819,10 +826,28 @@ function opfDocument({ id, title, lang, pages, modified }) {
     '<dc:publisher>dailyoffice2019.com</dc:publisher>' +
     '<dc:source>The Book of Common Prayer (2019)</dc:source>' +
     `<meta property="dcterms:modified">${modified}</meta>` +
+    // For EPUB 2 readers and Kindle, which look for the cover here.
+    (cover ? '<meta name="cover" content="cover-image"/>' : '') +
     '</metadata>' +
     `<manifest>${manifest}</manifest>` +
     `<spine toc="ncx">${spine}</spine>` +
+    (cover
+      ? '<guide><reference type="cover" title="Cover" href="cover.xhtml"/></guide>'
+      : '') +
     '</package>'
+  );
+}
+
+// The cover image alone on the first page, filling it.
+function coverPage(title, lang) {
+  return (
+    '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n' +
+    `<html xmlns="${XHTML}" xmlns:epub="${EPUB_NS}" lang="${lang}" xml:lang="${lang}">` +
+    `<head><meta charset="utf-8"/><title>${escapeXml(title)}</title>` +
+    '<style>html, body { margin: 0; padding: 0; height: 100%; text-align: center; } img { height: 100%; max-width: 100%; object-fit: contain; }</style></head>' +
+    '<body><section epub:type="cover">' +
+    `<img src="cover.jpg" alt="${escapeXml(title)}"/>` +
+    '</section></body></html>'
   );
 }
 
@@ -844,6 +869,8 @@ export function buildEpub({
   pages,
   language = 'english',
   now = new Date(),
+  // The cover (a JPEG file's bytes; see ebookCover.js), if there is one.
+  cover = null,
 }) {
   const lang = LANGUAGE_CODES[language] || 'en';
   const id = uuid();
@@ -853,7 +880,7 @@ export function buildEpub({
     mimetype: [strToU8('application/epub+zip'), { level: 0 }],
     'META-INF/container.xml': strToU8(CONTAINER),
     'OEBPS/content.opf': strToU8(
-      opfDocument({ id, title, lang, pages, modified })
+      opfDocument({ id, title, lang, pages, modified, cover: !!cover })
     ),
     'OEBPS/nav.xhtml': strToU8(navDocument(title, pages, lang)),
     'OEBPS/toc.ncx': strToU8(ncxDocument(id, title, pages)),
@@ -864,6 +891,11 @@ export function buildEpub({
   };
   for (const page of pages) {
     files[`OEBPS/${page.href}`] = strToU8(page.xhtml);
+  }
+  if (cover) {
+    // Already compressed.
+    files['OEBPS/cover.jpg'] = [cover, { level: 0 }];
+    files['OEBPS/cover.xhtml'] = strToU8(coverPage(title, lang));
   }
   return zipSync(files, { level: 9 });
 }
