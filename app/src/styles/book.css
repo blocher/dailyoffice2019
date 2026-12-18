@@ -208,16 +208,22 @@
 }
 
 /* Versicles sit one to a row beside "Officiant" and "People", so the
-   initial that opens a set of them is two lines tall, as in the Breviary. */
+   initial that opens a set of them is two lines tall, as in the Breviary,
+   but raised: it stands on the first line and rises above it, so that a
+   one-line versicle leaves no gap before the response below. */
 :is(#main, .book) p.drop-cap--dialogue::first-letter {
-  font-size: 3.1em;
+  float: none;
+  margin: 0 0.06em 0 0;
+  font-size: 2.2em;
+  line-height: 0;
 }
 
-@supports (initial-letter: 2) or (-webkit-initial-letter: 2) {
+@supports (initial-letter: 2 1) or (-webkit-initial-letter: 2 1) {
   :is(#main, .book) p.drop-cap--dialogue::first-letter {
     font-size: inherit;
-    -webkit-initial-letter: 2;
-    initial-letter: 2;
+    line-height: inherit;
+    -webkit-initial-letter: 2 1;
+    initial-letter: 2 1;
   }
 }
 

@@ -1,16 +1,18 @@
-"""Build the drop-cap font: only Junicode's Lombardic capitals.
+"""Build the drop-cap font: only Junicode's Lombardic capitals, and its cross.
 
 Junicode (https://github.com/psb1558/Junicode-font) is by Peter S. Baker and
 licensed under the SIL Open Font License 1.1; see
 public/assets/fonts/Junicode-OFL.txt. The drop caps use its Semibold weight.
 
 Usage (needs fontTools and brotli: pip install fonttools brotli):
-    python3 scripts/make-lombardic-font.py Junicode-Smbold.ttf \
+    python3 scripts/make-lombardic-font.py Junicode-SemiBold.ttf \
         public/assets/fonts/JunicodeLombardic.woff2
 
 A-Z and a-z both map to the Lombardic capitals (Junicode's ss11 alternates),
-so the font works as an initial without OpenType features. A .woff copy is
-written beside the .woff2.
+so the font works as an initial without OpenType features. It also keeps
+Junicode's cross (U+2720, the sign of the cross), which the Kindle's own fonts
+lack. A .woff and a .ttf copy are written beside the .woff2; the e-book embeds
+the .ttf, the only one of the three that Kindle accepts.
 """
 import string
 import sys
@@ -28,6 +30,11 @@ for letter in string.ascii_uppercase:
         raise SystemExit(f"missing {glyph}")
     mapping[ord(letter)] = glyph
     mapping[ord(letter.lower())] = glyph
+CROSS = 0x2720
+cross = font.getBestCmap().get(CROSS)
+if cross is None:
+    raise SystemExit("missing U+2720")
+mapping[CROSS] = cross
 for table in font["cmap"].tables:
     if table.isUnicode():
         table.cmap = dict(mapping)
@@ -58,4 +65,6 @@ font.flavor = "woff2"
 font.save(output)
 font.flavor = "woff"
 font.save(output[: -len(".woff2")] + ".woff")
+font.flavor = None
+font.save(output[: -len(".woff2")] + ".ttf")
 print(output)
