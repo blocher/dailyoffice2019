@@ -228,6 +228,23 @@
   text-indent: 0;
 }
 
+/* A psalm, canticle, creed or prayer set in half-lines opens with a verse of
+   two lines (the half-verse to the asterisk, then the rest), so its initial
+   is two lines tall: a third line would put the second verse beside the
+   initial, pushed in from the margin. */
+:is(#main, .book) p.drop-cap:is(.hangingIndent, .hanging-indent)::first-letter {
+  font-size: 3.1em;
+}
+
+@supports (initial-letter: 2) or (-webkit-initial-letter: 2) {
+  :is(#main, .book)
+    p.drop-cap:is(.hangingIndent, .hanging-indent)::first-letter {
+    font-size: inherit;
+    -webkit-initial-letter: 2;
+    initial-letter: 2;
+  }
+}
+
 /* Officiant / People call and response */
 :is(#main, .book) .row {
   display: flex;
