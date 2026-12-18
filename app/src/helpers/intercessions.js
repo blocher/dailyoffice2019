@@ -9,8 +9,6 @@
   server. Each item has a name, an optional note, and the days of the week to
   pray for it (none means every day). An item can be marked answered, which
   takes it out of the office and keeps it, with the date, under Answered.
-  The check marks made while praying are kept for the day and start fresh the
-  next.
 
   Storage can be blocked (private modes, some embedded views); then the list
   lasts for the page view only, and `available` is false so the page can say so.
