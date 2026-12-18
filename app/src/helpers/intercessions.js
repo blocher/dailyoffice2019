@@ -2,13 +2,16 @@
   My intercessions
   ================
   A personal list of people and needs to pray for, shown in the
-  Intercessions, Thanksgivings, and Praise of Morning and Evening Prayer (and
-  the intercessions of Family Prayer). Requested in issues #25 and #281.
+  Intercessions, Thanksgivings, and Praise of Morning and Evening Prayer,
+  after the collects of Midday Prayer and Compline, and in the intercessions
+  of Family Prayer (see OfficeLines.vue). Requested in issues #25 and #281.
 
   The list is kept on this device only (localStorage), never sent to the
-  server. Each item has a name, an optional note, and the days of the week to
-  pray for it (none means every day). An item can be marked answered, which
-  takes it out of the office and keeps it, with the date, under Answered.
+  server. Each item has a name, an optional note, the days of the week to pray
+  for it (none means every day), the offices to pray for it in (none means
+  every office), and an optional answer: how the prayer has been answered. An
+  item can be marked answered, which takes it out of the office and keeps it,
+  with the date, under Answered.
 
   Storage can be blocked (private modes, some embedded views); then the list
   lasts for the page view only, and `available` is false so the page can say so.
@@ -26,6 +29,42 @@ export const WEEKDAY_NAMES = [
   'Friday',
   'Saturday',
 ];
+
+/*
+  The offices a list item can be shown in. A key is the office's route,
+  `<serviceType>/<office>`, as Office.vue builds it.
+*/
+export const OFFICES = [
+  { key: 'office/morning_prayer', label: 'Morning Prayer', group: 'daily' },
+  { key: 'office/midday_prayer', label: 'Midday Prayer', group: 'daily' },
+  { key: 'office/evening_prayer', label: 'Evening Prayer', group: 'daily' },
+  { key: 'office/compline', label: 'Compline', group: 'daily' },
+  {
+    key: 'family/morning_prayer',
+    label: 'In the Morning',
+    name: 'Family Prayer in the Morning',
+    group: 'family',
+  },
+  {
+    key: 'family/midday_prayer',
+    label: 'At Midday',
+    name: 'Family Prayer at Midday',
+    group: 'family',
+  },
+  {
+    key: 'family/early_evening_prayer',
+    label: 'In the Early Evening',
+    name: 'Family Prayer in the Early Evening',
+    group: 'family',
+  },
+  {
+    key: 'family/close_of_day_prayer',
+    label: 'At the Close of Day',
+    name: 'Family Prayer at the Close of Day',
+    group: 'family',
+  },
+];
+const OFFICE_KEYS = OFFICES.map((office) => office.key);
 
 function storage() {
   try {
@@ -74,6 +113,10 @@ export function normalizeItem(item) {
         .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
         .sort()
     : [];
+  // Kept in the order of OFFICES; every office is the same as none.
+  const offices = Array.isArray(item?.offices)
+    ? OFFICE_KEYS.filter((key) => item.offices.includes(key))
+    : [];
   return {
     id: typeof item?.id === 'string' && item.id ? item.id : newId(),
     name: String(item?.name || '')
@@ -83,6 +126,10 @@ export function normalizeItem(item) {
       .trim()
       .slice(0, 1000),
     days: days.length === 7 ? [] : days,
+    offices: offices.length === OFFICE_KEYS.length ? [] : offices,
+    answer: String(item?.answer || '')
+      .trim()
+      .slice(0, 2000),
     answered:
       typeof item?.answered === 'string' && item.answered
         ? item.answered
@@ -100,13 +147,45 @@ export function normalizeList(value) {
   };
 }
 
-/** The items to pray for on `date`: not answered, and due that weekday. */
-export function dueOn(items, date) {
+/**
+ * The items to pray for on `date`: not answered, due that weekday, and, when
+ * `office` (a key from OFFICES) is given, chosen for that office.
+ */
+export function dueOn(items, date, office = null) {
   const weekday = date.getDay();
   return items.filter(
     (item) =>
-      !item.answered && (!item.days.length || item.days.includes(weekday))
+      !item.answered &&
+      (!item.days.length || item.days.includes(weekday)) &&
+      (!office || !item.offices.length || item.offices.includes(office))
   );
+}
+
+/** "Every office", "Morning and Evening Prayer", "Compline and Family Prayer at Midday". */
+export function describeOffices(offices) {
+  if (!offices.length) return 'Every office';
+  const chosen = OFFICES.filter((office) => offices.includes(office.key));
+  const daily = chosen.filter((o) => o.group === 'daily').map((o) => o.label);
+  const family = chosen.filter((o) => o.group === 'family');
+  const names = [];
+  // "Morning and Evening Prayer" rather than "Morning Prayer and Evening Prayer".
+  const prayers = daily.filter((label) => label.endsWith(' Prayer'));
+  if (prayers.length > 1) {
+    const short = prayers.map((label) => label.replace(/ Prayer$/, ''));
+    names.push(
+      `${short.slice(0, -1).join(', ')} and ${short[short.length - 1]} Prayer`
+    );
+  } else {
+    names.push(...prayers);
+  }
+  names.push(...daily.filter((label) => !label.endsWith(' Prayer')));
+  if (family.length === 4) {
+    names.push('Family Prayer');
+  } else {
+    names.push(...family.map((o) => o.name));
+  }
+  if (names.length === 1) return names[0];
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 /** "Every day", "Sundays", "Mondays, Wednesdays and Fridays", "Weekdays". */

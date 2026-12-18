@@ -33,7 +33,8 @@
 <script setup>
 /*
   The reader's own intercessions, under the office's Intercessions,
-  Thanksgivings, and Praise: those due on the office's day. See helpers/intercessions.js.
+  Thanksgivings, and Praise: those due on the office's day and chosen for
+  this office. See helpers/intercessions.js.
 */
 import { computed } from 'vue';
 
@@ -42,10 +43,12 @@ import { dueOn, intercessions } from '@/helpers/intercessions';
 const props = defineProps({
   // The office's day: decides which weekday's names are shown.
   date: { type: Date, default: null },
+  // The office (a key from OFFICES): leaves out items chosen for other offices.
+  office: { type: String, default: null },
 });
 
 const day = computed(() => props.date || new Date());
-const due = computed(() => dueOn(intercessions.items, day.value));
+const due = computed(() => dueOn(intercessions.items, day.value, props.office));
 </script>
 
 <style scoped>

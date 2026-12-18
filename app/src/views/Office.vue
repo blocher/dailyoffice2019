@@ -78,6 +78,7 @@
           <OfficeLines
             :modules="modules || []"
             :intercessions-date="calendarDate"
+            :intercessions-office="intercessionsOffice"
           />
         </div>
         <div class="office-body__margin" aria-hidden="true" />
@@ -104,7 +105,11 @@
     :subtitle="longDate"
     :feast="feastHtml"
   >
-    <OfficeLines :modules="modules" :intercessions-date="calendarDate" />
+    <OfficeLines
+      :modules="modules"
+      :intercessions-date="calendarDate"
+      :intercessions-office="intercessionsOffice"
+    />
   </BookReader>
 
   <AudioPlayer
@@ -260,6 +265,11 @@ export default {
         close_of_day_prayer: 'Family Prayer at the Close of Day',
       };
       return (this.serviceType === 'family' ? family : daily)[this.office];
+    },
+    // Which office this is, for My intercessions (OFFICES in helpers/intercessions.js).
+    intercessionsOffice() {
+      const service = this.serviceType === 'family' ? 'family' : 'office';
+      return `${service}/${this.office}`;
     },
     longDate() {
       return this.calendarDate.toLocaleDateString('en-US', {

@@ -10,6 +10,7 @@ import {
   addIntercession,
   dayKey,
   describeDays,
+  describeOffices,
   dueOn,
   exportIntercessions,
   importIntercessions,
@@ -120,6 +121,108 @@ describe('the list', () => {
     );
   });
 
+  it('keeps an answer to the prayer', () => {
+    const job = addIntercession({ name: 'Sam', answer: '  An interview  ' });
+    expect(job.answer).toBe('An interview');
+    markAnswered(job.id, WEDNESDAY);
+    updateIntercession(job.id, { answer: 'Started work on Monday' });
+    expect(intercessions.items[0]).toMatchObject({
+      answer: 'Started work on Monday',
+      answered: '2026-12-16',
+    });
+    reloadIntercessions();
+    expect(intercessions.items[0].answer).toBe('Started work on Monday');
+  });
+
+  it('shows each item in its offices, or every office', () => {
+    addIntercession({ name: 'Mom' });
+    addIntercession({
+      name: 'Our parish',
+      offices: ['office/evening_prayer', 'office/morning_prayer', 'nonsense'],
+    });
+    addIntercession({
+      name: 'The children',
+      offices: ['family/close_of_day_prayer'],
+    });
+    expect(intercessions.items[1].offices).toEqual([
+      'office/morning_prayer',
+      'office/evening_prayer',
+    ]);
+    const names = (office) =>
+      dueOn(intercessions.items, MONDAY, office).map((i) => i.name);
+    expect(names('office/morning_prayer')).toEqual(['Mom', 'Our parish']);
+    expect(names('office/compline')).toEqual(['Mom']);
+    expect(names('family/close_of_day_prayer')).toEqual([
+      'Mom',
+      'The children',
+    ]);
+    // With no office given, every item due that day.
+    expect(names(null)).toHaveLength(3);
+  });
+
+  it('describes the offices in words', () => {
+    expect(describeOffices([])).toBe('Every office');
+    expect(describeOffices(['office/compline'])).toBe('Compline');
+    expect(
+      describeOffices(['office/morning_prayer', 'office/evening_prayer'])
+    ).toBe('Morning and Evening Prayer');
+    expect(
+      describeOffices([
+        'office/midday_prayer',
+        'office/compline',
+        'family/midday_prayer',
+      ])
+    ).toBe('Midday Prayer, Compline and Family Prayer at Midday');
+    expect(
+      describeOffices([
+        'office/morning_prayer',
+        'family/morning_prayer',
+        'family/midday_prayer',
+        'family/early_evening_prayer',
+        'family/close_of_day_prayer',
+      ])
+    ).toBe('Morning Prayer and Family Prayer');
+  });
+
+  it('reads lists saved before answers and offices, and treats all offices as every office', () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        show: true,
+        items: [{ id: 'a', name: 'Mom', days: [] }],
+      })
+    );
+    reloadIntercessions();
+    expect(intercessions.items[0]).toMatchObject({ answer: '', offices: [] });
+    const all = [
+      'office/morning_prayer',
+      'office/midday_prayer',
+      'office/evening_prayer',
+      'office/compline',
+      'family/morning_prayer',
+      'family/midday_prayer',
+      'family/early_evening_prayer',
+      'family/close_of_day_prayer',
+    ];
+    expect(normalizeItem({ name: 'x', offices: all }).offices).toEqual([]);
+  });
+
+  it('copies answers and offices to another device', () => {
+    addIntercession({
+      name: 'Mom',
+      answer: 'Home again',
+      offices: ['office/compline'],
+    });
+    const text = exportIntercessions();
+    window.localStorage.clear();
+    intercessions.items = [];
+    importIntercessions(text);
+    expect(intercessions.items[0]).toMatchObject({
+      answer: 'Home again',
+      offices: ['office/compline'],
+    });
+  });
+
   it('uses local dates, not UTC', () => {
     expect(dayKey(new Date(2026, 0, 1, 23, 30))).toBe('2026-01-01');
   });
@@ -208,6 +311,66 @@ describe('in the office', () => {
     );
   });
 
+  // As the API sends them (module names stay the same in Spanish).
+  const prayers = {
+    name: 'Prayers',
+    lines: [
+      { line_type: 'heading', content: 'The Prayers' },
+      { line_type: 'leader', content: 'Collect text' },
+    ],
+  };
+  const dismissal = {
+    name: 'Conclusion',
+    lines: [{ line_type: 'heading', content: 'The Dismissal' }],
+  };
+  const nunc = {
+    name: 'Nunc Dimittis',
+    lines: [{ line_type: 'heading', content: 'Nunc Dimittis' }],
+  };
+  const order = (text, ...parts) =>
+    parts
+      .map((part) => text.indexOf(part))
+      .every((at, i, all) => at !== -1 && (!i || all[i - 1] < at));
+
+  it('comes after the collects at Midday Prayer, before the Dismissal', () => {
+    addIntercession({ name: 'Mom' });
+    const text = mountWith(OfficeLines, {
+      modules: [prayers, dismissal],
+      intercessionsDate: MONDAY,
+      intercessionsOffice: 'office/midday_prayer',
+    }).text();
+    expect(
+      order(text, 'Collect text', 'My intercessions', 'The Dismissal')
+    ).toBe(true);
+  });
+
+  it('comes after the collects at Compline, before the Nunc Dimittis', () => {
+    addIntercession({ name: 'Mom' });
+    const text = mountWith(OfficeLines, {
+      modules: [prayers, nunc, dismissal],
+      intercessionsDate: MONDAY,
+      intercessionsOffice: 'office/compline',
+    }).text();
+    expect(text.match(/My intercessions/g)).toHaveLength(1);
+    expect(
+      order(text, 'Collect text', 'My intercessions', 'Nunc Dimittis')
+    ).toBe(true);
+  });
+
+  it('shows only the items chosen for this office', () => {
+    addIntercession({ name: 'Mom' });
+    addIntercession({ name: 'Our parish', offices: ['office/morning_prayer'] });
+    const at = (office) =>
+      mountWith(OfficeLines, {
+        modules,
+        intercessionsDate: MONDAY,
+        intercessionsOffice: office,
+      }).text();
+    expect(at('office/morning_prayer')).toContain('Our parish');
+    expect(at('office/evening_prayer')).not.toContain('Our parish');
+    expect(at('office/evening_prayer')).toContain('Mom');
+  });
+
   it('is left out where no day is given, such as the Litany page', () => {
     addIntercession({ name: 'Mom' });
     const wrapper = mountWith(OfficeLines, { modules });
@@ -264,6 +427,50 @@ describe('the list page', () => {
     await answered.trigger('click');
     expect(intercessions.items[0].answered).toBe(dayKey());
     expect(wrapper.text()).toContain('Pray again');
+  });
+
+  it('saves an answer and the chosen offices, and edits an answered item', async () => {
+    const wrapper = mountWith(IntercessionsPage, {});
+    await wrapper.find('#intercession-name').setValue('Sam');
+    await wrapper.find('#intercession-answer').setValue('An interview');
+    const chip = (text) =>
+      wrapper.findAll('.day-chip').find((b) => b.text() === text);
+    await chip('Morning Prayer').trigger('click');
+    await wrapper
+      .findAll('.day-chip')
+      .find((b) => b.attributes('aria-label') === 'Family Prayer at Midday')
+      .trigger('click');
+    await wrapper.find('form').trigger('submit');
+    expect(intercessions.items[0]).toMatchObject({
+      name: 'Sam',
+      answer: 'An interview',
+      offices: ['office/morning_prayer', 'family/midday_prayer'],
+    });
+    expect(wrapper.text()).toContain('An interview');
+    expect(wrapper.text()).toContain(
+      'Every day · Morning Prayer and Family Prayer at Midday'
+    );
+
+    // "Every office" clears the choice.
+    await wrapper.find('[aria-label="Edit Sam"]').trigger('click');
+    await flushPromises();
+    expect(chip('Morning Prayer').attributes('aria-pressed')).toBe('true');
+    await chip('Every office').trigger('click');
+    await wrapper.find('form').trigger('submit');
+    expect(intercessions.items[0].offices).toEqual([]);
+
+    // Answered, then the answer written down from the Answered list.
+    markAnswered(intercessions.items[0].id);
+    await flushPromises();
+    await wrapper.find('.is-answered [aria-label="Edit Sam"]').trigger('click');
+    await flushPromises();
+    await wrapper.find('#intercession-answer').setValue('Started work');
+    await wrapper.find('form').trigger('submit');
+    expect(intercessions.items[0]).toMatchObject({
+      answer: 'Started work',
+      answered: dayKey(),
+    });
+    expect(wrapper.find('.is-answered').text()).toContain('Started work');
   });
 
   it('removes after confirming', async () => {

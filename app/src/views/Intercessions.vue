@@ -6,7 +6,9 @@
       <p class="page-lede">
         People and needs to pray for. They appear under Intercessions,
         Thanksgivings, and Praise in Morning and Evening Prayer (after the Great
-        Litany when it is said), and in the intercessions of Family Prayer.
+        Litany when it is said), after the collects in Midday Prayer and
+        Compline, and in the intercessions of Family Prayer: in every office, or
+        only the ones you choose.
       </p>
     </header>
 
@@ -51,6 +53,15 @@
             placeholder="What to pray for"
           />
         </UiField>
+        <UiField label="Answer" for-id="intercession-answer" optional>
+          <UiInput
+            id="intercession-answer"
+            v-model="form.answer"
+            multiline
+            :rows="2"
+            placeholder="How the prayer has been answered"
+          />
+        </UiField>
         <fieldset class="intercession-days">
           <legend>Pray on</legend>
           <div class="cluster">
@@ -72,6 +83,43 @@
               @click="toggleDay(index)"
             >
               {{ day }}
+            </button>
+          </div>
+        </fieldset>
+        <fieldset class="intercession-days intercession-offices">
+          <legend>Pray in</legend>
+          <div class="cluster">
+            <button
+              type="button"
+              class="day-chip"
+              :aria-pressed="!form.offices.length"
+              @click="form.offices = []"
+            >
+              Every office
+            </button>
+            <button
+              v-for="office in dailyOffices"
+              :key="office.key"
+              type="button"
+              class="day-chip"
+              :aria-pressed="form.offices.includes(office.key)"
+              @click="toggleOffice(office.key)"
+            >
+              {{ office.label }}
+            </button>
+          </div>
+          <p class="intercession-offices__group">Family Prayer</p>
+          <div class="cluster">
+            <button
+              v-for="office in familyOffices"
+              :key="office.key"
+              type="button"
+              class="day-chip"
+              :aria-pressed="form.offices.includes(office.key)"
+              :aria-label="office.name"
+              @click="toggleOffice(office.key)"
+            >
+              {{ office.label }}
             </button>
           </div>
         </fieldset>
@@ -111,9 +159,11 @@
             <span v-if="item.note" class="intercession-row__note">{{
               item.note
             }}</span>
-            <span class="intercession-row__days">{{
-              describeDays(item.days)
-            }}</span>
+            <span v-if="item.answer" class="intercession-row__answer"
+              ><span class="intercession-row__label">Answer:</span>
+              {{ item.answer }}</span
+            >
+            <span class="intercession-row__days">{{ describeWhen(item) }}</span>
           </div>
           <div class="intercession-row__actions">
             <UiButton
@@ -168,17 +218,29 @@
           v-for="item in answered"
           :key="item.id"
           class="intercession-row surface is-answered"
+          :class="{ 'is-editing': item.id === editingId }"
         >
           <div class="intercession-row__text">
             <span class="intercession-row__name">{{ item.name }}</span>
             <span v-if="item.note" class="intercession-row__note">{{
               item.note
             }}</span>
+            <span v-if="item.answer" class="intercession-row__answer"
+              ><span class="intercession-row__label">Answer:</span>
+              {{ item.answer }}</span
+            >
             <span class="intercession-row__days"
               >Answered {{ formatDay(item.answered) }}</span
             >
           </div>
           <div class="intercession-row__actions">
+            <UiButton
+              size="sm"
+              variant="ghost"
+              icon="pen"
+              :aria-label="`Edit ${item.name}`"
+              @click="edit(item)"
+            />
             <UiButton
               size="sm"
               variant="ghost"
@@ -244,10 +306,12 @@
 import { computed, nextTick, reactive, ref } from 'vue';
 
 import {
+  OFFICES,
   WEEKDAYS,
   WEEKDAY_NAMES,
   addIntercession,
   describeDays,
+  describeOffices,
   exportIntercessions,
   importIntercessions,
   intercessions,
@@ -260,7 +324,15 @@ import {
 } from '@/helpers/intercessions';
 import { confirm, toast } from '@/ui/feedback';
 
-const form = reactive({ name: '', note: '', days: [] });
+const form = reactive({
+  name: '',
+  note: '',
+  answer: '',
+  days: [],
+  offices: [],
+});
+const dailyOffices = OFFICES.filter((office) => office.group === 'daily');
+const familyOffices = OFFICES.filter((office) => office.group === 'family');
 const editingId = ref(null);
 const importText = ref('');
 
@@ -274,7 +346,9 @@ const answered = computed(() =>
 function resetForm() {
   form.name = '';
   form.note = '';
+  form.answer = '';
   form.days = [];
+  form.offices = [];
   editingId.value = null;
 }
 
@@ -284,8 +358,28 @@ function toggleDay(index) {
     : [...form.days, index].sort();
 }
 
+function toggleOffice(key) {
+  form.offices = form.offices.includes(key)
+    ? form.offices.filter((k) => k !== key)
+    : [...form.offices, key];
+}
+
+// "Every day", or "Mondays · Morning and Evening Prayer".
+function describeWhen(item) {
+  const days = describeDays(item.days);
+  return item.offices.length
+    ? `${days} · ${describeOffices(item.offices)}`
+    : days;
+}
+
 function submit() {
-  const fields = { name: form.name, note: form.note, days: form.days };
+  const fields = {
+    name: form.name,
+    note: form.note,
+    answer: form.answer,
+    days: form.days,
+    offices: form.offices,
+  };
   if (editingId.value) {
     updateIntercession(editingId.value, fields);
   } else {
@@ -298,7 +392,9 @@ async function edit(item) {
   editingId.value = item.id;
   form.name = item.name;
   form.note = item.note;
+  form.answer = item.answer;
   form.days = [...item.days];
+  form.offices = [...item.offices];
   await nextTick();
   const el = document.getElementById('intercession-name');
   el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -308,7 +404,11 @@ async function edit(item) {
 function answer(item) {
   markAnswered(item.id);
   if (editingId.value === item.id) resetForm();
-  toast.success(`${item.name} moved to Answered.`);
+  toast.success(
+    item.answer
+      ? `${item.name} moved to Answered.`
+      : `${item.name} moved to Answered. Edit it there to write down the answer.`
+  );
 }
 
 async function remove(item) {
@@ -494,6 +594,22 @@ function importList() {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
+}
+
+.intercession-row__answer {
+  white-space: pre-line;
+}
+
+.intercession-row__label {
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.03em;
+  color: var(--accent);
+}
+
+.intercession-offices__group {
+  margin: var(--space-3, 0.75rem) 0 var(--space-2, 0.5rem);
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
 }
 
 .is-answered .intercession-row__name {
