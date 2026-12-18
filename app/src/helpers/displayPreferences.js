@@ -104,7 +104,8 @@ export const displayState = reactive({
   audioEnabled: true,
   // Mark psalms for singing to plainsong tones (where they are pointed).
   chantMode: false,
-  // Open each scripture reading and psalm with a red Lombardic initial.
+  // Open each scripture reading with a red Lombardic initial, each psalm with
+  // a woodcut one.
   dropCaps: false,
   loaded: false,
 });

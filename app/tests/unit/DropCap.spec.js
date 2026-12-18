@@ -3,6 +3,7 @@ import {
   makeRoomBesideInitials,
   markDropCap,
   officeDropCapLines,
+  officePsalmOpenings,
 } from '@/helpers/dropCap';
 
 function parse(html) {
@@ -65,6 +66,13 @@ describe('markDropCap', () => {
       );
     });
     expect(result.querySelectorAll('.drop-cap-number')).toHaveLength(2);
+    expect(result.querySelectorAll('.drop-cap--woodcut')).toHaveLength(2);
+  });
+
+  it('gives a reading the Lombardic initial, not the woodcut one', () => {
+    const result = parse(markDropCap('<p>In the beginning</p>'));
+    expect(result.querySelector('p').classList).toContain('drop-cap');
+    expect(result.querySelector('.drop-cap--woodcut')).toBeNull();
   });
 
   it('sets a short reading given as bare text as a paragraph', () => {
@@ -132,6 +140,9 @@ describe('officeDropCapLines', () => {
       verse('但願榮耀歸於聖父、聖子、聖靈；*', 'congregation'),
     ];
     expect([...officeDropCapLines(lines)]).toEqual([1, 3, 5, 6]);
+    // Only the psalm takes a woodcut initial; the Gloria Patri keeps the
+    // Lombardic one.
+    expect([...officePsalmOpenings(lines)]).toEqual([1]);
   });
 
   it('leaves the versicle "Glory be to the Father" plain', () => {

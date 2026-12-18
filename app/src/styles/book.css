@@ -251,6 +251,16 @@
   }
 }
 
+/* A psalm opens with a woodcut initial, a white letter cut into a red block,
+   as in the St. Bernard Breviary; the Gloria Patri and the other texts keep
+   the Lombardic one. The block's edge is straight, so it needs less room
+   beside it than the Lombardic letters' serifs. Marked drop-cap--woodcut by
+   src/helpers/dropCap.js and src/views/Psalm.vue. */
+:is(#main, .book) p.drop-cap.drop-cap--woodcut::first-letter {
+  font-family: 'Shaw Woodcut', 'Junicode Lombardic', var(--font-reading);
+  margin-right: 0.25em;
+}
+
 /* Officiant / People call and response */
 :is(#main, .book) .row {
   display: flex;

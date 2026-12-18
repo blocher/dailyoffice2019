@@ -11,7 +11,8 @@
   and the citation above it names the verse.
 
   Psalms (the Readings page sends each as a div.psalm) get an initial at
-  their first verse, one per psalm. In the Offices psalms arrive as lines,
+  their first verse, one per psalm, marked drop-cap--woodcut: a psalm opens
+  with a woodcut initial (book.css). In the Offices psalms arrive as lines,
   marked by officeDropCapLines below, with the Gloria Patri and the other
   texts the server flags (canticles, creeds, collects and so on).
 */
@@ -52,10 +53,10 @@ function leadingNumbers(paragraph) {
 }
 
 /*
-  Mark the first paragraph in `container` that opens with a word. Returns
-  whether one was marked.
+  Mark the first paragraph in `container` that opens with a word, with the
+  `classes` given. Returns whether one was marked.
 */
-function markOpening(container) {
+function markOpening(container, classes = ['drop-cap']) {
   for (const paragraph of container.querySelectorAll('p')) {
     if (paragraph.closest('h1, h2, h3, h4, h5, h6')) continue;
     const markers = leadingNumbers(paragraph);
@@ -63,7 +64,7 @@ function markOpening(container) {
       if (paragraph.textContent.trim()) return false;
       continue;
     }
-    paragraph.classList.add('drop-cap');
+    paragraph.classList.add(...classes);
     markers.forEach((marker) => marker.classList.add('drop-cap-number'));
     return true;
   }
@@ -87,7 +88,9 @@ export function markDropCap(html) {
   }
   const psalms = body.querySelectorAll('.psalm');
   const marked = psalms.length
-    ? Array.from(psalms).filter(markOpening).length > 0
+    ? Array.from(psalms).filter((psalm) =>
+        markOpening(psalm, ['drop-cap', 'drop-cap--woodcut'])
+      ).length > 0
     : markOpening(body);
   return marked ? body.innerHTML : html;
 }
@@ -125,18 +128,31 @@ function isVerse(line) {
   are numbered as the module lists them.
 */
 export function officeDropCapLines(lines) {
-  const opening = new Set();
-  let inPsalm = false;
+  const opening = officePsalmOpenings(lines);
   (lines || []).forEach((line, index) => {
     if (line.drop_cap && FLAGGED_LINE_TYPES.includes(line.line_type)) {
       opening.add(index);
     }
+    if (isVerse(line) && GLORIA_PATRI.test(String(line.content || '').trim())) {
+      opening.add(index);
+    }
+  });
+  return opening;
+}
+
+/*
+  The indexes of the lines that open a psalm: the first half-verse after each
+  psalm's heading. These take a woodcut initial (book.css), as the psalms do
+  in the St. Bernard Breviary; the other openings keep the Lombardic one.
+*/
+export function officePsalmOpenings(lines) {
+  const opening = new Set();
+  let inPsalm = false;
+  (lines || []).forEach((line, index) => {
     if (line.line_type === 'heading') {
       inPsalm = PSALM_HEADING.test(String(line.content || '').trim());
     } else if (isVerse(line)) {
-      if (inPsalm || GLORIA_PATRI.test(String(line.content || '').trim())) {
-        opening.add(index);
-      }
+      if (inPsalm) opening.add(index);
       inPsalm = false;
     }
   });
@@ -255,7 +271,9 @@ export function keepRoomBesideInitials(element) {
   // The initials' typeface loads only when first used, after the lines are
   // drawn; measure again once it (or any other typeface) arrives.
   document.fonts?.ready.then(arrange);
-  document.fonts?.load?.('1em "Junicode Lombardic"').then(arrange, () => {});
+  for (const family of ['Junicode Lombardic', 'Shaw Woodcut']) {
+    document.fonts?.load?.(`1em "${family}"`).then(arrange, () => {});
+  }
   document.fonts?.addEventListener?.('loadingdone', arrange);
   arrange();
   return {

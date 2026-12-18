@@ -99,6 +99,8 @@ describe('drop caps on psalms', () => {
     expect(opened[0].text()).toContain('Behold now');
     expect(opened[0].find('sup').classes()).toContain('drop-cap-number');
     expect(opened[1].text()).toContain('Glory be to the Father');
+    expect(opened[0].classes()).toContain('drop-cap--woodcut');
+    expect(opened[1].classes()).not.toContain('drop-cap--woodcut');
   });
 
   it('opens a set of versicles with a two-line initial', () => {
@@ -141,6 +143,7 @@ describe('drop caps on psalms', () => {
     const opened = wrapper.findAll('p.drop-cap');
     expect(opened).toHaveLength(1);
     expect(opened[0].text()).toContain('Behold now 1');
+    expect(opened[0].classes()).toContain('drop-cap--woodcut');
     expect(opened[0].find('sup').classes()).toContain('drop-cap-number');
   });
 });

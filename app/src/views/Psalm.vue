@@ -180,7 +180,10 @@
             >
               <p
                 class="hangingIndent extra-space-before"
-                :class="{ 'drop-cap': verse.number === dropCapVerse }"
+                :class="{
+                  'drop-cap': verse.number === dropCapVerse,
+                  'drop-cap--woodcut': verse.number === dropCapVerse,
+                }"
               >
                 <sup
                   v-if="!(showChant && verse.chant)"
@@ -226,7 +229,10 @@
             <span v-if="verse.first_half_tle">
               <p
                 class="hangingIndent extra-space-before"
-                :class="{ 'drop-cap': verse.number === dropCapVerse }"
+                :class="{
+                  'drop-cap': verse.number === dropCapVerse,
+                  'drop-cap--woodcut': verse.number === dropCapVerse,
+                }"
               >
                 <sup
                   :class="{ 'drop-cap-number': verse.number === dropCapVerse }"
