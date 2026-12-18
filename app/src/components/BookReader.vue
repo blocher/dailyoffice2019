@@ -810,6 +810,9 @@ function place(el, slot) {
 */
 function buildTurn(direction) {
   const host = scene.value;
+  // Closing the reader clears the template refs at once, while its leave
+  // transition keeps the page (and its pointer handlers) on screen.
+  if (!host) return null;
   host.replaceChildren();
   const cols = layout.cols;
   const first = firstPage.value;
@@ -918,6 +921,10 @@ async function turn(direction, { fromProgress = 0, draw = null } = {}) {
     dragOffset.value = 0;
   } else {
     const render = draw || buildTurn(direction);
+    if (!render) {
+      turning.value = false;
+      return;
+    }
     // From a standstill the page lifts and settles; from a drag it simply
     // carries on.
     await animate(
@@ -1004,6 +1011,7 @@ function isInteractive(target) {
 }
 
 function onPointerDown(event) {
+  if (!props.open) return;
   if (event.button !== 0 || isInteractive(event.target)) return;
   interrupt();
   if (turning.value) return;
@@ -1023,6 +1031,12 @@ function onPointerDown(event) {
 
 function onPointerMove(event) {
   if (drag.id !== event.pointerId) return;
+  // A finger still down as the reader closes (the back button, say) keeps
+  // sending moves to the page while it fades out; let that gesture go.
+  if (!props.open) {
+    drag.id = null;
+    return;
+  }
   const dx = event.clientX - drag.x;
   const dy = event.clientY - drag.y;
   // Swipe down to close, as with a sheet (touch and pen only).
@@ -1197,6 +1211,10 @@ async function peekIfNew() {
   const token = startInterruptible();
   if (effectiveStyle() === 'turn') {
     const draw = buildTurn(1);
+    if (!draw) {
+      endInterruptible(token);
+      return;
+    }
     await animate(0, 0.22, 560, draw, easeInOut, token);
     if (token.cancelled) return;
     await animate(0.22, 0, 640, draw, easeInOut, token);
