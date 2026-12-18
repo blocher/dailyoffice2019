@@ -369,7 +369,51 @@ function newDocument(title, lang, stylesheet = '../style.css') {
   return { doc, body };
 }
 
+/*
+  The psalter prints LORD as "Lᴏʀᴅ" with Unicode small-capital letters. Many
+  e-reader fonts lack those phonetic characters, or set them at the wrong size
+  and height, so the book prints them as capitals in a smaller size instead.
+*/
+const SMALL_CAPITALS = 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡʏᴢ';
+const CAPITALS = 'ABCDEFGHIJKLMNOPQRSTUVWYZ';
+const SMALL_CAPITAL_RUN = new RegExp(`[${SMALL_CAPITALS}]+`, 'g');
+
+function smallCapitalsToCapitals(run) {
+  return Array.from(run, (c) => CAPITALS[SMALL_CAPITALS.indexOf(c)]).join('');
+}
+
+function setSmallCapitals(doc, root) {
+  const walker = doc.createTreeWalker(root, 4 /* NodeFilter.SHOW_TEXT */);
+  const nodes = [];
+  while (walker.nextNode()) {
+    SMALL_CAPITAL_RUN.lastIndex = 0;
+    if (SMALL_CAPITAL_RUN.test(walker.currentNode.data)) {
+      nodes.push(walker.currentNode);
+    }
+  }
+  for (const node of nodes) {
+    const parts = node.data.split(new RegExp(`([${SMALL_CAPITALS}]+)`));
+    const replacement = doc.createDocumentFragment();
+    parts.forEach((part, i) => {
+      if (!part) return;
+      if (i % 2) {
+        replacement.append(
+          el(doc, 'span', {
+            className: 'sc',
+            text: smallCapitalsToCapitals(part),
+          })
+        );
+      } else {
+        replacement.append(doc.createTextNode(part));
+      }
+    });
+    node.replaceWith(replacement);
+  }
+}
+
 function serialize(doc) {
+  const body = doc.getElementsByTagNameNS(XHTML, 'body')[0];
+  if (body) setSmallCapitals(doc, body);
   return (
     '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n' +
     new window.XMLSerializer().serializeToString(doc)
@@ -602,6 +646,7 @@ p.versicle .who { display: inline-block; width: 5em; text-indent: 0; font-style:
 sup, .versenum, .verse-num { font-size: 0.6em; vertical-align: super; line-height: 0; }
 .spacer { height: 0.6em; }
 .small-caps, .divine-name { font-variant: small-caps; }
+span.sc { font-size: 0.78em; }
 .html h3 { font-style: italic; }
 .title-page { text-align: center; margin-top: 3em; }
 .title-page h1 { font-size: 2em; }

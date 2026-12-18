@@ -408,3 +408,36 @@ describe('downloading', () => {
     expect(http.get).toHaveBeenCalledTimes(3);
   });
 });
+
+describe('small capitals in the e-book', () => {
+  it('sets the psalter’s small-capital LORD as smaller capitals', () => {
+    const data = {
+      modules: [
+        {
+          name: 'Psalms',
+          lines: [
+            {
+              content: 'The Lᴏʀᴅ is my shepherd; *',
+              line_type: 'congregation',
+              preface: '1',
+            },
+            {
+              content: '<p>O Lᴏʀᴅ, hear my prayer</p>',
+              line_type: 'html',
+            },
+          ],
+        },
+      ],
+    };
+    const page = officePage({ ...MP, date: new Date(2026, 11, 21) }, data);
+    expect(page.xhtml).not.toMatch(/[ᴏʀᴅ]/);
+    const doc = parseXhtml(page.xhtml);
+    const marks = doc.querySelectorAll('span.sc');
+    expect(marks).toHaveLength(2);
+    expect(marks[0].textContent).toBe('ORD');
+    expect(marks[0].parentNode.textContent).toContain(
+      'The LORD is my shepherd'
+    );
+    expect(doc.body.textContent).toContain('O LORD, hear my prayer');
+  });
+});
