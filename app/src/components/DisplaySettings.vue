@@ -93,8 +93,9 @@
         <h3 class="display-row__label">Sign of the cross</h3>
         <p class="display-row__hint">
           Mark with a red ✠ the places where Anglicans customarily sign
-          themselves with the cross: the opening versicles, the absolution, the
-          Gospel canticles, the end of the Creed, and Compline's blessing.
+          themselves with the cross: the opening sentence and versicles, the
+          absolution, the Gospel canticles, the resurrection of the body in the
+          Creed, and Compline's blessing.
         </p>
       </div>
       <UiSwitch

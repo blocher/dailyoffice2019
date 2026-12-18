@@ -15,8 +15,11 @@
   the "Manual of Catholic Worship" (Morehouse, 1934). In contemporary and
   traditional language:
 
+  - the opening sentence of each office, before its first word;
   - the opening versicles: "O Lord, open our lips" (a small cross on the
-    lips) and "O God, make speed to save us";
+    lips, so the mark stands before "open") and "O God, make speed to save
+    us" where it opens the office (Midday, Family Prayer), not where it
+    follows "O Lord, open our lips" in the preces;
   - Compline's "Our help is in the Name of the Lord";
   - the absolution pronounced by a priest, in either form, and Compline's.
     The form for a lay officiant ("Grant to your faithful people ... pardon
@@ -24,7 +27,8 @@
     also a Sunday collect;
   - the Gospel canticles: the Benedictus, Magnificat and Nunc dimittis, at
     their first words;
-  - the Apostles' Creed, at "and the life everlasting";
+  - the Apostles' Creed, at "the resurrection of the body", before "of the
+    body";
   - Compline's closing blessing ("The almighty and merciful Lord ... bless us
     and keep us").
 
@@ -47,7 +51,7 @@ const SPOKEN_LINE_TYPES = [
 // Each rule finds the place for the mark: the start of the match.
 export const RULES = [
   // Opening versicles
-  /^O Lord, open (?:thou )?our lips/,
+  /(?<=^O Lord, )open (?:thou )?our lips/,
   /^O God, make speed to save us/,
   // Compline
   /^Our help is in the Name of the Lord/,
@@ -60,7 +64,7 @@ export const RULES = [
   /^My soul (?:magnifies|doth magnify) the Lord/,
   /^Lord, now (?:let your servant|lettest thou thy servant)/,
   // The Apostles' Creed
-  /^and the life everlasting/,
+  /(?<=^the resurrection )of the body/,
   // Compline's closing blessing
   /^The almighty and merciful Lord, Father, Son, and Holy Spirit, bless us/,
 ];
@@ -77,11 +81,52 @@ export function withCross(text) {
   return null;
 }
 
+// The module that holds the office's opening sentence of Scripture. Its
+// words change from day to day, so it is found by name, not by its text.
+const OPENING_SENTENCE = 'Opening Sentence';
+
+// Marked only where it opens its section, not as the preces' second versicle.
+const ONLY_FIRST = /^O God, make speed to save us/;
+
+const spoken = (line) =>
+  SPOKEN_LINE_TYPES.includes(String(line?.line_type || '').trim());
+
+/**
+  `lines` of the module named `moduleName`, with the marks that depend on a
+  line's place rather than its words, on copies of the lines: the opening
+  sentence's first spoken line is marked `cross_first` (the cross goes before
+  its first word), and "O God, make speed to save us" after the section's
+  first spoken line is marked `no_cross`.
+*/
+export function markCrossLines(lines, moduleName) {
+  if (!Array.isArray(lines)) return lines;
+  const first = lines.findIndex(spoken);
+  if (first === -1) return lines;
+  return lines.map((line, index) => {
+    if (index === first && moduleName === OPENING_SENTENCE) {
+      return { ...line, cross_first: true };
+    }
+    if (index > first && ONLY_FIRST.test(String(line?.content ?? ''))) {
+      return { ...line, no_cross: true };
+    }
+    return line;
+  });
+}
+
+/** A spoken line's words with ✠ where it belongs (null if it has none). */
+export function lineWithCross(line) {
+  const content = line?.content ?? '';
+  const type = String(line?.line_type || '').trim();
+  if (!SPOKEN_LINE_TYPES.includes(type) || line?.no_cross) return null;
+  if (line?.cross_first && typeof content === 'string' && content) {
+    return content.includes(CROSS) ? null : `${CROSS} ${content}`;
+  }
+  return withCross(content);
+}
+
 /** A line's words as shown: with ✠ where it belongs, when the reader wants it. */
 export function shownContent(line) {
   const content = line?.content ?? '';
   if (!displayState.signOfTheCross) return content;
-  const type = String(line?.line_type || '').trim();
-  if (!SPOKEN_LINE_TYPES.includes(type)) return content;
-  return withCross(content) ?? content;
+  return lineWithCross(line) ?? content;
 }

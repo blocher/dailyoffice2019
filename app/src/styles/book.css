@@ -229,4 +229,18 @@
 :is(#main, .book) .drop-cap .sign-of-the-cross--leading {
   float: left;
   margin-right: 0.25em;
+  /* Centered on the initial's height: a three-line initial's middle line. */
+  margin-top: 1lh;
+}
+
+/* A two-line initial (a psalm or canticle verse): between its two lines. */
+:is(#main, .book)
+  p.drop-cap:is(.hangingIndent, .hanging-indent)
+  .sign-of-the-cross--leading {
+  margin-top: 0.5lh;
+}
+
+/* A raised initial (the versicles) stands on the first line, as the cross does. */
+:is(#main, .book) p.drop-cap--dialogue .sign-of-the-cross--leading {
+  margin-top: 0;
 }

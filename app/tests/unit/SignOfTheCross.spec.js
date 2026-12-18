@@ -10,7 +10,12 @@ import OfficeCongregationDialogue from '@/components/OfficeCongregationDialogue.
 import OfficeLeader from '@/components/OfficeLeader.vue';
 import OfficeLeaderDialogue from '@/components/OfficeLeaderDialogue.vue';
 import { displayState } from '@/helpers/displayPreferences';
-import { RULES, shownContent, withCross } from '@/helpers/signOfTheCross';
+import {
+  markCrossLines,
+  RULES,
+  shownContent,
+  withCross,
+} from '@/helpers/signOfTheCross';
 
 const line = (content, extra = {}) => ({
   id: 'x',
@@ -19,11 +24,72 @@ const line = (content, extra = {}) => ({
   ...extra,
 });
 
+describe('the sign of the cross by a line’s place', () => {
+  beforeEach(() => {
+    displayState.signOfTheCross = true;
+  });
+  afterEach(() => {
+    displayState.signOfTheCross = false;
+  });
+  const shown = (lines, name) =>
+    markCrossLines(lines, name).map((l) => shownContent(l));
+
+  it('opens each opening sentence with the cross', () => {
+    expect(
+      shown(
+        [
+          line('Opening Sentence', { line_type: 'heading' }),
+          line(
+            'The hour is coming, and is now here, when the true worshipers will worship the Father.'
+          ),
+          line('JOHN 4:23', { line_type: 'citation' }),
+        ],
+        'Opening Sentence'
+      )
+    ).toEqual([
+      'Opening Sentence',
+      '✠ The hour is coming, and is now here, when the true worshipers will worship the Father.',
+      'JOHN 4:23',
+    ]);
+  });
+
+  it('marks “O God, make speed” only where it opens its section', () => {
+    const preces = [
+      line('The Preces', { line_type: 'heading' }),
+      line('O Lord, open our lips;', { line_type: 'leader_dialogue' }),
+      line('And our mouth shall proclaim your praise.', {
+        line_type: 'congregation_dialogue',
+      }),
+      line('O God, make speed to save us;', { line_type: 'leader_dialogue' }),
+    ];
+    expect(shown(preces, 'Preces')).toEqual([
+      'The Preces',
+      'O Lord, ✠ open our lips;',
+      'And our mouth shall proclaim your praise.',
+      'O God, make speed to save us;',
+    ]);
+    const midday = [
+      line('Invitatory', { line_type: 'heading' }),
+      line('O God, make speed to save us;', { line_type: 'leader_dialogue' }),
+    ];
+    expect(shown(midday, 'Invitatory')[1]).toBe(
+      '✠ O God, make speed to save us;'
+    );
+  });
+
+  it('leaves the lines themselves unchanged', () => {
+    const lines = [line('A sentence.')];
+    const marked = markCrossLines(lines, 'Opening Sentence');
+    expect(marked[0]).not.toBe(lines[0]);
+    expect(lines[0].cross_first).toBeUndefined();
+  });
+});
+
 describe('the places for the sign of the cross', () => {
   it('marks the customary places, in both language styles', () => {
     const cases = {
-      'O Lord, open our lips;': '✠ O Lord, open our lips;',
-      'O Lord, open thou our lips;': '✠ O Lord, open thou our lips;',
+      'O Lord, open our lips;': 'O Lord, ✠ open our lips;',
+      'O Lord, open thou our lips;': 'O Lord, ✠ open thou our lips;',
       'O God, make speed to save us;': '✠ O God, make speed to save us;',
       'Our help is in the Name of the Lord;':
         '✠ Our help is in the Name of the Lord;',
@@ -37,7 +103,7 @@ describe('the places for the sign of the cross', () => {
         '✠ Lord, now let your servant depart in peace, *',
       'Lord, now lettest thou thy servant depart in peace, *':
         '✠ Lord, now lettest thou thy servant depart in peace, *',
-      'and the life everlasting. Amen.': '✠ and the life everlasting. Amen.',
+      'the resurrection of the body,': 'the resurrection ✠ of the body,',
       'May almighty God grant us forgiveness of all our sins.':
         '✠ May almighty God grant us forgiveness of all our sins.',
       'The almighty and merciful Lord, Father, Son, and Holy Spirit, bless us and keep us. Amen.':
@@ -70,6 +136,8 @@ describe('the places for the sign of the cross', () => {
       'Grant to your faithful people, merciful Lord, pardon and peace; that we may be cleansed from all our sins.',
       'And grant that in the world to come we may have life everlasting. Amen.',
       'Let us bless the Lord.',
+      // The creed's cross is at the resurrection of the body.
+      'and the life everlasting. Amen.',
       // Customs without good support: left unmarked.
       'The Lord Almighty grant us a peaceful night and a perfect end.',
       'let us never be put to shame.',
