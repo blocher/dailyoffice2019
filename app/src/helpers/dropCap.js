@@ -271,7 +271,11 @@ function firstCharacter(paragraph, after = 0) {
   );
   let skipped = 0;
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (node.parentElement?.closest('.drop-cap-number')) continue;
+    // Neither the hidden verse number nor a symbol shown as an image (such
+    // as a cross before the first word) is the text's first character.
+    if (node.parentElement?.closest('.drop-cap-number, [role="img"]')) {
+      continue;
+    }
     for (let i = 0; i < node.data.length; i += 1) {
       if (/\s/.test(node.data[i])) continue;
       if (skipped < after) {

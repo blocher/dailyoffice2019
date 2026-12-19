@@ -461,9 +461,12 @@ describe('makeRoomBesideInitials', () => {
 
   // Each paragraph says where it sits (data-top) and where its text starts
   // (data-left); characters are 10px wide.
-  function layout(initialLetter = '3') {
+  function layout(
+    initialLetter = '3',
+    opening = '<p class="drop-cap" data-top="0" data-left="0">O come, let us sing</p>'
+  ) {
     const root = parse(
-      '<p class="drop-cap" data-top="0" data-left="0">O come, let us sing</p>' +
+      opening +
         '<p data-top="20" data-left="40">let us heartily rejoice</p>' +
         '<p data-top="40" data-left="0" data-padding="15px">Let us come before him</p>' +
         '<p data-top="60" data-left="0">and show ourselves glad</p>'
@@ -474,7 +477,7 @@ describe('makeRoomBesideInitials', () => {
       }
     );
     window.Range.prototype.getBoundingClientRect = function () {
-      const paragraph = this.startContainer.parentElement;
+      const paragraph = this.startContainer.parentElement.closest('p');
       return { left: Number(paragraph.dataset.left) + this.startOffset * 10 };
     };
     const real = window.getComputedStyle;
@@ -501,6 +504,19 @@ describe('makeRoomBesideInitials', () => {
     expect(third.style.textIndent).toBe('0px');
     expect(third.style.paddingInlineStart).toBe('35px');
     expect(fourth.style.textIndent).toBe('');
+  });
+
+  it('measures from the first word, past a cross before the initial', () => {
+    const root = layout(
+      '3',
+      '<p class="drop-cap" data-top="0" data-left="0">' +
+        '<span role="img" aria-label="sign of the cross">✠</span>' +
+        'O come, let us sing</p>'
+    );
+    makeRoomBesideInitials(root);
+    const third = root.querySelectorAll('p')[2];
+    expect(third.style.textIndent).toBe('0px');
+    expect(third.style.paddingInlineStart).toBe('35px');
   });
 
   it('undoes its room when the initial is floated instead', () => {
