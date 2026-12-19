@@ -251,6 +251,17 @@ class AudioBuildSchedulerTests(SimpleTestCase):
         self.assertFalse(audio_builds.is_building("office-c"))
         self.assertEqual(release.call_count, 2)
 
+    def test_shutting_down_worker_declines_instead_of_raising(self):
+        def refuse(*args):
+            raise RuntimeError("cannot schedule new futures after shutdown")
+
+        with patch.object(audio_builds, "_get_executor", return_value=SimpleNamespace(submit=refuse)):
+            with self.assertLogs("office.audio_builds", "WARNING"):
+                self.assertFalse(audio_builds.schedule("office-f", lambda: True))
+        self.assertFalse(audio_builds.is_building("office-f"))
+        self.assertIsNone(cache.get(audio_builds._key("lock", "office-f")))
+        self.assertFalse(audio_builds.has_failed("office-f"))
+
     def test_queue_is_bounded(self):
         audio_builds._pending.update({"x", "y"})
         self.assertFalse(audio_builds.schedule("office-e", lambda: True))
