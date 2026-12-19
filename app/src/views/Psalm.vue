@@ -165,7 +165,7 @@
       </div>
 
       <!-- The psalm, set like the printed book -->
-      <div id="main" class="book psalm-text">
+      <div id="main" ref="psalmText" class="book psalm-text">
         <div v-if="!traditional">
           <span v-for="verse in psalm.verses" :key="verse.number">
             <h4
@@ -288,6 +288,7 @@ import ChantText from '@/components/ChantText.vue';
 import Loading from '@/components/Loading.vue';
 import PointingEditor from '@/components/PointingEditor.vue';
 import { displayState, setChantMode } from '@/helpers/displayPreferences';
+import { keepRoomBesideInitials } from '@/helpers/dropCap';
 import { DynamicStorage } from '@/helpers/storage';
 
 export default {
@@ -375,8 +376,30 @@ export default {
       if (!shown) this.chantPosition = null;
     },
   },
+  // The verses beside the initial make room for it, as in the Offices
+  // (helpers/dropCap.js): when the first verse is shorter than the initial,
+  // the next one starts beside it. The psalm's text is drawn once it loads.
+  mounted() {
+    this.keepRoom();
+  },
+  updated() {
+    this.$nextTick(() => this.keepRoom());
+  },
+  beforeUnmount() {
+    this.initials?.stop();
+  },
   methods: {
     setChantMode,
+    keepRoom() {
+      const text = this.$refs.psalmText;
+      if (text && text === this.initialsFor) {
+        this.initials.arrange();
+        return;
+      }
+      this.initials?.stop();
+      this.initials = text ? keepRoomBesideInitials(text) : null;
+      this.initialsFor = text || null;
+    },
     setVerseRef(number, el) {
       if (el) this.verseRefs[number] = el;
       else delete this.verseRefs[number];

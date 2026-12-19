@@ -4,6 +4,7 @@ import {
   markDropCap,
   officeDropCapLines,
   officePsalmOpenings,
+  officeWoodcutLines,
 } from '@/helpers/dropCap';
 
 function parse(html) {
@@ -69,10 +70,10 @@ describe('markDropCap', () => {
     expect(result.querySelectorAll('.drop-cap--woodcut')).toHaveLength(2);
   });
 
-  it('gives a reading the Lombardic initial, not the woodcut one', () => {
+  it('opens a reading with a woodcut initial', () => {
     const result = parse(markDropCap('<p>In the beginning</p>'));
     expect(result.querySelector('p').classList).toContain('drop-cap');
-    expect(result.querySelector('.drop-cap--woodcut')).toBeNull();
+    expect(result.querySelector('p').classList).toContain('drop-cap--woodcut');
   });
 
   it('sets a short reading given as bare text as a paragraph', () => {
@@ -198,6 +199,222 @@ describe('officeDropCapLines', () => {
     ];
     expect(officeDropCapLines(lines).size).toBe(0);
     expect(officeDropCapLines(undefined).size).toBe(0);
+  });
+});
+
+describe('officeWoodcutLines', () => {
+  const verse = (content) => ({
+    content,
+    line_type: 'congregation',
+    indented: 'hangingIndent',
+  });
+  const heading = (content) => ({ content, line_type: 'heading' });
+  const rubric = (content) => ({ content, line_type: 'rubric' });
+  const leader = (content, indented = false) => ({
+    content,
+    line_type: 'leader',
+    indented,
+  });
+  const people = (content, indented = false) => ({
+    content,
+    line_type: 'congregation',
+    indented,
+  });
+  const versicle = (content) => ({ content, line_type: 'leader_dialogue' });
+  const response = (content) => ({
+    content,
+    line_type: 'congregation_dialogue',
+  });
+  // A module whose openings are the lines at `openings`.
+  const module = (name, lines, openings) => ({
+    name,
+    lines,
+    openings: new Set(openings),
+  });
+  const woodcuts = (modules) =>
+    officeWoodcutLines(modules).map((set) => [...set].sort((a, b) => a - b));
+
+  it('opens each psalm, canticle and creed with a woodcut', () => {
+    expect(
+      woodcuts([
+        module(
+          'Psalms',
+          [heading('Psalm 23'), verse('The Lord is my shepherd; *')],
+          [1]
+        ),
+        module(
+          'Invitatory',
+          [
+            heading('Venite'),
+            leader('Our King and Savior now draws near:'),
+            verse('O come, let us sing unto the Lord; *'),
+            verse('Glory be to the Father, and to the Son, *'),
+          ],
+          [2, 3]
+        ),
+        module(
+          'Second Canticle',
+          [heading('Benedictus'), verse('Blessed be the Lord *')],
+          [1]
+        ),
+        module(
+          "The Apostle's Creed",
+          [heading("The Apostles' Creed"), people('I believe in God,')],
+          [1]
+        ),
+      ])
+    ).toEqual([[1], [2], [1], [1]]);
+  });
+
+  it('gives no woodcut to versicles, as in the Invitatory of Compline', () => {
+    expect(
+      woodcuts([
+        module(
+          'Invitatory',
+          [
+            heading('Invitatory'),
+            versicle('O God, make speed to save us;'),
+            response('O Lord, make haste to help us.'),
+          ],
+          [1]
+        ),
+      ])
+    ).toEqual([[]]);
+  });
+
+  it('opens the confession itself, not the bidding or the absolution', () => {
+    expect(
+      woodcuts([
+        module(
+          'Confession of Sin',
+          [
+            heading('Confession of Sin'),
+            leader('Dearly beloved, the Scriptures teach us'),
+            people('Almighty and most merciful Father,', 'hangingIndent'),
+            rubric('The Priest alone stands and says'),
+            leader('Almighty God, the Father of our Lord Jesus Christ'),
+          ],
+          [1, 2, 4]
+        ),
+      ])
+    ).toEqual([[2]]);
+  });
+
+  it('opens a short reading given as lines, but not one given as HTML', () => {
+    expect(
+      woodcuts([
+        module(
+          'Scripture',
+          [
+            heading('The Reading'),
+            leader('You, O Lord, are in the midst of us'),
+            versicle('The Word of the Lord'),
+          ],
+          [1, 2]
+        ),
+        module(
+          'First Reading',
+          [
+            heading('The First Lesson'),
+            { content: '<p>In the beginning</p>', line_type: 'html' },
+          ],
+          []
+        ),
+      ])
+    ).toEqual([[1], []]);
+  });
+
+  it('gives one woodcut to prayers that follow one another', () => {
+    expect(
+      woodcuts([
+        module(
+          'The Prayers',
+          [
+            heading('The Prayers'),
+            versicle('The Lord be with you.'),
+            people('Our Father, who art in heaven,', 'hangingIndent'),
+            heading('The Suffrages'),
+            versicle('O Lord, show your mercy upon us;'),
+          ],
+          [1, 2, 4]
+        ),
+        module(
+          'Collect(s) of the Day',
+          [
+            heading('Collect of the Day'),
+            leader('O God, you led your holy apostles'),
+            heading('Collect of the Day'),
+            leader('O Lord Jesus Christ, you sent your messengers'),
+          ],
+          [1, 3]
+        ),
+        module(
+          'Additional Collects',
+          [heading('A Collect for Endurance'), leader('Almighty God, whose')],
+          [1]
+        ),
+        module(
+          'Intercessions, Thanksgivings, and Praise',
+          [heading('Intercessions'), rubric('The Officiant may invite')],
+          []
+        ),
+        module(
+          'Final Prayers',
+          [
+            heading('The General Thanksgiving'),
+            people('Almighty God, Father of all mercies,', 'hangingIndent'),
+            heading('A Prayer of St. John Chrysostom'),
+            leader('Almighty God, you have given us grace'),
+          ],
+          [1, 3]
+        ),
+      ])
+    ).toEqual([[2], [1], [], [], [1]]);
+  });
+
+  it('starts a new run of prayers after versicles', () => {
+    expect(
+      woodcuts([
+        module(
+          'Prayers',
+          [
+            heading('The Prayers'),
+            people('Our Father, who art in heaven,', 'hangingIndent'),
+            versicle('O Lord, hear our prayer'),
+            response('And let our cry come to you.'),
+            leader('Lighten our darkness, we beseech you, O Lord;'),
+            leader('Be present, O merciful God, and protect us'),
+          ],
+          [1, 2, 4, 5]
+        ),
+      ])
+    ).toEqual([[1, 4]]);
+  });
+
+  it('leaves the opening sentence, the Gloria Patri and the dismissal', () => {
+    expect(
+      woodcuts([
+        module(
+          'Opening Sentence',
+          [heading('Opening Sentence'), leader('The Lord is in his holy')],
+          [1]
+        ),
+        module(
+          'First Canticle',
+          [
+            heading('Te Deum'),
+            verse('Glory be to the Father, and to the Son, *'),
+          ],
+          [1]
+        ),
+        module(
+          'Dismissal',
+          [heading('Dismissal'), versicle('Let us bless the Lord.')],
+          [1]
+        ),
+      ])
+    ).toEqual([[], [], []]);
+    expect(officeWoodcutLines(undefined)).toEqual([]);
   });
 });
 

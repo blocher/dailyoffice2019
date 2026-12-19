@@ -10,12 +10,15 @@
   while drop caps are on: the initial stands for the start of the reading,
   and the citation above it names the verse.
 
-  Psalms (the Readings page sends each as a div.psalm) get an initial at
-  their first verse, one per psalm, marked drop-cap--woodcut: a psalm opens
-  with a woodcut initial (book.css). In the Offices psalms arrive as lines,
-  marked by officeDropCapLines below, with the Gloria Patri and the other
-  texts the server flags (canticles, creeds, collects and so on).
+  A reading opens with a woodcut initial (drop-cap--woodcut, book.css), and
+  so does each psalm: the Readings page sends each as a div.psalm, which gets
+  one at its first verse. In the Offices psalms arrive as lines, marked by
+  officeDropCapLines below, with the Gloria Patri and the other texts the
+  server flags (canticles, creeds, collects and so on); officeWoodcutLines
+  picks the openings among them that take a woodcut.
 */
+
+const WOODCUT = ['drop-cap', 'drop-cap--woodcut'];
 
 const NUMBER_CLASSES = [
   'versenum',
@@ -88,10 +91,9 @@ export function markDropCap(html) {
   }
   const psalms = body.querySelectorAll('.psalm');
   const marked = psalms.length
-    ? Array.from(psalms).filter((psalm) =>
-        markOpening(psalm, ['drop-cap', 'drop-cap--woodcut'])
-      ).length > 0
-    : markOpening(body);
+    ? Array.from(psalms).filter((psalm) => markOpening(psalm, WOODCUT)).length >
+      0
+    : markOpening(body, WOODCUT);
   return marked ? body.innerHTML : html;
 }
 
@@ -143,7 +145,7 @@ export function officeDropCapLines(lines) {
 /*
   The indexes of the lines that open a psalm: the first half-verse after each
   psalm's heading. These take a woodcut initial (book.css), as the psalms do
-  in the St. Bernard Breviary; the other openings keep the Lombardic one.
+  in the St. Bernard Breviary.
 */
 export function officePsalmOpenings(lines) {
   const opening = new Set();
@@ -157,6 +159,87 @@ export function officePsalmOpenings(lines) {
     }
   });
   return opening;
+}
+
+// The office modules (by the server's module names) whose texts open with a
+// woodcut initial.
+const READING_MODULES = [
+  'First Reading',
+  'Second Reading',
+  'Third Reading',
+  'Reading',
+  'Scripture',
+];
+const CANTICLE_MODULES = [
+  'Invitatory',
+  'First Canticle',
+  'Second Canticle',
+  'Nunc Dimittis',
+];
+const CREED_MODULES = ["The Apostle's Creed"];
+const CONFESSION_MODULES = ['Confession of Sin', 'Confession'];
+const PRAYER_MODULES = [
+  'The Prayers',
+  'Prayers',
+  'Collect(s) of the Day',
+  'Additional Collects',
+  'Final Prayers',
+];
+const DIALOGUE_LINE_TYPES = ['leader_dialogue', 'congregation_dialogue'];
+
+const isDialogue = (line) => DIALOGUE_LINE_TYPES.includes(line?.line_type);
+const isGloria = (line) =>
+  GLORIA_PATRI.test(String(line?.content || '').trim());
+
+/*
+  Which of an office's openings take a woodcut initial; the rest keep the
+  Lombardic one (book.css). `modules` lists each module as { name, lines,
+  openings }, its openings being the indexes of the lines that open a text
+  (officeDropCapLines). Returns a Set of line indexes for each module.
+
+  A woodcut opens each psalm, reading, canticle (the invitatory among them)
+  and creed, the confession itself (not the bidding before it or the
+  absolution), and each prayer: the Lord's Prayer, the collects, the General
+  Thanksgiving. Prayers that follow one another share one, on the first: the
+  Collect of the Day and the collects after it, the General Thanksgiving and
+  the Prayer of St. John Chrysostom. Versicles between them, or another
+  section, end the run. The opening sentence, the absolution, the versicles,
+  the Gloria Patri and the dismissal keep the Lombardic initial. A reading
+  the server sends as HTML gets its woodcut from markDropCap.
+*/
+export function officeWoodcutLines(modules) {
+  let afterPrayer = false;
+  return (modules || []).map(({ name, lines = [], openings } = {}) => {
+    const woodcuts = officePsalmOpenings(lines);
+    const texts = [...(openings || [])]
+      .filter((index) => lines[index] && !isGloria(lines[index]))
+      .sort((a, b) => a - b);
+    const first = (test) => {
+      const index = texts.find((i) => test(lines[i]));
+      if (index !== undefined) woodcuts.add(index);
+    };
+    if (READING_MODULES.includes(name)) {
+      if (!lines.some((line) => line.line_type === 'html')) {
+        first((line) => !isDialogue(line));
+      }
+    } else if (CANTICLE_MODULES.includes(name)) {
+      first((line) => !isDialogue(line));
+    } else if (CREED_MODULES.includes(name)) {
+      first(() => true);
+    } else if (CONFESSION_MODULES.includes(name)) {
+      first((line) => line.line_type === 'congregation');
+    }
+    if (PRAYER_MODULES.includes(name)) {
+      for (const index of texts) {
+        const prayer = !isDialogue(lines[index]);
+        if (prayer && !afterPrayer) woodcuts.add(index);
+        afterPrayer = prayer;
+      }
+    } else {
+      afterPrayer = false;
+    }
+    return woodcuts;
+  });
 }
 
 /*

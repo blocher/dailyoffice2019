@@ -64,7 +64,7 @@ import { displayState } from '@/helpers/displayPreferences';
 import {
   keepRoomBesideInitials,
   officeDropCapLines,
-  officePsalmOpenings,
+  officeWoodcutLines,
 } from '@/helpers/dropCap';
 
 /*
@@ -79,9 +79,10 @@ const NO_DROP_CAPS = new Set();
 
 // Speaker lines are for the audio only. With drop caps on, each psalm,
 // canticle, prayer and set of versicles opens with one (see
-// helpers/dropCap.js), a woodcut initial for each psalm.
-const shownModules = computed(() =>
-  props.modules.map((module) => {
+// helpers/dropCap.js): a woodcut initial for each psalm, reading, canticle,
+// creed, confession and run of prayers, a Lombardic one for the rest.
+const shownModules = computed(() => {
+  const shown = props.modules.map((module) => {
     const lines = module.lines.filter((l) => l.line_type !== 'speaker');
     return {
       name: module.name,
@@ -89,12 +90,20 @@ const shownModules = computed(() =>
       dropCaps: displayState.dropCaps
         ? officeDropCapLines(lines)
         : NO_DROP_CAPS,
-      woodcuts: displayState.dropCaps
-        ? officePsalmOpenings(lines)
-        : NO_DROP_CAPS,
     };
-  })
-);
+  });
+  const woodcuts = officeWoodcutLines(
+    shown.map(({ name, lines, dropCaps }) => ({
+      name,
+      lines,
+      openings: dropCaps,
+    }))
+  );
+  return shown.map((module, index) => ({
+    ...module,
+    woodcuts: displayState.dropCaps ? woodcuts[index] : NO_DROP_CAPS,
+  }));
+});
 
 // Lines beside an initial make room for it (see helpers/dropCap.js).
 const root = ref(null);
