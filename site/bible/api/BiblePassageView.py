@@ -1,10 +1,11 @@
 import urllib
 
-from rest_framework import serializers
+from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from bible.passage import Passage
+from bible.sources import PassageNotFoundException
 from churchcal.api.permissions import ReadOnly
 
 
@@ -38,6 +39,13 @@ class BiblePassageView(APIView):
         passage = urllib.parse.unquote(passage)
         passage = urllib.parse.unquote_plus(passage)
         print(passage)
-        passage = Passage(passage, source=version)
+        try:
+            passage = Passage(passage, source=version)
+        except PassageNotFoundException:
+            # A reference the source doesn't have (a typo, or an Apocrypha book
+            # in a translation without one). PassageNotFoundException derives
+            # from BaseException, so without this it escapes Django's error
+            # handling instead of becoming a response.
+            return Response({"detail": "Passage not found."}, status=status.HTTP_404_NOT_FOUND)
         serializer = BiblePassageSerializer(passage)
         return Response(serializer.data)
