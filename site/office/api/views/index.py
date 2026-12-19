@@ -43,7 +43,7 @@ from office.audio_builds import AudioNotReady, ensure_generation_allowed, genera
 from office.audio_spend import paid_before, record_generation, report_regeneration, submitted_characters
 from office.audio_ceremony import INTERCESSION_INVITATION, INTERCESSION_MODULE, frame_tracks
 from office.combined_track import ensure_combined_track
-from office.api.line import Line
+from office.api.line import Line, drop_cap
 from office.api.serializers import UpdateNoticeSerializer, SiteMessageSerializer
 from office.api.translations import get_csv_suffix, is_chinese
 from office.api.views import Module
@@ -257,6 +257,7 @@ class Settings(dict):
 
 class MPOpeningSentence(Module):
     name = "Opening Sentence"
+    opens_with_drop_cap = True
 
     def get_sentence(self):
         if "Thanksgiving Day" in self.office.date.primary.name:
@@ -457,9 +458,9 @@ class Confession(Module):
         long = (setting == "long") or (setting == "long-on-fast" and fast)
         if long:
             return (
-                self._ftl("confession_intro_long_traditional") + [Line("", "spacer")]
+                drop_cap(self._ftl("confession_intro_long_traditional")) + [Line("", "spacer")]
                 if language_style == "traditional"
-                else self._ftl("confession_intro_long") + [Line("", "spacer")]
+                else drop_cap(self._ftl("confession_intro_long")) + [Line("", "spacer")]
             )
         return self._ftl("confession_intro_short") + [
             Line("Silence is kept. All kneeling, the Officiant and People say", "rubric", silence_after=6)
@@ -467,13 +468,16 @@ class Confession(Module):
 
     def get_body_lines(self):
         language_style = self.office.settings["language_style"]
-        return (
+        return drop_cap(
             self._ftl("confession_body_traditional")
             if language_style == "traditional"
             else self._ftl("confession_body")
         )
 
     def get_absolution_lines(self):
+        return drop_cap(self.get_absolution())
+
+    def get_absolution(self):
         language_style = self.office.settings["language_style"]
         lay = self.office.settings["absolution"] == "lay"
         if lay:
@@ -509,6 +513,7 @@ class Confession(Module):
 
 class Preces(Module):
     name = "Preces"
+    opens_with_drop_cap = True
 
     def get_lines(self):
         language_style = self.office.settings["language_style"]
@@ -784,14 +789,14 @@ class MPInvitatory(Module):
             second_line_field = "second_line_traditional" if language_style == "traditional" else "second_line"
             canticle = self._ftl(filename)
             canticle_heading = canticle[:3]
-            canticle_body = canticle[3:]
+            canticle_body = drop_cap(canticle[3:])
             return (
                 canticle_heading
                 + [Line(self.antiphon[first_line_field], "leader"), Line(self.antiphon[second_line_field])]
                 + canticle_body
                 + [Line(self.antiphon[first_line_field], "leader"), Line(self.antiphon[second_line_field])]
             )
-        return self._ftl(filename)
+        return drop_cap(self._ftl(filename))
 
 
 class EPInvitatory(Module):
@@ -800,7 +805,7 @@ class EPInvitatory(Module):
     def get_lines(self):
         language_style = self.office.settings["language_style"]
         file = "phos_hilaron_traditional" if language_style == "traditional" else "phos_hilaron"
-        return self._ftl(file)
+        return drop_cap(self._ftl(file))
 
 
 class ReadingModule(Module):
@@ -1089,7 +1094,7 @@ class CanticleModule(Module):
                     ]
                     + [Line(antiphon, "congregation")]
                     + [Line("", "spacer")]
-                    + self._ftl(template)
+                    + drop_cap(self._ftl(template))
                     + [
                         Line(self.t(data.citation), "citation"),
                     ]
@@ -1104,7 +1109,7 @@ class CanticleModule(Module):
                 Line(data.english_name, "subheading"),
                 self.rubric(),
             ]
-            + self._ftl(template)
+            + drop_cap(self._ftl(template))
             + [
                 Line(self.t(data.citation), "citation"),
             ]
@@ -1330,7 +1335,7 @@ class Creed(Module):
         return [
             Line("The Apostles' Creed", "heading"),
             Line("Officiant and People together, all standing", "rubric"),
-        ] + self._ftl(file)
+        ] + drop_cap(self._ftl(file))
 
 
 class Prayers(Module):
@@ -1383,18 +1388,18 @@ class Prayers(Module):
 
         pronoun = "thy" if language_style == "traditional" else "your"
         suffrages = self._ftl(self.get_suffrages_file_name())
-        suffrages = self.add_names(suffrages)
+        suffrages = drop_cap(self.add_names(suffrages), dialogue=True)
         return (
             [
                 Line("The Prayers", "heading"),
-                Line("The Lord be with you.", "leader_dialogue", preface="Officiant"),
+                Line("The Lord be with you.", "leader_dialogue", preface="Officiant", drop_cap=True),
                 Line(f"And with {pronoun} spirit.", "congregation_dialogue", preface="People"),
                 Line("Let us pray.", "leader_dialogue", preface="Officiant"),
                 Line("The People kneel or stand.", "rubric"),
             ]
             + self._ftl(kyrie_file)
             + [Line("Officiant and People", "rubric")]
-            + self._ftl(pater_file)
+            + drop_cap(self._ftl(pater_file))
             + suffrages
         )
 
@@ -1426,7 +1431,7 @@ class MPCollectOfTheDay(Module):
             [
                 Line("Collect of the Day", "heading"),
                 Line(commemoration.name_no_tags, "subheading"),
-                Line(self.get_collect(commemoration), "leader"),
+                Line(self.get_collect(commemoration), "leader", drop_cap=True),
                 Line("Amen.", "congregation"),
             ]
             for commemoration in getattr(self.office.date, self.commemoration_attribute)
@@ -1464,7 +1469,7 @@ class AdditionalCollects(Module):
             lines.append(Line(title, "heading"))
             if "weekly" in collect.keys() and collect["weekly"]:
                 lines.append(Line(self.office.date.date.strftime("%A"), "subheading"))
-            lines.append(Line(text, "leader"))
+            lines.append(Line(text, "leader", drop_cap=True))
             lines.append(Line("Amen.", "congregation"))
         return lines
 
@@ -1477,7 +1482,7 @@ class AdditionalCollects(Module):
             text = self.t(text)
             title = self.t(collect["title"])
             lines.append(Line(title, "heading"))
-            lines.append(Line(text, "leader"))
+            lines.append(Line(text, "leader", drop_cap=True))
             lines.append(Line("Amen.", "congregation"))
 
         return lines
@@ -1640,7 +1645,7 @@ class FinalPrayers(Module):
                     Line("The General Thanksgiving", "heading"),
                     Line("Officiant and People", "rubric"),
                 ]
-                + self._ftl(file)
+                + drop_cap(self._ftl(file))
             )
 
         language_style = self.office.settings["language_style"]
@@ -1652,7 +1657,7 @@ class FinalPrayers(Module):
                 + [
                     Line("A Prayer of St. John Chrysostom", "heading"),
                 ]
-                + self._ftl(file)
+                + drop_cap(self._ftl(file))
             )
 
         return lines
@@ -1707,7 +1712,7 @@ class Dismissal(Module):
 
         lines = [
             Line("Dismissal and Grace", "heading"),
-            Line(officiant, "leader_dialogue"),
+            Line(officiant, "leader_dialogue", drop_cap=True),
             Line(people, "congregation_dialogue"),
         ]
 
@@ -1723,7 +1728,7 @@ class Dismissal(Module):
             lines
             + [Line("", "spacer")]
             + [
-                Line(self.t(grace[part]), "leader"),
+                Line(self.t(grace[part]), "leader", drop_cap=True),
                 Line(self.t("Amen."), "congregation"),
                 Line(self.t(grace["citation"]), "citation"),
             ]
@@ -1760,7 +1765,7 @@ class GreatLitany(ShowGreatLitanyMixin, Module):
                 chrysostom_template = "chrysostom_traditional" if style == "traditional" else "chrysostom"
                 chrysostom = (
                     [Line("A Prayer of St. John Chrysostom", "heading")]
-                    + self._ftl(chrysostom_template)
+                    + drop_cap(self._ftl(chrysostom_template))
                     + [Line("Amen.", "congregation")]
                 )
                 grace_index = max(index for index, line in enumerate(lines) if line.get("line_type") == "rubric") + 1
@@ -1771,17 +1776,19 @@ class GreatLitany(ShowGreatLitanyMixin, Module):
         lines = self._ftl(template)
         if self.office.settings.get("chrysostom", "off") == "on":
             template = "supplication_optional_traditional" if style == "traditional" else "supplication_optional"
-            lines += self._ftl(template)
+            lines += drop_cap(self._ftl(template))
         return lines
 
     def get_lines(self):
         if self.show_great_litany:
             style = self.office.settings["language_style"]
             kyrie = self._ftl("kyrie_contemporary") if style == "contemporary" else self._ftl("kyrie_traditional")
-            pater = self._ftl("pater_contemporary") if style == "contemporary" else self._ftl("pater_traditional")
+            pater = drop_cap(
+                self._ftl("pater_contemporary") if style == "contemporary" else self._ftl("pater_traditional")
+            )
             template = "great_litany_traditional" if style == "traditional" else "great_litany"
             lines = (
-                self._ftl(template)
+                drop_cap(self._ftl(template))
                 + [Line("", "spacer")]
                 + kyrie
                 + [Line("", "spacer")]
@@ -1865,6 +1872,7 @@ class FamilyRubricSection(Module):
 
 class FamilyMorningOpeningSentence(Module):
     name = "Opening Sentence"
+    opens_with_drop_cap = True
 
     def get_lines(self):
         setting = self.office.settings["family-opening-sentence"]
@@ -1885,6 +1893,7 @@ class FamilyMorningOpeningSentence(Module):
 
 class FamilyMiddayOpeningSentence(Module):
     name = "Opening Sentence"
+    opens_with_drop_cap = True
 
     def get_lines(self):
         setting = self.office.settings["family-opening-sentence"]
@@ -1911,7 +1920,7 @@ class FamilyEarlyEveningHymn(Module):
     def get_lines(self):
         language_style = self.office.settings["language_style"]
         filename = "phos_hilaron_traditional" if language_style == "traditional" else "phos_hilaron"
-        return self._ftl(filename)
+        return drop_cap(self._ftl(filename))
 
 
 class FamilyCloseOfDayHymn(Module):
@@ -1925,6 +1934,7 @@ class FamilyCloseOfDayHymn(Module):
 
 class FamilyCloseOfDayClosingSentence(Module):
     name = "Closing Sentence"
+    opens_with_drop_cap = True
 
     def get_lines(self):
         return [
@@ -1939,6 +1949,7 @@ class FamilyCloseOfDayClosingSentence(Module):
 
 class FamilyEarlyEveningOpeningSentence(Module):
     name = "Opening Sentence"
+    opens_with_drop_cap = True
 
     def get_lines(self):
         setting = self.office.settings["family-opening-sentence"]
@@ -1961,6 +1972,7 @@ class FamilyEarlyEveningOpeningSentence(Module):
 
 class FamilyCloseOfDayOpeningSentence(Module):
     name = "Opening Sentence"
+    opens_with_drop_cap = True
 
     def get_lines(self):
         setting = self.office.settings["family-opening-sentence"]
@@ -2260,7 +2272,7 @@ class FamilyCredo(Module):
             file = "creed_traditional" if language_style == "traditional" else "creed"
             return [
                 Line("The Apostles' Creed", "heading"),
-            ] + self._ftl(file)
+            ] + drop_cap(self._ftl(file))
         return []
 
 
@@ -2273,7 +2285,7 @@ class FamilyPater(Module):
             filename = "pater_traditional"
         return [
             Line("The Lord's Prayer", "heading"),
-        ] + self._ftl(filename)
+        ] + drop_cap(self._ftl(filename))
 
 
 class FamilyMorningCollect(Module):
@@ -2295,6 +2307,7 @@ class FamilyMorningCollect(Module):
                 Line(
                     text,
                     "leader",
+                    drop_cap=True,
                 ),
                 Line("Amen.", "congregation"),
             ]
@@ -2319,6 +2332,7 @@ class FamilyMiddayCollect(Module):
                 Line(
                     "Blessed Savior, at this hour you hung upon the Cross, stretching out your loving arms: Grant that all the peoples of the earth may look to you and be saved; for your tender mercies’ sake.",
                     "leader",
+                    drop_cap=True,
                 ),
                 Line("Amen.", "congregation"),
             ]
@@ -2340,6 +2354,7 @@ class FamilyEarlyEveningCollect(Module):
                 Line(
                     "Lord Jesus, stay with us, for evening is at hand and the day is past; be our companion in the way, kindle our hearts, and awaken hope, that we may know you as you are revealed in Scripture and the breaking of bread. Grant this for the sake of your love.",
                     "leader",
+                    drop_cap=True,
                 ),
                 Line("Amen.", "congregation"),
             ]
@@ -2361,6 +2376,7 @@ class FamilyCloseOfDayCollect(Module):
                 Line(
                     "Visit this place, O Lord, and drive far from it all snares of the enemy; let your holy angels dwell with us to preserve us in peace; and let your blessing be upon us always; through Jesus Christ our Lord.",
                     "leader",
+                    drop_cap=True,
                 ),
                 Line("Amen.", "congregation"),
             ]
@@ -2469,6 +2485,7 @@ class EveningPrayer(Office):
 
 class MiddayInvitatory(Module):
     name = "Invitatory"
+    opens_with_drop_cap = True
 
     @property
     def alleluia(self):
@@ -2535,7 +2552,7 @@ class MiddayScripture(Module):
         field = "traditional" if language_style == "traditional" else "sentence"
         return [
             Line("The Reading", "heading"),
-            Line(scripture[field], "leader"),
+            Line(scripture[field], "leader", drop_cap=True),
             Line(scripture["citation"], "citation"),
             Line("The Word of the Lord", "leader_dialogue"),
             Line("Thanks be to God.", "congregation_dialogue"),
@@ -2603,7 +2620,7 @@ class MiddayPrayers(Module):
         for collect in collects:
             text = collect[1] if language_style == "traditional" else collect[0]
             lines.append(Line("", "spacer"))
-            lines.append(Line(text, "leader"))
+            lines.append(Line(text, "leader", drop_cap=True))
             lines.append(Line("Amen.", "congregation"))
         return lines
 
@@ -2621,15 +2638,15 @@ class MiddayPrayers(Module):
             else "pater_contemporary"
         )
         kyrie = self._ftl(kyrie_file)
-        pater = self._ftl(pater_file)
+        pater = drop_cap(self._ftl(pater_file))
         suffrages_1_file_name = (
             "midday_suffrages_1_traditional" if language_style == "traditional" else "midday_suffrages_1"
         )
         suffrages_2_file_name = (
             "midday_suffrages_2_traditional" if language_style == "traditional" else "midday_suffrages_2"
         )
-        suffrages_1 = self._ftl(suffrages_1_file_name)
-        suffrages_2 = self._ftl(suffrages_2_file_name)
+        suffrages_1 = drop_cap(self._ftl(suffrages_1_file_name), dialogue=True)
+        suffrages_2 = drop_cap(self._ftl(suffrages_2_file_name), dialogue=True)
         return (
             [
                 Line("The Prayers", "heading"),
@@ -2659,7 +2676,7 @@ class MiddayAdditonalCollects(AdditionalCollects):
             leader_part = collect[2] if style == "traditional" else collect[1]
             lines.append(Line("", "spacer"))
             lines.append(Line(collect[0], "subheading"))
-            lines.append(Line(leader_part, "leader"))
+            lines.append(Line(leader_part, "leader", drop_cap=True))
             lines.append(Line("Amen.", "congregation"))
         return lines
 
@@ -2679,8 +2696,13 @@ class MiddayConclusion(Module):
     def get_lines(self):
         language_style = self.office.settings["language_style"]
         file_name = "midday_conclusion_traditional" if language_style == "traditional" else "midday_conclusion"
-        lines = self._ftl(file_name)
-        return [self.add_alleluia((line)) for line in lines]
+        lines = [self.add_alleluia((line)) for line in self._ftl(file_name)]
+        # The dismissal, then the grace after the rubric that introduces it.
+        grace = next(
+            (index for index, line in enumerate(lines) if str(line.get("line_type", "")).strip() == "rubric"),
+            len(lines),
+        )
+        return drop_cap(lines[:grace], dialogue=True) + drop_cap(lines[grace:], dialogue=True)
 
 
 class MiddayPrayer(Office):
@@ -2699,6 +2721,7 @@ class MiddayPrayer(Office):
 
 class ComplineOpeningSentence(Module):
     name = "Opening Sentence"
+    opens_with_drop_cap = True
 
     # heading
     # subheading
@@ -2754,6 +2777,7 @@ class ComplineConfession(Module):
                 Line(
                     "May almighty God grant us forgiveness of all our sins, and the grace and comfort of the Holy Spirit. ",
                     "leader",
+                    drop_cap=True,
                 ),
                 Line("Amen.", "congregation"),
             ]
@@ -2762,6 +2786,7 @@ class ComplineConfession(Module):
 
 class ComplineInvitatory(Module):
     name = "Invitatory"
+    opens_with_drop_cap = True
 
     # heading
     # subheading
@@ -2850,7 +2875,7 @@ class ComplineScripture(Module):
         scripture = self.get_scripture()
         return [
             Line("The Reading", "heading"),
-            Line(scripture["sentence"], "leader"),
+            Line(scripture["sentence"], "leader", drop_cap=True),
             Line(scripture["citation"], "citation"),
             Line("The Word of the Lord", "leader_dialogue"),
             Line("Thanks be to God.", "congregation_dialogue"),
@@ -2930,7 +2955,7 @@ class ComplinePrayers(AdditionalCollects):
             leader_part = collect[2] if style == "traditional" else collect[1]
             lines.append(Line("", "spacer"))
             lines.append(Line(collect[0], "subheading"))
-            lines.append(Line(leader_part, "leader"))
+            lines.append(Line(leader_part, "leader", drop_cap=True))
             lines.append(Line("Amen.", "congregation"))
         return lines
 
@@ -2944,10 +2969,10 @@ class ComplinePrayers(AdditionalCollects):
             kyrie_file = "kyrie_contemporary"
             pater_file = "pater_contemporary"
         kyrie = self._ftl(kyrie_file)
-        pater = self._ftl(pater_file)
+        pater = drop_cap(self._ftl(pater_file))
         dialogue = [
             Line("The Prayers", "heading"),
-            Line("Into your hands, O Lord, I commend my spirit;", "leader_dialogue"),
+            Line("Into your hands, O Lord, I commend my spirit;", "leader_dialogue", drop_cap=True),
             Line("For you have redeemed me, O Lord, O God of truth.", "congregation_dialogue"),
             Line("Keep me, O Lord, as the apple of your eye;", "leader_dialogue"),
             Line("Hide me under the shadow of your wings.", "congregation_dialogue"),
@@ -2955,7 +2980,7 @@ class ComplinePrayers(AdditionalCollects):
         ]
         traditional_dialogue = [
             Line("The Prayers", "heading"),
-            Line("Into thy hands, O Lord, I commend my spirit;", "leader_dialogue"),
+            Line("Into thy hands, O Lord, I commend my spirit;", "leader_dialogue", drop_cap=True),
             Line("For thou hast redeemed me, O Lord, thou God of truth.", "congregation_dialogue"),
             Line("Keep me, O Lord, as the apple of thine eye;", "leader_dialogue"),
             Line("Hide me under the shadow of thy wings.", "congregation_dialogue"),
@@ -2964,13 +2989,13 @@ class ComplinePrayers(AdditionalCollects):
 
         dialogue_2 = [
             Line("", "spacer"),
-            Line("O Lord, hear our prayer", "leader_dialogue"),
+            Line("O Lord, hear our prayer", "leader_dialogue", drop_cap=True),
             Line("And let our cry come to you.", "congregation_dialogue"),
             Line("Let us pray.", "leader_dialogue"),
         ]
         traditional_dialogue_2 = [
             Line("", "spacer"),
-            Line("O Lord, hear our prayer;", "leader_dialogue"),
+            Line("O Lord, hear our prayer;", "leader_dialogue", drop_cap=True),
             Line("And let our cry come unto thee.", "congregation_dialogue"),
             Line("Let us pray.", "leader_dialogue"),
         ]
@@ -3001,7 +3026,7 @@ class ComplineCanticle(Module):
     def get_lines(self):
         language_style = self.office.settings["language_style"]
         filename = "ep2_traditional" if language_style == "traditional" else "ep2"
-        canticle = self._ftl(filename)
+        canticle = drop_cap(self._ftl(filename))
         gloria_patri_filename = "gloria_patri_traditional" if language_style == "traditional" else "gloria_patri"
         return (
             [
@@ -3027,12 +3052,13 @@ class ComplineConclusion(Module):
     def get_lines(self):
         return [
             Line("The Dismissal", "heading"),
-            Line("Let us bless the Lord.", "leader_dialogue"),
+            Line("Let us bless the Lord.", "leader_dialogue", drop_cap=True),
             Line("Thanks be to God.", "congregation_dialogue"),
             Line("The Officiant concludes with the following", "rubric"),
             Line(
                 "The almighty and merciful Lord, Father, Son, and Holy Spirit, bless us and keep us, this night and evermore.",
                 "leader_dialogue",
+                drop_cap=True,
             ),
             Line("Amen.", "congregation_dialogue"),
         ]
@@ -4728,7 +4754,9 @@ class GreatLitanyAloneModule(Module):
     def get_lines(self):
         style = self.style
         kyrie = self._ftl("kyrie_contemporary") if style == "contemporary" else self._ftl("kyrie_traditional")
-        pater = self._ftl("pater_contemporary") if style == "contemporary" else self._ftl("pater_traditional")
+        pater = drop_cap(
+            self._ftl("pater_contemporary") if style == "contemporary" else self._ftl("pater_traditional")
+        )
         template = "great_litany_traditional" if style == "traditional" else "great_litany"
         supplication_template = "supplication_traditional" if style == "traditional" else "supplication"
         supplication_optional_template = (
@@ -4740,18 +4768,18 @@ class GreatLitanyAloneModule(Module):
 
         if self.portion == "both":
             return (
-                self._ftl(template)
+                drop_cap(self._ftl(template))
                 + [Line("", "spacer")]
                 + kyrie
                 + [Line("", "spacer")]
                 + pater
                 + [Line("", "spacer")]
                 + self._ftl(supplication_template)
-                + self._ftl(supplication_optional_template)
+                + drop_cap(self._ftl(supplication_optional_template))
             )
         if self.portion == "litany":
             return (
-                self._ftl(template)
+                drop_cap(self._ftl(template))
                 + [Line("", "spacer")]
                 + kyrie
                 + [Line("", "spacer")]
@@ -4760,7 +4788,7 @@ class GreatLitanyAloneModule(Module):
                 + self._ftl(short_ending_template)
             )
         if self.portion == "supplication":
-            return self._ftl(supplication_template) + self._ftl(supplication_optional_template)
+            return self._ftl(supplication_template) + drop_cap(self._ftl(supplication_optional_template))
 
 
 class GreatLitanyModuleCollection:

@@ -165,7 +165,7 @@
       </div>
 
       <!-- The psalm, set like the printed book -->
-      <div id="main" class="book psalm-text">
+      <div id="main" ref="psalmText" class="book psalm-text">
         <div v-if="!traditional">
           <span v-for="verse in psalm.verses" :key="verse.number">
             <h4
@@ -178,8 +178,18 @@
               v-if="verse.first_half"
               :ref="(el) => setVerseRef(verse.number, el)"
             >
-              <p class="hangingIndent extra-space-before">
-                <sup v-if="!(showChant && verse.chant)">{{ verse.number }}</sup>
+              <p
+                class="hangingIndent extra-space-before"
+                :class="{
+                  'drop-cap': verse.number === dropCapVerse,
+                  'drop-cap--woodcut': verse.number === dropCapVerse,
+                }"
+              >
+                <sup
+                  v-if="!(showChant && verse.chant)"
+                  :class="{ 'drop-cap-number': verse.number === dropCapVerse }"
+                  >{{ verse.number }}</sup
+                >
                 <sup v-else
                   ><button
                     type="button"
@@ -217,8 +227,18 @@
               {{ verse.section_heading }}
             </h4>
             <span v-if="verse.first_half_tle">
-              <p class="hangingIndent extra-space-before">
-                <sup>{{ verse.number }}</sup> {{ verse.first_half_tle }} *
+              <p
+                class="hangingIndent extra-space-before"
+                :class="{
+                  'drop-cap': verse.number === dropCapVerse,
+                  'drop-cap--woodcut': verse.number === dropCapVerse,
+                }"
+              >
+                <sup
+                  :class="{ 'drop-cap-number': verse.number === dropCapVerse }"
+                  >{{ verse.number }}</sup
+                >
+                {{ verse.first_half_tle }} *
               </p>
               <p class="indent">
                 {{ verse.second_half_tle }}
@@ -268,6 +288,7 @@ import ChantText from '@/components/ChantText.vue';
 import Loading from '@/components/Loading.vue';
 import PointingEditor from '@/components/PointingEditor.vue';
 import { displayState, setChantMode } from '@/helpers/displayPreferences';
+import { keepRoomBesideInitials } from '@/helpers/dropCap';
 import { DynamicStorage } from '@/helpers/storage';
 
 export default {
@@ -327,6 +348,16 @@ export default {
     showChant() {
       return this.display.chantMode && this.hasChant && !this.traditional;
     },
+    // With drop caps on, the psalm opens with one at its first verse, unless
+    // that verse's number is the chant player's "play from here" button.
+    dropCapVerse() {
+      if (!this.display.dropCaps) return null;
+      const first = (this.psalm?.verses || []).find((verse) =>
+        this.traditional ? verse.first_half_tle : verse.first_half
+      );
+      if (!first || (this.showChant && first.chant)) return null;
+      return first.number;
+    },
     chantVerseNumbers() {
       return (this.psalm?.verses || [])
         .filter((verse) => verse.chant)
@@ -345,8 +376,30 @@ export default {
       if (!shown) this.chantPosition = null;
     },
   },
+  // The verses beside the initial make room for it, as in the Offices
+  // (helpers/dropCap.js): when the first verse is shorter than the initial,
+  // the next one starts beside it. The psalm's text is drawn once it loads.
+  mounted() {
+    this.keepRoom();
+  },
+  updated() {
+    this.$nextTick(() => this.keepRoom());
+  },
+  beforeUnmount() {
+    this.initials?.stop();
+  },
   methods: {
     setChantMode,
+    keepRoom() {
+      const text = this.$refs.psalmText;
+      if (text && text === this.initialsFor) {
+        this.initials.arrange();
+        return;
+      }
+      this.initials?.stop();
+      this.initials = text ? keepRoomBesideInitials(text) : null;
+      this.initialsFor = text || null;
+    },
     setVerseRef(number, el) {
       if (el) this.verseRefs[number] = el;
       else delete this.verseRefs[number];

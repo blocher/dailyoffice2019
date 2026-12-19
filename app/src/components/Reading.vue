@@ -1,5 +1,11 @@
 <template>
-  <section v-show="show" :id="id" class="reading" :class="wrapperClass">
+  <section
+    v-show="show"
+    :id="id"
+    ref="section"
+    class="reading"
+    :class="wrapperClass"
+  >
     <h2>{{ displayName }}</h2>
     <h4 :id="readingID(current)">
       {{ current.citation }}
@@ -33,11 +39,14 @@
         @change="setCycle"
       />
     </div>
-    <div class="readingText" v-html="current.text"></div>
+    <div class="readingText" v-html="readingText"></div>
   </section>
 </template>
 
 <script>
+import { displayState } from '@/helpers/displayPreferences';
+import { keepRoomBesideInitials, markDropCap } from '@/helpers/dropCap';
+
 export default {
   emits: ['cycle-30', 'cycle-60'],
   props: [
@@ -69,6 +78,11 @@ export default {
     },
     source() {
       return this.scriptureLink(this.abbreviated);
+    },
+    readingText() {
+      return displayState.dropCaps
+        ? markDropCap(this.current.text)
+        : this.current.text;
     },
     isChinese() {
       return ['cuvs', 'cuv', 'znsigao', 'sigao'].includes(this.translation);
@@ -139,6 +153,16 @@ export default {
     length: function () {
       this.abbreviated = this.length == 'abbreviated';
     },
+  },
+  mounted() {
+    // Psalm verses beside an initial make room for it (helpers/dropCap.js).
+    this.initials = keepRoomBesideInitials(this.$refs.section);
+  },
+  updated() {
+    this.$nextTick(() => this.initials?.arrange());
+  },
+  beforeUnmount() {
+    this.initials?.stop();
   },
   created() {
     this.psalmCycle60 = this.psalmCycle == '60';
