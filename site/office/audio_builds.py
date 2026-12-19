@@ -145,6 +145,14 @@ def schedule(identity, build):
         executor = _get_executor()
     try:
         executor.submit(_run, identity, build)
+    except RuntimeError:
+        # The worker is shutting down (a graceful restart or deploy), so
+        # concurrent.futures refuses new work. Don't fail the request: the
+        # caller answers "preparing" and the client's retry lands on a live
+        # worker that queues the build.
+        _finish(identity)
+        logger.warning("Audio build not queued: worker is shutting down", exc_info=True)
+        return False
     except Exception:
         _finish(identity)
         raise
