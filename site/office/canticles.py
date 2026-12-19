@@ -1,3 +1,5 @@
+import re
+
 from django.template.loader import render_to_string
 
 
@@ -401,18 +403,26 @@ class REC2011CanticleTable(CanticleRules):
         if calendar_date.season.name in ["Lent", "Holy Week"]:
             return S3
 
+        # A psalm canticle gives way to the Nunc dimittis on evenings when the
+        # same psalm is appointed: Psalm 98 on day 19 of the thirty-day psalter,
+        # Psalm 67 on day 12.
         if calendar_date.season.name in ["Christmastide", "Eastertide"]:
-            return S7
+            return self.unless_appointed(S7, "98", 19, calendar_date, office_readings)
 
         if calendar_date.season.name in ["Epiphanytide", "Season After Pentecost"]:
-            thirty_day = S9
-            sixty_day = S9
-            if calendar_date.date.day == 12:
-                thirty_day = EP2
-            if "67" in office_readings.ep_psalms:
-                sixty_day = EP2
-            if thirty_day == sixty_day:
-                return thirty_day
-            return thirty_day, sixty_day
+            return self.unless_appointed(S9, "67", 12, calendar_date, office_readings)
 
         return EP2
+
+    @staticmethod
+    def unless_appointed(canticle, psalm, thirty_day_psalter_day, calendar_date, office_readings):
+        """The canticle, or the Nunc dimittis where its psalm is among the evening psalms.
+
+        Returns (thirty-day, sixty-day) when the two psalters differ.
+        """
+        thirty_day = EP2 if calendar_date.date.day == thirty_day_psalter_day else canticle
+        sixty_day_psalms = re.split(r"\s*(?:,|\bor\b)\s*", office_readings.ep_psalms)
+        sixty_day = EP2 if psalm in sixty_day_psalms else canticle
+        if thirty_day == sixty_day:
+            return thirty_day
+        return thirty_day, sixty_day
