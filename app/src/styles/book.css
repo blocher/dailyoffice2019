@@ -212,8 +212,9 @@
 /* Versicles sit one to a row beside "Officiant" and "People", so the
    initial that opens a set of them is two lines tall, as in the Breviary,
    but raised: it stands on the first line and rises above it, so that a
-   one-line versicle leaves no gap before the response below. */
-:is(#main, .book) p.drop-cap--dialogue::first-letter {
+   one-line versicle leaves no gap before the response below. ".drop-cap"
+   is repeated so that this outranks the general rule above. */
+:is(#main, .book) p.drop-cap.drop-cap--dialogue::first-letter {
   float: none;
   margin: 0 0.06em 0 0;
   font-size: 2.2em;
@@ -221,7 +222,7 @@
 }
 
 @supports (initial-letter: 2 1) or (-webkit-initial-letter: 2 1) {
-  :is(#main, .book) p.drop-cap--dialogue::first-letter {
+  :is(#main, .book) p.drop-cap.drop-cap--dialogue::first-letter {
     font-size: inherit;
     line-height: inherit;
     -webkit-initial-letter: 2 1;
