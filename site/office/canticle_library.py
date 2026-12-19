@@ -10,7 +10,7 @@ week in each season.
 
 The rotation tables are computed by running the real rule classes over a
 model week in every season, so they cannot drift from what the offices say.
-Only the few date-specific exceptions (April 29, November 13, Psalm 67) are
+Only the few date-specific exceptions (April 29, November 13, Psalms 67 and 98) are
 written out by hand as notes.
 """
 
@@ -204,6 +204,12 @@ ROTATIONS = [
                 "text": "In Epiphany and after Pentecost, the Nunc dimittis replaces the Deus misereatur "
                 "whenever Psalm 67 is appointed that evening.",
                 "canticles": ["nunc-dimittis", "deus-misereatur"],
+            },
+            {
+                "slot": "ep2",
+                "text": "In Christmas and Easter, the Nunc dimittis replaces the Cantate Domino "
+                "whenever Psalm 98 is appointed that evening.",
+                "canticles": ["nunc-dimittis", "cantate-domino"],
             },
         ],
     },
