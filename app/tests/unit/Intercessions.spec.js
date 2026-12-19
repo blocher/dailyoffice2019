@@ -15,6 +15,7 @@ import {
   exportIntercessions,
   importIntercessions,
   intercessions,
+  isExpired,
   markAnswered,
   moveIntercession,
   normalizeItem,
@@ -221,6 +222,45 @@ describe('the list', () => {
       answer: 'Home again',
       offices: ['office/compline'],
     });
+  });
+
+  it('stops showing an item after its last day', () => {
+    addIntercession({ name: 'Mom' });
+    addIntercession({ name: 'Advent retreat', expires: '2026-12-14' });
+    const names = (date) => dueOn(intercessions.items, date).map((i) => i.name);
+    // The last day itself is still prayed.
+    expect(names(MONDAY)).toEqual(['Mom', 'Advent retreat']);
+    expect(names(WEDNESDAY)).toEqual(['Mom']);
+    expect(isExpired(intercessions.items[1], WEDNESDAY)).toBe(true);
+    expect(isExpired(intercessions.items[0], WEDNESDAY)).toBe(false);
+    // Saved and copied with the rest.
+    reloadIntercessions();
+    expect(intercessions.items[1].expires).toBe('2026-12-14');
+    expect(JSON.parse(exportIntercessions()).items[1].expires).toBe(
+      '2026-12-14'
+    );
+  });
+
+  it('keeps only real dates as the last day', () => {
+    expect(normalizeItem({ name: 'x' }).expires).toBeNull();
+    expect(normalizeItem({ name: 'x', expires: '' }).expires).toBeNull();
+    expect(normalizeItem({ name: 'x', expires: 'soon' }).expires).toBeNull();
+    expect(normalizeItem({ name: 'x', expires: '2027-01-06' }).expires).toBe(
+      '2027-01-06'
+    );
+  });
+
+  it('praying again clears a past last day, but keeps a future one', () => {
+    const past = addIntercession({ name: 'A', expires: '2026-12-14' });
+    const future = addIntercession({ name: 'B', expires: '2027-01-06' });
+    markAnswered(future.id, MONDAY);
+    restoreIntercession(past.id, WEDNESDAY);
+    restoreIntercession(future.id, WEDNESDAY);
+    expect(intercessions.items.map((i) => i.expires)).toEqual([
+      null,
+      '2027-01-06',
+    ]);
+    expect(dueOn(intercessions.items, WEDNESDAY)).toHaveLength(2);
   });
 
   it('uses local dates, not UTC', () => {
@@ -471,6 +511,39 @@ describe('the list page', () => {
       answered: dayKey(),
     });
     expect(wrapper.find('.is-answered').text()).toContain('Started work');
+  });
+
+  it('sets a last day, and keeps past ones under Ended', async () => {
+    const wrapper = mountWith(IntercessionsPage, {});
+    await wrapper.find('#intercession-name').setValue('Advent retreat');
+    await wrapper.find('#intercession-expires').setValue('2099-12-24');
+    await wrapper.find('form').trigger('submit');
+    expect(intercessions.items[0].expires).toBe('2099-12-24');
+    expect(wrapper.text()).toContain('Every day · Until December 24, 2099');
+
+    // Cleared on editing.
+    await wrapper.find('[aria-label="Edit Advent retreat"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('#intercession-expires').element.value).toBe(
+      '2099-12-24'
+    );
+    await wrapper.find('#intercession-expires').setValue('');
+    await wrapper.find('form').trigger('submit');
+    expect(intercessions.items[0].expires).toBeNull();
+
+    addIntercession({ name: 'Last year', expires: '2020-01-01' });
+    await flushPromises();
+    const ended = wrapper.find('.is-ended');
+    expect(ended.text()).toContain('Prayed for until January 1, 2020');
+    expect(wrapper.find('.intercession-list').text()).not.toContain(
+      'Last year'
+    );
+    await ended
+      .findAll('button')
+      .find((b) => b.text().includes('Pray again'))
+      .trigger('click');
+    expect(wrapper.find('.is-ended').exists()).toBe(false);
+    expect(intercessions.items[1].expires).toBeNull();
   });
 
   it('removes after confirming', async () => {

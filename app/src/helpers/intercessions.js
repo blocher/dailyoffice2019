@@ -9,9 +9,10 @@
   The list is kept on this device only (localStorage), never sent to the
   server. Each item has a name, an optional note, the days of the week to pray
   for it (none means every day), the offices to pray for it in (none means
-  every office), and an optional answer: how the prayer has been answered. An
-  item can be marked answered, which takes it out of the office and keeps it,
-  with the date, under Answered.
+  every office), an optional last day to pray for it (`expires`: after that
+  day it leaves the office and is kept under Ended), and an optional answer:
+  how the prayer has been answered. An item can be marked answered, which
+  takes it out of the office and keeps it, with the date, under Answered.
 
   Storage can be blocked (private modes, some embedded views); then the list
   lasts for the page view only, and `available` is false so the page can say so.
@@ -102,6 +103,8 @@ export function dayKey(date = new Date()) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
 function newId() {
   return `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -135,7 +138,16 @@ export function normalizeItem(item) {
         ? item.answered
         : null,
     added: typeof item?.added === 'string' ? item.added : dayKey(),
+    expires:
+      typeof item?.expires === 'string' && DAY_KEY.test(item.expires)
+        ? item.expires
+        : null,
   };
+}
+
+/** Whether `item`'s last day to pray for it is before `date`. */
+export function isExpired(item, date = new Date()) {
+  return !!item.expires && item.expires < dayKey(date);
 }
 
 /** The list as stored: { show, items }. */
@@ -148,7 +160,8 @@ export function normalizeList(value) {
 }
 
 /**
- * The items to pray for on `date`: not answered, due that weekday, and, when
+ * The items to pray for on `date`: not answered, not past their last day, due
+ * that weekday, and, when
  * `office` (a key from OFFICES) is given, chosen for that office.
  */
 export function dueOn(items, date, office = null) {
@@ -156,6 +169,7 @@ export function dueOn(items, date, office = null) {
   return items.filter(
     (item) =>
       !item.answered &&
+      !isExpired(item, date) &&
       (!item.days.length || item.days.includes(weekday)) &&
       (!office || !item.offices.length || item.offices.includes(office))
   );
@@ -262,8 +276,14 @@ export function markAnswered(id, date = new Date()) {
   return updateIntercession(id, { answered: dayKey(date) });
 }
 
-export function restoreIntercession(id) {
-  return updateIntercession(id, { answered: null });
+/** Back into the office: no longer answered, and no longer past its last day. */
+export function restoreIntercession(id, date = new Date()) {
+  const item = intercessions.items.find((i) => i.id === id);
+  if (!item) return null;
+  return updateIntercession(id, {
+    answered: null,
+    expires: isExpired(item, date) ? null : item.expires,
+  });
 }
 
 /** The list as text to copy to another device. */

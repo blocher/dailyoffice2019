@@ -62,6 +62,19 @@
             placeholder="How the prayer has been answered"
           />
         </UiField>
+        <UiField
+          label="Pray until"
+          for-id="intercession-expires"
+          optional
+          hint="After this day it leaves the office and is kept under Ended."
+        >
+          <UiInput
+            id="intercession-expires"
+            v-model="form.expires"
+            type="date"
+            clearable
+          />
+        </UiField>
         <fieldset class="intercession-days">
           <legend>Pray on</legend>
           <div class="cluster">
@@ -209,6 +222,66 @@
       </ol>
     </section>
 
+    <section v-if="ended.length" aria-labelledby="ended-title">
+      <h2 id="ended-title" class="section-title">
+        Ended <span class="count">{{ ended.length }}</span>
+      </h2>
+      <ul class="intercession-list">
+        <li
+          v-for="item in ended"
+          :key="item.id"
+          class="intercession-row surface is-ended"
+          :class="{ 'is-editing': item.id === editingId }"
+        >
+          <div class="intercession-row__text">
+            <span class="intercession-row__name">{{ item.name }}</span>
+            <span v-if="item.note" class="intercession-row__note">{{
+              item.note
+            }}</span>
+            <span v-if="item.answer" class="intercession-row__answer"
+              ><span class="intercession-row__label">Answer:</span>
+              {{ item.answer }}</span
+            >
+            <span class="intercession-row__days"
+              >Prayed for until {{ formatDay(item.expires) }}</span
+            >
+          </div>
+          <div class="intercession-row__actions">
+            <UiButton
+              size="sm"
+              variant="ghost"
+              icon="pen"
+              :aria-label="`Edit ${item.name}`"
+              @click="edit(item)"
+            />
+            <UiButton
+              size="sm"
+              variant="ghost"
+              icon="check-circle"
+              @click="answer(item)"
+            >
+              Answered
+            </UiButton>
+            <UiButton
+              size="sm"
+              variant="ghost"
+              icon="refresh"
+              @click="restoreIntercession(item.id)"
+            >
+              Pray again
+            </UiButton>
+            <UiButton
+              size="sm"
+              variant="ghost"
+              icon="close"
+              :aria-label="`Remove ${item.name}`"
+              @click="remove(item)"
+            />
+          </div>
+        </li>
+      </ul>
+    </section>
+
     <section v-if="answered.length" aria-labelledby="answered-title">
       <h2 id="answered-title" class="section-title">
         Answered <span class="count">{{ answered.length }}</span>
@@ -315,6 +388,7 @@ import {
   exportIntercessions,
   importIntercessions,
   intercessions,
+  isExpired,
   markAnswered,
   moveIntercession,
   removeIntercession,
@@ -328,6 +402,7 @@ const form = reactive({
   name: '',
   note: '',
   answer: '',
+  expires: '',
   days: [],
   offices: [],
 });
@@ -336,7 +411,14 @@ const familyOffices = OFFICES.filter((office) => office.group === 'family');
 const editingId = ref(null);
 const importText = ref('');
 
-const active = computed(() => intercessions.items.filter((i) => !i.answered));
+const active = computed(() =>
+  intercessions.items.filter((i) => !i.answered && !isExpired(i))
+);
+const ended = computed(() =>
+  intercessions.items
+    .filter((i) => !i.answered && isExpired(i))
+    .sort((a, b) => b.expires.localeCompare(a.expires))
+);
 const answered = computed(() =>
   intercessions.items
     .filter((i) => i.answered)
@@ -347,6 +429,7 @@ function resetForm() {
   form.name = '';
   form.note = '';
   form.answer = '';
+  form.expires = '';
   form.days = [];
   form.offices = [];
   editingId.value = null;
@@ -364,12 +447,12 @@ function toggleOffice(key) {
     : [...form.offices, key];
 }
 
-// "Every day", or "Mondays · Morning and Evening Prayer".
+// "Every day", or "Mondays · Morning and Evening Prayer · Until May 1, 2027".
 function describeWhen(item) {
-  const days = describeDays(item.days);
-  return item.offices.length
-    ? `${days} · ${describeOffices(item.offices)}`
-    : days;
+  const parts = [describeDays(item.days)];
+  if (item.offices.length) parts.push(describeOffices(item.offices));
+  if (item.expires) parts.push(`Until ${formatDay(item.expires)}`);
+  return parts.join(' · ');
 }
 
 function submit() {
@@ -377,6 +460,7 @@ function submit() {
     name: form.name,
     note: form.note,
     answer: form.answer,
+    expires: form.expires || null,
     days: form.days,
     offices: form.offices,
   };
@@ -393,6 +477,7 @@ async function edit(item) {
   form.name = item.name;
   form.note = item.note;
   form.answer = item.answer;
+  form.expires = item.expires || '';
   form.days = [...item.days];
   form.offices = [...item.offices];
   await nextTick();
@@ -612,7 +697,8 @@ function importList() {
   color: var(--ink-soft);
 }
 
-.is-answered .intercession-row__name {
+.is-answered .intercession-row__name,
+.is-ended .intercession-row__name {
   color: var(--ink-soft);
 }
 </style>
