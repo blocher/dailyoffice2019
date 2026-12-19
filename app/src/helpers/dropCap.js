@@ -57,11 +57,14 @@ function leadingNumbers(paragraph) {
 
 /*
   Mark the first paragraph in `container` that opens with a word, with the
-  `classes` given. Returns whether one was marked.
+  `classes` given. Returns whether one was marked. A reading set as poetry
+  comes as a div.poetry of lines, with no paragraphs: the div stands for
+  one.
 */
 function markOpening(container, classes = ['drop-cap']) {
-  for (const paragraph of container.querySelectorAll('p')) {
+  for (const paragraph of container.querySelectorAll('p, div.poetry')) {
     if (paragraph.closest('h1, h2, h3, h4, h5, h6')) continue;
+    if (paragraph.matches('div') && paragraph.querySelector('p')) continue;
     const markers = leadingNumbers(paragraph);
     if (markers === null) {
       if (paragraph.textContent.trim()) return false;
@@ -230,11 +233,15 @@ export function officeWoodcutLines(modules) {
       first((line) => line.line_type === 'congregation');
     }
     if (PRAYER_MODULES.includes(name)) {
-      for (const index of texts) {
-        const prayer = !isDialogue(lines[index]);
-        if (prayer && !afterPrayer) woodcuts.add(index);
-        afterPrayer = prayer;
-      }
+      const opens = new Set(texts);
+      lines.forEach((line, index) => {
+        if (isDialogue(line)) {
+          afterPrayer = false;
+        } else if (opens.has(index)) {
+          if (!afterPrayer) woodcuts.add(index);
+          afterPrayer = true;
+        }
+      });
     } else {
       afterPrayer = false;
     }

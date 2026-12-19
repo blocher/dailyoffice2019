@@ -177,7 +177,7 @@
    src/helpers/dropCap.js. The verse number before the first word is
    hidden; the citation above names it. Letters the Lombardic font lacks
    (accented or non-Latin) fall back to the reading face. */
-:is(#main, .book) p.drop-cap::first-letter {
+:is(#main, .book) :is(p, .poetry).drop-cap::first-letter {
   float: left;
   font-family: 'Junicode Lombardic', var(--font-reading);
   margin: 0.14em 0.08em 0 0;
@@ -188,7 +188,7 @@
 }
 
 @supports (initial-letter: 2) or (-webkit-initial-letter: 2) {
-  :is(#main, .book) p.drop-cap::first-letter {
+  :is(#main, .book) :is(p, .poetry).drop-cap::first-letter {
     float: none;
     /* The initials' lower serifs and bowls reach their right edge, so the
        last line beside them needs this much room to clear them. */
@@ -200,7 +200,7 @@
   }
 }
 
-:is(#main, .book) p.drop-cap::first-line {
+:is(#main, .book) :is(p, .poetry).drop-cap::first-line {
   font-variant-caps: small-caps;
   letter-spacing: 0.04em;
 }
@@ -243,14 +243,14 @@
    lines beside it give up their hanging indent (makeRoomBesideInitials in
    src/helpers/dropCap.js). Marked drop-cap--woodcut by src/helpers/dropCap.js
    and src/views/Psalm.vue. */
-:is(#main, .book) p.drop-cap.drop-cap--woodcut::first-letter {
+:is(#main, .book) :is(p, .poetry).drop-cap.drop-cap--woodcut::first-letter {
   font-family: 'Shaw Woodcut', 'Junicode Lombardic', var(--font-reading);
   margin: 0.1em 0.25em 0 0;
   font-size: 5em;
 }
 
 @supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
-  :is(#main, .book) p.drop-cap.drop-cap--woodcut::first-letter {
+  :is(#main, .book) :is(p, .poetry).drop-cap.drop-cap--woodcut::first-letter {
     margin: 0 0.25em 0 0;
     font-size: inherit;
     -webkit-initial-letter: 3;

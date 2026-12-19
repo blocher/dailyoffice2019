@@ -76,6 +76,21 @@ describe('markDropCap', () => {
     expect(result.querySelector('p').classList).toContain('drop-cap--woodcut');
   });
 
+  it('opens a reading set as poetry, which has no paragraphs', () => {
+    const result = parse(
+      markDropCap(
+        '<span></span><div class="block-indent"><div class="poetry">' +
+          '<sup class="verse-num">1</sup> <span class="line">But the souls' +
+          ' of the righteous</span><br/></div></div>'
+      )
+    );
+    const poetry = result.querySelector('.poetry');
+    expect(poetry.classList).toContain('drop-cap--woodcut');
+    expect(result.querySelector('.verse-num').classList).toContain(
+      'drop-cap-number'
+    );
+  });
+
   it('sets a short reading given as bare text as a paragraph', () => {
     const result = parse(
       markDropCap(
@@ -370,6 +385,26 @@ describe('officeWoodcutLines', () => {
         ),
       ])
     ).toEqual([[2], [1], [], [], [1]]);
+  });
+
+  it('ends a run of prayers at versicles that open nothing', () => {
+    // Compline: the versicles after the Lord's Prayer are not an opening.
+    expect(
+      woodcuts([
+        module(
+          'Prayers',
+          [
+            heading('The Prayers'),
+            people('Our Father, who art in heaven,', 'hangingIndent'),
+            versicle('O Lord, hear our prayer'),
+            response('And let our cry come to you.'),
+            leader('Lighten our darkness, we beseech you, O Lord;'),
+            leader('Be present, O merciful God, and protect us'),
+          ],
+          [1, 4, 5]
+        ),
+      ])
+    ).toEqual([[1, 4]]);
   });
 
   it('starts a new run of prayers after versicles', () => {
