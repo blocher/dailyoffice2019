@@ -457,6 +457,7 @@ describe('makeRoomBesideInitials', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     delete window.Range.prototype.getBoundingClientRect;
+    delete window.Range.prototype.getClientRects;
   });
 
   // Each paragraph says where it sits (data-top) and where its text starts
@@ -515,6 +516,30 @@ describe('makeRoomBesideInitials', () => {
     );
     makeRoomBesideInitials(root);
     const third = root.querySelectorAll('p')[2];
+    expect(third.style.textIndent).toBe('0px');
+    expect(third.style.paddingInlineStart).toBe('35px');
+  });
+
+  it('measures a line from its first word, past a hidden verse number', () => {
+    const root = layout();
+    const third = root.querySelectorAll('p')[2];
+    third.insertAdjacentHTML(
+      'afterbegin',
+      '<sup class="verse-number" hidden>3 </sup>'
+    );
+    // The hidden number is not drawn: it has no box, and its rectangle
+    // would put it at the window's left edge, far short of the text.
+    window.Range.prototype.getClientRects = function () {
+      return this.startContainer.parentElement.closest('[hidden]') ? [] : [{}];
+    };
+    const drawn = window.Range.prototype.getBoundingClientRect;
+    window.Range.prototype.getBoundingClientRect = function () {
+      if (this.startContainer.parentElement.closest('[hidden]')) {
+        return { left: -1000 };
+      }
+      return drawn.call(this);
+    };
+    makeRoomBesideInitials(root);
     expect(third.style.textIndent).toBe('0px');
     expect(third.style.paddingInlineStart).toBe('35px');
   });

@@ -285,6 +285,9 @@ function firstCharacter(paragraph, after = 0) {
       const range = paragraph.ownerDocument.createRange();
       range.setStart(node, i);
       range.setEnd(node, i + 1);
+      // Text that is not drawn (a verse number hidden by the reader's
+      // settings) has no box, and would measure as the window's left edge.
+      if (range.getClientRects && !range.getClientRects().length) break;
       return range.getBoundingClientRect();
     }
   }
