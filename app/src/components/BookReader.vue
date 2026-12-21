@@ -75,7 +75,7 @@
                   <p v-if="subtitle" class="reader-title__eyebrow">
                     {{ subtitle }}
                   </p>
-                  <h1 class="reader-title__name">{{ title }}</h1>
+                  <h1 class="reader-title__name" v-html="title" />
                   <p v-if="feast" class="reader-title__feast" v-html="feast" />
                   <p class="reader-title__ornament">
                     <Ornament glyph="o" />

@@ -73,7 +73,10 @@
               :checked="item.name === service"
               @change="changeService(item.name)"
             />
-            <span class="service-choice__name">{{ item.name }}</span>
+            <span
+              class="service-choice__name"
+              v-html="sanitizeHtml(item.name)"
+            />
           </label>
         </fieldset>
 
@@ -164,10 +167,12 @@
           :class="{ 'is-busy': readingsLoading }"
           :aria-busy="readingsLoading ? 'true' : null"
         >
-          <h2 class="readings-service">{{ serviceTitle.title }}</h2>
-          <h4 v-if="serviceTitle.subtitle" class="readings-service">
-            {{ serviceTitle.subtitle }}
-          </h4>
+          <h2 class="readings-service" v-html="serviceTitle.title" />
+          <h4
+            v-if="serviceTitle.subtitle"
+            class="readings-service"
+            v-html="serviceTitle.subtitle"
+          />
           <CitationGroup
             v-for="(readings, number) in groupedReadings"
             :key="number"
@@ -293,6 +298,14 @@ import { fetchAudioTrack, isWithinAudioWindow } from '@/helpers/officeAudio';
 import { donateActivity, takeAutoplayRequest } from '@/helpers/voice';
 import { saveNativeAudioRequests } from '@/helpers/nativeAudioRequests';
 import { trackEvent } from '@/helpers/analytics';
+import DOMPurify from 'dompurify';
+
+function sanitizeHtml(input) {
+  return DOMPurify.sanitize(String(input || ''), {
+    ALLOWED_TAGS: ['em', 'strong', 'b', 'i'],
+    ALLOWED_ATTR: [],
+  });
+}
 
 const SERVICE_GROUPS = [
   {
@@ -489,9 +502,12 @@ export default {
       const name = this.service || '';
       const match = name.match(/^(.+?)\s+\((.+)\)$/);
       if (match && !/^Proper \d+$/.test(match[2])) {
-        return { title: match[1], subtitle: match[2] };
+        return {
+          title: sanitizeHtml(match[1]),
+          subtitle: sanitizeHtml(match[2]),
+        };
       }
-      return { title: name, subtitle: '' };
+      return { title: sanitizeHtml(name), subtitle: '' };
     },
     versionsSummary() {
       const translation = this.translations.find(
@@ -721,6 +737,7 @@ export default {
   },
   methods: {
     setAudioEnabled,
+    sanitizeHtml,
     // The selected service's readings, read aloud like the offices. Only
     // requested once the reader turns audio on.
     async loadAudio() {
