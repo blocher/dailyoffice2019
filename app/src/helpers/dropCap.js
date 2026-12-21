@@ -77,6 +77,21 @@ function markOpening(container, classes = ['drop-cap']) {
   return false;
 }
 
+function markSecondaryParagraphs(container) {
+  for (const paragraph of container.querySelectorAll('p')) {
+    if (
+      paragraph.classList.contains('drop-cap') ||
+      paragraph.closest('h1, h2, h3, h4, h5, h6')
+    ) {
+      continue;
+    }
+    const markers = leadingNumbers(paragraph);
+    if (markers === null) continue;
+    paragraph.classList.add('drop-cap', 'drop-cap--lombardic');
+    markers.forEach((marker) => marker.classList.add('drop-cap-number'));
+  }
+}
+
 /** The reading's HTML with its opening paragraph marked for a drop cap. */
 export function markDropCap(html) {
   if (!html || typeof window === 'undefined' || !window.DOMParser) return html;
@@ -93,10 +108,15 @@ export function markDropCap(html) {
     body.append(paragraph);
   }
   const psalms = body.querySelectorAll('.psalm');
-  const marked = psalms.length
-    ? Array.from(psalms).filter((psalm) => markOpening(psalm, WOODCUT)).length >
-      0
-    : markOpening(body, WOODCUT);
+  let marked;
+  if (psalms.length) {
+    marked =
+      Array.from(psalms).filter((psalm) => markOpening(psalm, WOODCUT)).length >
+      0;
+  } else {
+    marked = markOpening(body, WOODCUT);
+    if (marked) markSecondaryParagraphs(body);
+  }
   return marked ? body.innerHTML : html;
 }
 

@@ -25,10 +25,10 @@ describe('markDropCap', () => {
     expect(
       first.querySelector('.chapternum').classList.contains('drop-cap-number')
     ).toBe(true);
-    expect(second.classList.contains('drop-cap')).toBe(false);
+    expect(second.classList).toContain('drop-cap--lombardic');
     expect(
       second.querySelector('.versenum').classList.contains('drop-cap-number')
-    ).toBe(false);
+    ).toBe(true);
     // The words are untouched, so the audio player still finds them.
     expect(result.textContent).toBe(parse(html).textContent);
   });
@@ -74,6 +74,20 @@ describe('markDropCap', () => {
     const result = parse(markDropCap('<p>In the beginning</p>'));
     expect(result.querySelector('p').classList).toContain('drop-cap');
     expect(result.querySelector('p').classList).toContain('drop-cap--woodcut');
+  });
+
+  it('marks later reading paragraphs with Lombardic initials after verse numbers', () => {
+    const html =
+      '<p><sup class="versenum">1 </sup>In the beginning</p>' +
+      '<p><sup class="versenum">2 </sup>But the earth was formless</p>';
+    const result = parse(markDropCap(html));
+    const [first, second] = result.querySelectorAll('p');
+    expect(first.classList).toContain('drop-cap--woodcut');
+    expect(second.classList).toContain('drop-cap--lombardic');
+    expect(second.querySelector('.versenum').classList).toContain(
+      'drop-cap-number'
+    );
+    expect(result.textContent).toBe(parse(html).textContent);
   });
 
   it('opens a reading set as poetry, which has no paragraphs', () => {

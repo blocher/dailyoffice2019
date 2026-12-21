@@ -126,18 +126,21 @@
 }
 
 :is(#main, .book)
-  :is(.officeHTML, .collect__text)
-  p:not(:first-of-type)::first-letter,
-:is(#main, .book)
-  .reading:not(.psalm):not(.the_psalm):not(.the_psalms)
-  .readingText
-  p:not(:first-of-type)::first-letter {
+  .collect__text
+  p:not(:first-of-type):not(
+    :has(.versenum, .verse-num, .verse-number, .chapternum, .vnumVis)
+  )::first-letter {
   float: left;
   margin: 0.06em 0.08em 0 0;
   color: var(--accent);
   font-size: 2.4em;
   font-weight: 600;
+  font-family: 'Junicode Lombardic', var(--font-reading);
   line-height: 0.85;
+}
+
+:is(#main, .book) .readingText p.drop-cap--lombardic > img:first-child {
+  display: none;
 }
 
 /* Congregational text: semibold, as in the printed book. */
