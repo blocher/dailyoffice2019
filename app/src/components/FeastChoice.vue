@@ -65,4 +65,12 @@ const emit = defineEmits(['choose']);
   font-style: italic;
   color: var(--ink-soft);
 }
+
+/* One under the other, the buttons line up. */
+@media (max-width: 559px) {
+  .feast-choice {
+    flex-direction: column;
+    width: fit-content;
+  }
+}
 </style>
