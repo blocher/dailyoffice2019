@@ -27,6 +27,22 @@
         <UiIcon name="wikipedia" /> Wikipedia
       </a>
     </p>
+    <ul
+      v-if="infoSetting === 'biography_links' && biographyLinks.length"
+      class="commemoration__links"
+    >
+      <li v-for="life in biographyLinks" :key="life.url">
+        <a
+          :href="life.url"
+          target="_blank"
+          rel="noopener"
+          class="commemoration__more"
+          >{{ life.source
+          }}<template v-if="life.title">: {{ life.title }}</template></a
+        >
+        {{ ' ' }}<UiTag v-if="life.pdf">PDF</UiTag>
+      </li>
+    </ul>
   </article>
 </template>
 
@@ -48,6 +64,10 @@ export default {
       return Array.isArray(this.commemoration.links)
         ? this.commemoration.links
         : [];
+    },
+    // Its life in other churches' books and a blog: none if none of them has it.
+    biographyLinks() {
+      return this.commemoration.biography_links || [];
     },
     infoSetting() {
       return (
@@ -94,6 +114,11 @@ export default {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75em;
+}
+
+/* These names are long: let them wrap on a phone. */
+.commemoration__links li .commemoration__more {
+  white-space: normal;
 }
 
 .commemoration__links .ui-icon {

@@ -4,6 +4,7 @@ import re
 from django.db.models.query_utils import Q
 from rest_framework import serializers
 
+from churchcal.biography_links import biography_links
 from churchcal.models import Commemoration
 
 
@@ -19,6 +20,8 @@ class CommemorationSerializer(serializers.Serializer):
     rank = RankSerializer()
     colors = serializers.SerializerMethodField()
     links = serializers.SerializerMethodField()
+    # Its life in other churches' books and a blog: see churchcal/biography_links.py.
+    biography_links = serializers.SerializerMethodField()
     # collects = serializers.SerializerMethodField()
     collect = serializers.SerializerMethodField()
     biography = serializers.CharField()
@@ -175,6 +178,9 @@ class CommemorationSerializer(serializers.Serializer):
     def get_links(self, obj):
         links = [obj.link_1, obj.link_2, obj.link_3]
         return [link for link in links if link]
+
+    def get_biography_links(self, obj):
+        return biography_links(obj)
 
     def get_collect(self, obj):
         if hasattr(obj, "morning_prayer_collect") and hasattr(obj.morning_prayer_collect, "text"):

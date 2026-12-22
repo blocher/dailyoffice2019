@@ -608,6 +608,13 @@ minor_settings_dict = [
                 "text": "A link to Wikipedia for the person being commemorated",
             },
             {
+                "value": "biography_links",
+                "hide": [],
+                "show": [],
+                "heading": "Biography links",
+                "text": "Links to biographies in the Episcopal Church's Lesser Feasts and Fasts and A Great Cloud of Witnesses, and in other collections, where available",
+            },
+            {
                 "value": "off",
                 "hide": [],
                 "show": [],

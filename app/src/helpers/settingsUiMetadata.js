@@ -54,7 +54,16 @@ export const SETTINGS_UI_FALLBACK_METADATA = {
   commemoration_info: {
     category: 'Calendar',
     priority: 170,
-    keywords: ['saints', 'biography', 'hagiography', 'wikipedia', 'bios'],
+    keywords: [
+      'saints',
+      'biography',
+      'hagiography',
+      'wikipedia',
+      'bios',
+      'lesser feasts and fasts',
+      'great cloud of witnesses',
+      'for all the saints',
+    ],
   },
   great_litany_ending: {
     category: 'Litany',
