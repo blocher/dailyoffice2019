@@ -435,10 +435,18 @@ class Office(object):
         alternate = self.date.alternate_feast
         if not alternate:
             return []
-        names = {"primary": self.date.primary.name_no_tags, "alternate": alternate.name_no_tags}
+        feasts = {"primary": self.date.primary, "alternate": alternate}
         selected = "alternate" if feast == "alternate" else "primary"
         self.date.keep_one_feast(alternate=selected == "alternate")
-        return [{"value": value, "name": name, "selected": value == selected} for value, name in names.items()]
+        return [
+            {
+                "value": value,
+                "name": feast.name_no_tags,
+                "note": getattr(feast, "observance_note", ""),
+                "selected": value == selected,
+            }
+            for value, feast in feasts.items()
+        ]
 
     @cached_property
     def readings(self):

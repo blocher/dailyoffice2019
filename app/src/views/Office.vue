@@ -29,6 +29,7 @@
           :calendar-date="calendarDate"
           :card="card"
           :service-type="serviceType"
+          :show-feast-note="feastChoices.length < 2"
         />
         <div
           v-if="!loading && !offlineMiss"

@@ -4,6 +4,9 @@
       <span class="swatch" :class="`swatch--${colorName}`" aria-hidden="true" />
       <span v-html="commemoration.name" />
     </h2>
+    <p v-if="commemoration.observance_note" class="commemoration__note">
+      {{ commemoration.observance_note }}
+    </p>
     <p v-if="commemoration.ai_one_sentence" class="commemoration__bio">
       {{ commemoration.ai_one_sentence }}
       <template v-if="infoSetting === 'full_hagiography' && hasBio">
@@ -71,6 +74,7 @@ export default {
   color: var(--ink);
 }
 
+.commemoration__note,
 .commemoration__bio,
 .commemoration__links {
   margin-top: 0.2em;
@@ -78,6 +82,10 @@ export default {
   font-size: 0.94em;
   line-height: 1.45;
   color: var(--ink-soft);
+}
+
+.commemoration__note {
+  font-style: italic;
 }
 
 .commemoration__more {

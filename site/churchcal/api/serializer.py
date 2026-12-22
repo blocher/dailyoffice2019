@@ -25,6 +25,8 @@ class CommemorationSerializer(serializers.Serializer):
     image_link = serializers.URLField()
 
     saint_name = serializers.SerializerMethodField()
+    # Why it is kept on this day, when it is transferred or may be: see churchcal/calculations.py.
+    observance_note = serializers.SerializerMethodField()
 
     ai_bullet_points = serializers.SerializerMethodField()
     ai_bullet_points_citations = serializers.ListField(child=serializers.CharField())
@@ -149,6 +151,9 @@ class CommemorationSerializer(serializers.Serializer):
         if obj.ai_legend:
             return obj.ai_legend.strip()
         return ""
+
+    def get_observance_note(self, obj):
+        return getattr(obj, "observance_note", "")
 
     def get_saint_name(self, obj):
         if hasattr(obj, "saint_name") and obj.saint_name:

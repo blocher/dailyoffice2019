@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
+import CalendarCard from '@/components/CalendarCard.vue';
 import FeastChoice from '@/components/FeastChoice.vue';
 import Office from '@/views/Office.vue';
 import { chosenFeast, rememberFeast } from '@/helpers/feastChoice';
@@ -54,6 +55,40 @@ describe('choosing between two feasts', () => {
     expect(wrapper.emitted('choose')).toEqual([['alternate']]);
     await wrapper.setProps({ choices: [] });
     expect(wrapper.find('fieldset').exists()).toBe(false);
+  });
+
+  it('says that a feast is transferred, once', async () => {
+    const note =
+      'transferred from December 27th, the First Sunday of Christmas';
+    const picker = mount(FeastChoice, {
+      props: { choices: [{ ...choices[0], note }, choices[1]] },
+    });
+    expect(picker.findAll('label')[0].text()).toContain(note);
+    expect(picker.findAll('.feast-choice__note')).toHaveLength(1);
+
+    const name = choices[0].name;
+    const becket = {
+      name: 'Thomas Becket',
+      observance_note: 'may be transferred from December 29th',
+    };
+    const card = mount(CalendarCard, {
+      props: {
+        card: {
+          primary_feast: name,
+          commemorations: [{ name, observance_note: note }, becket],
+        },
+      },
+      global: {
+        stubs: ['Ornament', 'UiTag', 'UiIcon', 'router-link'],
+        mocks: { $store: { state: {} } },
+      },
+    });
+    expect(card.find('.office-title__note').text()).toBe(note);
+    expect(card.find('.commemoration__note').text()).toBe(
+      becket.observance_note
+    );
+    await card.setProps({ showFeastNote: false });
+    expect(card.find('.office-title__note').exists()).toBe(false);
   });
 
   it('loads the office of the feast chosen', async () => {

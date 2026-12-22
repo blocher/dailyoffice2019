@@ -13,14 +13,19 @@
         :checked="choice.value === selected"
         @change="emit('choose', choice.value)"
       />
-      <span>{{ choice.name }}</span>
+      <span>
+        {{ choice.name }}
+        <span v-if="choice.note" class="feast-choice__note">{{
+          choice.note
+        }}</span>
+      </span>
     </label>
   </fieldset>
 </template>
 
 <script setup>
 defineProps({
-  // The API's feast_choices: [{ value: 'primary' | 'alternate', name }]
+  // The API's feast_choices: [{ value: 'primary' | 'alternate', name, note }]
   choices: { type: Array, default: () => [] },
   selected: { type: String, default: 'primary' },
 });
@@ -50,6 +55,14 @@ const emit = defineEmits(['choose']);
 }
 
 .feast-choice__option {
+  max-width: 19rem;
   padding-block: var(--space-1);
+}
+
+.feast-choice__note {
+  display: block;
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--ink-soft);
 }
 </style>
