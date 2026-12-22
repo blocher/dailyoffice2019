@@ -1,11 +1,11 @@
 {
  "about": "Where to read the life of each commemoration of the 2019 calendar, for links to it (see churchcal/biography_links.py). For a source with \"pdf\": true each entry gives the page the life begins on, counted from the start of the file; for the blog, the address of its latest post. Matched by name, as the calendars keep some on different days. A commemoration with several lives in one book gives a title for each. lff: Lesser Feasts and Fasts 2024, The Episcopal Church. gcow: A Great Cloud of Witnesses, The Episcopal Church, 2016. canada: For All the Saints, Anglican Church of Canada. new_zealand: For All the Saints, full biography version, Anglican Church in Aotearoa, New Zealand and Polynesia; its own site only offers the file as a download, which can't open at a page, so this is another copy of it.",
  "sources": [
-  {"key": "lff", "name": "Lesser Feasts and Fasts (Episcopal Church)", "url": "https://www.episcopalchurch.org/wp-content/uploads/2026/06/lesser_feasts_and_fasts_-_2024__final_.pdf", "pdf": true},
-  {"key": "gcow", "name": "A Great Cloud of Witnesses (Episcopal Church)", "url": "https://www.episcopalchurch.org/wp-content/uploads/2021/01/lm_great_cloud_of_witnesses.pdf", "pdf": true},
-  {"key": "blog", "name": "For All the Saints (blog)", "url": "https://forallsaints.wordpress.com", "pdf": false},
-  {"key": "canada", "name": "For All the Saints (Canada)", "url": "https://www.anglican.ca/wp-content/uploads/For-All-The-Saints.pdf", "pdf": true},
-  {"key": "new_zealand", "name": "For All the Saints (New Zealand)", "url": "https://episcopalcommonprayer.neocities.org/pdf/For%20All%20the%20Saints%20FBV%202015.pdf", "pdf": true}
+  {"key": "lff", "name": "Lesser Feasts and Fasts", "origin": "TEC", "url": "https://www.episcopalchurch.org/wp-content/uploads/2026/06/lesser_feasts_and_fasts_-_2024__final_.pdf", "pdf": true},
+  {"key": "gcow", "name": "A Great Cloud of Witnesses", "origin": "TEC", "url": "https://www.episcopalchurch.org/wp-content/uploads/2021/01/lm_great_cloud_of_witnesses.pdf", "pdf": true},
+  {"key": "blog", "name": "For All the Saints", "origin": "blog", "url": "https://forallsaints.wordpress.com", "pdf": false},
+  {"key": "canada", "name": "For All the Saints", "origin": "ACC", "url": "https://www.anglican.ca/wp-content/uploads/For-All-The-Saints.pdf", "pdf": true},
+  {"key": "new_zealand", "name": "For All the Saints", "origin": "New Zealand", "url": "https://episcopalcommonprayer.neocities.org/pdf/For%20All%20the%20Saints%20FBV%202015.pdf", "pdf": true}
  ],
  "commemorations": [
   {"uuid": "ee981324-bc75-4258-89f8-fb0261f61906", "name": "The Circumcision and Holy Name of our Lord Jesus Christ", "lff": 30, "blog": "/2026/01/01/the-circumcision-and-holy-name-of-our-lord-jesus-christ-4/", "canada": 38, "new_zealand": 14},

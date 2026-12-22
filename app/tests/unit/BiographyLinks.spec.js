@@ -5,12 +5,14 @@ import UiTag from '@/ui/UiTag.vue';
 
 const BOOK = {
   source: 'Lesser Feasts and Fasts',
+  origin: 'TEC',
   title: '',
   url: 'https://example.org/lff.pdf#page=42',
   pdf: true,
 };
 const BLOG = {
-  source: 'For All the Saints (blog)',
+  source: 'For All the Saints',
+  origin: 'blog',
   title: '',
   url: 'https://example.org/william-laud/',
   pdf: false,
@@ -44,14 +46,14 @@ describe('Commemoration Info: biography links', () => {
       BLOG.url,
     ]);
     expect(items.map((li) => li.find('a').text())).toEqual([
-      BOOK.source,
-      BLOG.source,
+      'Lesser Feasts and Fasts (TEC)',
+      'For All the Saints (blog)',
     ]);
     expect(items.map((li) => li.find('.ui-tag').exists())).toEqual([
       true,
       false,
     ]);
-    expect(items[0].text()).toMatch(/Fasts\s+PDF$/);
+    expect(items[0].text()).toMatch(/\(TEC\)\s+PDF$/);
   });
 
   it('names each life when a source has several', () => {
@@ -62,8 +64,8 @@ describe('Commemoration Info: biography links', () => {
     }));
     const links = mountWith(lives).findAll('a');
     expect(links.map((a) => a.text())).toEqual([
-      'Lesser Feasts and Fasts: Lydia',
-      'Lesser Feasts and Fasts: Dorcas',
+      'Lesser Feasts and Fasts (TEC): Lydia',
+      'Lesser Feasts and Fasts (TEC): Dorcas',
     ]);
   });
 

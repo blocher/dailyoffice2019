@@ -19,7 +19,13 @@ def _links(source, place):
     else:
         places = [(life["title"], f"#page={life['page']}") for life in place]
     return [
-        {"source": source["name"], "title": title, "url": source["url"] + end, "pdf": source["pdf"]}
+        {
+            "source": source["name"],
+            "origin": source["origin"],
+            "title": title,
+            "url": source["url"] + end,
+            "pdf": source["pdf"],
+        }
         for title, end in places
     ]
 
@@ -41,6 +47,7 @@ def _links_by_uuid():
 def biography_links(commemoration):
     """One link for each source that has its life; none if no source does.
 
+    The origin tells apart books of the same name: the church, or the blog.
     A link has a title only when its source tells several lives (Lydia, Dorcas and Phoebe).
     """
     # The calendar hands over copies of a commemoration (moved to another day, or as

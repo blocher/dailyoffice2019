@@ -37,8 +37,9 @@
           target="_blank"
           rel="noopener"
           class="commemoration__more"
-          >{{ life.source
-          }}<template v-if="life.title">: {{ life.title }}</template></a
+          >{{ life.source }}
+          <span class="commemoration__origin">({{ life.origin }})</span
+          ><template v-if="life.title">: {{ life.title }}</template></a
         >
         {{ ' ' }}<UiTag v-if="life.pdf">PDF</UiTag>
       </li>
@@ -119,6 +120,30 @@ export default {
 /* These names are long: let them wrap on a phone. */
 .commemoration__links li .commemoration__more {
   white-space: normal;
+}
+
+/* A line between links side by side: the clipping hides it before the first
+   link of each row. */
+ul.commemoration__links {
+  column-gap: 1.5em;
+  clip-path: inset(-0.3em -0.3em -0.3em 0.75em);
+}
+
+.commemoration__links li {
+  position: relative;
+}
+
+.commemoration__links li::before {
+  content: '';
+  position: absolute;
+  left: -0.75em;
+  top: 0.25em;
+  height: 1em;
+  border-left: 1px solid var(--ink-soft);
+}
+
+.commemoration__origin {
+  font-style: normal;
 }
 
 .commemoration__links .ui-icon {

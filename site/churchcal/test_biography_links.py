@@ -23,12 +23,12 @@ class BiographyLinksTests(SimpleTestCase):
     def test_links_to_every_source_and_says_which_are_pdfs(self):
         links = biography_links(commemoration(LAUD))
         self.assertEqual(
-            [(link["source"], link["pdf"]) for link in links],
+            [(link["source"], link["origin"], link["pdf"]) for link in links],
             [
-                ("Lesser Feasts and Fasts (Episcopal Church)", True),
-                ("A Great Cloud of Witnesses (Episcopal Church)", True),
-                ("For All the Saints (blog)", False),
-                ("For All the Saints (Canada)", True),
+                ("Lesser Feasts and Fasts", "TEC", True),
+                ("A Great Cloud of Witnesses", "TEC", True),
+                ("For All the Saints", "blog", False),
+                ("For All the Saints", "ACC", True),
             ],
         )
         self.assertTrue(links[0]["url"].endswith(".pdf#page=42"))
