@@ -40,6 +40,7 @@ import {
 import { toast } from '@/ui/feedback';
 import { DynamicStorage } from '@/helpers/storage';
 import { canPrayOfflineWith, network } from '@/offline';
+import { keptAlternates } from '@/helpers/feastChoice';
 
 export default {
   name: 'SettingsPanel',
@@ -190,6 +191,7 @@ export default {
           .filter((value) => value !== current[setting.name]);
       }
       this.offlineUnavailable = locked;
+      const alternates = await keptAlternates();
       const result = {};
       for (const setting of this.normalizedSettings) {
         const unavailable = [];
@@ -197,7 +199,8 @@ export default {
           if (option.value === current[setting.name]) continue;
           const ok = await canPrayOfflineWith(
             { ...current, [setting.name]: option.value },
-            extraCollects
+            extraCollects,
+            alternates
           );
           if (!ok) unavailable.push(option.value);
         }

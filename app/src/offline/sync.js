@@ -200,6 +200,7 @@ export function buildPlan({
   days,
   settings,
   extraCollects = null,
+  alternates = [],
   family = false,
   readings = null,
 }) {
@@ -236,6 +237,7 @@ export function buildPlan({
           date,
           settings,
           extraCollects,
+          alternates,
         }),
         base + index * 0.1,
         `${office.replace(/_/g, ' ')}, ${when}`
@@ -250,16 +252,17 @@ export function buildPlan({
             date,
             settings,
             extraCollects,
+            alternates,
           }),
           base + 1 + index * 0.1,
           `Family Prayer, ${when}`
         );
       });
     }
-    add(dayUrl(date), base + 2, `Calendar, ${when}`);
+    add(dayUrl(date, alternates), base + 2, `Calendar, ${when}`);
     if (readings) {
       add(
-        readingsUrl({ date, settings, ...readings }),
+        readingsUrl({ date, settings, alternates, ...readings }),
         base + 3,
         `Readings, ${when}`
       );
@@ -268,7 +271,7 @@ export function buildPlan({
   }
   [...months].forEach((ym, index) => {
     const [year, month] = ym.split('-').map(Number);
-    add(monthUrl(year, month), 25 + index * 10, 'Calendar month');
+    add(monthUrl(year, month, alternates), 25 + index * 10, 'Calendar month');
   });
   // The library, once the next few days are in.
   REFERENCE_PATHS.slice(1).forEach((path, index) => {
@@ -372,6 +375,7 @@ function audioItems(context, today, count) {
             date,
             settings: context.settings,
             extraCollects: context.extraCollects,
+            alternates: context.alternates,
           }) + '&include_audio_links=true',
       });
     });
@@ -539,7 +543,11 @@ async function rememberProfile(profile) {
   Whether today's offices are stored for these settings: offline, the
   Settings page offers only choices that would still have something to pray.
 */
-export async function canPrayOfflineWith(settings, extraCollects = null) {
+export async function canPrayOfflineWith(
+  settings,
+  extraCollects = null,
+  alternates = []
+) {
   const now = new Date();
   const today = startOfDay(now);
   const office = officeOrderFor(now.getHours())[0];
@@ -549,6 +557,7 @@ export async function canPrayOfflineWith(settings, extraCollects = null) {
     date: today,
     settings,
     extraCollects,
+    alternates,
   });
   const parsed = parseApiUrl(url);
   if (!parsed) return false;
@@ -645,6 +654,7 @@ async function runOnce(reason) {
     days,
     settings: context.settings,
     extraCollects: context.extraCollects,
+    alternates: context.alternates,
     family: offlinePrefs.family !== 'off',
     readings: offlinePrefs.readings !== 'off' ? context.readings : null,
   });

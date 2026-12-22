@@ -5,6 +5,8 @@
   their addresses here.
 */
 
+import { isoDate } from './keys';
+
 export function apiUrl(path) {
   return `${import.meta.env.VITE_API_URL || '/'}api/v1/${path}`;
 }
@@ -40,13 +42,29 @@ export function extraCollectsFor(serviceType, office, extraCollects) {
   return Array.isArray(list) ? list.join(',') : '';
 }
 
+// The dates in `alternates` (helpers/feastChoice.js) that bear on these days: a
+// feast not kept moves to the days after, and its eve is the day before.
+export function alternatesNear(alternates, first, last = first) {
+  const from = new Date(first);
+  from.setDate(from.getDate() - 7);
+  const to = new Date(last);
+  to.setDate(to.getDate() + 1);
+  const iso = (d) => isoDate(d.getFullYear(), d.getMonth() + 1, d.getDate());
+  return (alternates || []).filter((d) => d >= iso(from) && d <= iso(to));
+}
+
+function alternatesQuery(separator, alternates, first, last) {
+  const dates = alternatesNear(alternates, first, last);
+  return dates.length ? `${separator}alternates=${dates.join(',')}` : '';
+}
+
 export function officeUrl({
   serviceType,
   office,
   date,
   settings,
   extraCollects,
-  feast,
+  alternates,
 }) {
   return (
     apiUrl(`${serviceType}/${office}/`) +
@@ -55,24 +73,39 @@ export function officeUrl({
     settingsQuery(withDefaultTranslation(settings)) +
     '&extra_collects=' +
     extraCollectsFor(serviceType, office, extraCollects) +
-    (feast === 'alternate' ? '&feast=alternate' : '')
+    alternatesQuery('&', alternates, date)
   );
 }
 
-export function readingsUrl({ date, translation, psalms, style, settings }) {
+export function readingsUrl({
+  date,
+  translation,
+  psalms,
+  style,
+  settings,
+  alternates,
+}) {
   return (
     apiUrl(`readings/${apiDate(date)}`) +
     `?translation=${translation}&psalms=${psalms}&style=${style}&` +
-    settingsQuery(settings || {})
+    settingsQuery(settings || {}) +
+    alternatesQuery('&', alternates, date)
   );
 }
 
-export function dayUrl(date) {
-  return apiUrl(`calendar/${apiDate(date)}`);
+export function dayUrl(date, alternates) {
+  return (
+    apiUrl(`calendar/${apiDate(date)}`) + alternatesQuery('?', alternates, date)
+  );
 }
 
-export function monthUrl(year, month) {
-  return apiUrl(`calendar/${year}-${month}`);
+export function monthUrl(year, month, alternates) {
+  const first = new Date(year, month - 1, 1);
+  const last = new Date(year, month, 0);
+  return (
+    apiUrl(`calendar/${year}-${month}`) +
+    alternatesQuery('?', alternates, first, last)
+  );
 }
 
 export const DAILY_OFFICES = [

@@ -285,4 +285,66 @@ describe('Calendar view', () => {
       path: '/calendar/2026/12/',
     });
   });
+
+  it('notes transfers, and moves the feasts after a choice', async () => {
+    const day = (date, feast, extra = {}) => ({
+      date,
+      season: { name: 'Christmastide', colors: ['white'] },
+      primary_feast: feast.name,
+      major_feast: feast.name,
+      commemorations: [
+        { rank: { name: 'HOLY_DAY' }, colors: ['white'], ...feast },
+      ],
+      feast_choices: [],
+      ...extra,
+    });
+    const note = 'transferred from December 27th';
+    const john = { name: 'John' };
+    const choices = (kept) => [
+      { value: 'primary', name: 'First Sunday', selected: kept === 'primary' },
+      { value: 'alternate', name: 'John', selected: kept === 'alternate' },
+    ];
+    const before = [
+      day(
+        '2026-12-27',
+        { name: 'First Sunday' },
+        { feast_choices: choices('primary') }
+      ),
+      day('2026-12-28', { ...john, observance_note: note }),
+    ];
+    const after = [
+      day('2026-12-27', john, { feast_choices: choices('alternate') }),
+      day('2026-12-28', { name: 'Innocents' }),
+    ];
+    getItemMock.mockResolvedValue(null);
+    const wrapper = mountCalendar(
+      { params: { year: '2026', month: '12' } },
+      before
+    );
+    await flushPromises();
+    await wrapper.find('[data-day="2026-12-28"]').trigger('click');
+    expect(wrapper.find('.day-detail__note').text()).toBe(note);
+    expect(wrapper.find('.day-detail fieldset').exists()).toBe(false);
+
+    await wrapper.find('[data-day="2026-12-27"]').trigger('click');
+    const { get } = wrapper.vm.$http;
+    get.mockResolvedValue({ data: after });
+    getItemMock.mockImplementation(async (key) =>
+      key === 'keptAlternates' ? '["2026-12-27"]' : null
+    );
+    await wrapper.findAll('.day-detail input')[1].setValue();
+    await flushPromises();
+    expect(setItemMock).toHaveBeenCalledWith(
+      'keptAlternates',
+      '["2026-12-27"]'
+    );
+    expect(get.mock.lastCall[0]).toMatch(
+      /calendar\/2026-12\?alternates=2026-12-27$/
+    );
+    expect(wrapper.vm.selectedKey).toBe('2026-12-27');
+    expect(wrapper.find('.day-detail__feast').text()).toBe('John');
+    expect(wrapper.find('[data-day="2026-12-28"]').text()).toContain(
+      'Innocents'
+    );
+  });
 });

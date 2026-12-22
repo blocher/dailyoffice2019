@@ -1,4 +1,4 @@
-"""Holy days that meet: the choice between two (?feast=alternate), and what is transferred (BCP 2019, pages 687-690)."""
+"""Holy days that meet: the choice between two (?alternates=2026-12-28), and what is transferred (BCP 2019, pages 687-690)."""
 
 import datetime
 from copy import deepcopy
@@ -7,7 +7,8 @@ from unittest.mock import patch
 
 from django.test import TestCase
 
-from churchcal.calculations import MAY_BE_OBSERVED_ON_SUNDAY, CalendarDate, ChurchYear
+from churchcal import calculations
+from churchcal.calculations import MAY_BE_OBSERVED_ON_SUNDAY, CalendarDate, ChurchYear, alternates_near
 from churchcal.models import Calendar, CommemorationRank, SanctoraleCommemoration
 from office.api.views.index import Office
 from office.models import HolyDayOfficeDay, StandardOfficeDay, ThirtyDayPsalterDay
@@ -56,8 +57,8 @@ class FeastChoiceTests(TestCase):
             name=name, rank=cls.ranks[rank], calendar=cls.calendar, color="white", month=12, day=day
         )
 
-    def day(self, *feasts, season="Christmastide", date=MONDAY):
-        date = CalendarDate(date, self.calendar, SimpleNamespace(mass_year="B"))
+    def day(self, *feasts, season="Christmastide", date=MONDAY, alternates=()):
+        date = CalendarDate(date, self.calendar, SimpleNamespace(mass_year="B", alternates=alternates))
         date.season = SimpleNamespace(name=season, rank=self.ranks["FERIA"], color="white", alternate_color=None)
         for feast in feasts:
             date.add_commemoration(feast)
@@ -75,10 +76,10 @@ class FeastChoiceTests(TestCase):
             patch("office.api.views.index.get_calendar_date", return_value=date),
             patch("office.api.views.index.Settings", return_value={}),
         ):
-            return Office(SimpleNamespace(query_params=query), 2026, 12, 28)
+            return Office(SimpleNamespace(GET=query), 2026, 12, 28)
 
     def test_the_calendars_own_feast_is_kept_by_default(self):
-        for query in ({}, {"feast": "primary"}, {"feast": "nonsense"}):
+        for query in ({}, {"alternates": ""}, {"alternates": "nonsense,2026-13-45,2026-12-28x"}):
             with self.subTest(query=query):
                 # Each day marks the feasts it moves, so each needs its own.
                 office = self.office(self.day(deepcopy(self.john), deepcopy(self.innocents)), **query)
@@ -86,7 +87,7 @@ class FeastChoiceTests(TestCase):
                 self.assertEqual(self.names(office.date.all), ["John, Apostle and Evangelist", "FERIA"])
                 self.assertEqual(self.names(office.date.all_evening), ["John, Apostle and Evangelist", "FERIA"])
                 self.assertEqual(
-                    office.feast_choices,
+                    office.date.feast_choices,
                     [
                         {"value": "primary", "name": "John, Apostle and Evangelist", "note": "", "selected": True},
                         {"value": "alternate", "name": "The Holy Innocents", "note": "", "selected": False},
@@ -94,7 +95,7 @@ class FeastChoiceTests(TestCase):
                 )
 
     def test_the_alternate_is_kept_as_the_holy_day_it_is(self):
-        office = self.office(self.day(self.john, self.innocents), feast="alternate")
+        office = self.office(self.day(self.john, self.innocents, alternates=[MONDAY]))
         for kept in (office.date.primary, office.date.primary_evening):
             self.assertEqual(kept.name, "The Holy Innocents")
             self.assertEqual(kept.rank.name, "HOLY_DAY")
@@ -104,22 +105,22 @@ class FeastChoiceTests(TestCase):
         self.assertEqual(self.names(office.date.all_evening), ["The Holy Innocents", "FERIA"])
         # The choices keep their order, so the reader can go back.
         self.assertEqual(
-            [(choice["value"], choice["selected"]) for choice in office.feast_choices],
+            [(choice["value"], choice["selected"]) for choice in office.date.feast_choices],
             [("primary", False), ("alternate", True)],
         )
 
     def test_days_without_a_choice_ignore_the_parameter(self):
         days = {
-            "one feast": self.day(self.john),
-            "principal feast": self.day(self.principal, self.innocents),
-            "season without alternates": self.day(self.john, self.innocents, season="Lent"),
+            "one feast": self.day(self.john, alternates=[MONDAY]),
+            "principal feast": self.day(self.principal, self.innocents, alternates=[MONDAY]),
+            "season without alternates": self.day(self.john, self.innocents, season="Lent", alternates=[MONDAY]),
         }
         for label, date in days.items():
             with self.subTest(label):
                 primary = date.primary
-                office = self.office(date, feast="alternate")
+                office = self.office(date)
                 self.assertIs(office.date.primary, primary)
-                self.assertEqual(office.feast_choices, [])
+                self.assertEqual(office.date.feast_choices, [])
 
     def test_a_holy_day_on_a_sunday_may_be_kept_or_is_transferred(self):
         date = self.day(self.sunday, self.john, date=MONDAY - datetime.timedelta(days=1))
@@ -130,8 +131,73 @@ class FeastChoiceTests(TestCase):
         self.day(self.innocents, self.john)
         self.assertEqual(self.john.observance_note, note)
         self.assertEqual(
-            [choice["note"] for choice in self.office(date).feast_choices], ["", MAY_BE_OBSERVED_ON_SUNDAY]
+            [choice["note"] for choice in self.office(date).date.feast_choices], ["", MAY_BE_OBSERVED_ON_SUNDAY]
         )
+
+    def kept_from_saturday(self, *alternates):
+        """The feasts kept from December 26 to 31, morning and evening, when these days' alternates are kept."""
+        days = {}
+
+        def december(day):
+            return datetime.date(2026, 12, day)
+
+        def seasons(year, date):
+            date.season = date.evening_season = SimpleNamespace(
+                name="Christmastide", rank=self.ranks["FERIA"], color="white", alternate_color=None
+            )
+
+        with (
+            patch.object(ChurchYear, "_set_season", seasons),
+            patch.object(calculations, "advent", lambda year: datetime.date(year, 12, 26 if year == 2026 else 1)),
+            patch.object(CalendarDate, "append_feria_if_needed"),
+            patch.object(CalendarDate, "proper", None),
+            patch.object(ChurchYear, "daterange", lambda year, first, last: map(december, range(26, 32))),
+        ):
+            for feast in ("Stephen", 26), ("David", 30), ("Wyclif", 31):
+                SanctoraleCommemoration.objects.get_or_create(
+                    name=feast[0],
+                    rank=self.ranks["HOLY_DAY" if feast[1] == 26 else "COMMEMORATION_ANGLICAN"],
+                    calendar=self.calendar,
+                    color="white",
+                    month=12,
+                    day=feast[1],
+                )
+            SanctoraleCommemoration.objects.filter(rank=self.ranks["PRIVILEGED_OBSERVANCE"]).delete()
+            SanctoraleCommemoration.objects.filter(rank=self.ranks["PRINCIPAL_FEAST"]).delete()
+            year = ChurchYear(2026, alternates=map(december, alternates))
+        for date in year.dates.values():
+            date.keep_one_feast()
+            days[date.date.day] = (self.names(date.all), self.names(date.all_evening), len(date.feast_choices))
+        return days
+
+    def test_a_choice_carries_over_to_the_days_after(self):
+        john, innocents, becket = "John, Apostle and Evangelist", "The Holy Innocents", "Thomas Becket"
+        expected = {
+            (): ("The First Sunday of Christmas", john, innocents),
+            (27,): (john, innocents, becket),
+            (28,): ("The First Sunday of Christmas", innocents, john),
+            # With John kept on Sunday, Monday has one feast, and nothing to choose.
+            (27, 28): (john, innocents, becket),
+        }
+        for alternates, feasts in expected.items():
+            with self.subTest(alternates=alternates):
+                days = self.kept_from_saturday(*alternates)
+                self.assertEqual(tuple(days[day][0][0] for day in (27, 28, 29)), feasts)
+                self.assertEqual(days[30][0], ["David"] if 27 in alternates else ["David", becket])
+                self.assertEqual([days[day][2] for day in (27, 28, 29)], [2, 0 if 27 in alternates else 2, 0])
+                # Saturday evening is the eve of whichever is kept on Sunday.
+                self.assertEqual(days[26][1], ["Stephen", f"Eve of {feasts[0]}"])
+
+    def test_the_1979_calendar_has_no_part_in_these_rules(self):
+        self.calendar.abbreviation = "TEC_BCP1979_LFF2006"
+        date = self.day(self.john, self.innocents)
+        self.assertIsNone(date.alternate_feast)
+        self.assertFalse(hasattr(self.innocents, "observance_note"))
+
+    def test_only_choices_near_the_days_asked_for_count(self):
+        value = "2026-12-20,2026-12-21,2026-12-29,2026-12-30,2026-2-30,junk"
+        self.assertEqual(alternates_near(value, MONDAY), [datetime.date(2026, 12, 21), datetime.date(2026, 12, 29)])
+        self.assertEqual(alternates_near(None, MONDAY), [])
 
     def transfer(self, *days):
         year = ChurchYear.__new__(ChurchYear)

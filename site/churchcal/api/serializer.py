@@ -218,6 +218,8 @@ class DaySerializer(serializers.Serializer):
     primary_evening_feast = serializers.SerializerMethodField()
     major_feast = serializers.SerializerMethodField()
     major_or_minor_feast = serializers.SerializerMethodField()
+    # On a day with two feasts, both, for the reader to choose (see CalendarDate.keep_one_feast).
+    feast_choices = serializers.ListField()
 
     def get_date_description(self, obj):
         return {

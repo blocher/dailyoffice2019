@@ -1,16 +1,17 @@
 <template>
   <fieldset v-if="choices.length > 1" class="feast-choice">
-    <legend class="feast-choice__legend">Keep today</legend>
+    <legend class="feast-choice__legend">Keep this day</legend>
     <label
       v-for="choice in choices"
       :key="choice.value"
       class="ui-check feast-choice__option"
     >
       <input
+        ref="radios"
         type="radio"
         name="feast-choice"
         :value="choice.value"
-        :checked="choice.value === selected"
+        :checked="choice.selected"
         @change="emit('choose', choice.value)"
       />
       <span>
@@ -24,13 +25,28 @@
 </template>
 
 <script setup>
-defineProps({
-  // The API's feast_choices: [{ value: 'primary' | 'alternate', name, note }]
+import { ref, watch } from 'vue';
+
+const props = defineProps({
+  // The day's feast_choices from the API:
+  // [{ value: 'primary' | 'alternate', name, note, selected }]
   choices: { type: Array, default: () => [] },
-  selected: { type: String, default: 'primary' },
 });
 
 const emit = defineEmits(['choose']);
+
+// When the feast picked couldn't be loaded, the button goes back.
+const radios = ref([]);
+watch(
+  () => props.choices,
+  (choices) =>
+    radios.value?.forEach((radio) => {
+      radio.checked = choices.some(
+        (c) => c.selected && c.value === radio.value
+      );
+    }),
+  { flush: 'post' }
+);
 </script>
 
 <style scoped>

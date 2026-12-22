@@ -47,8 +47,14 @@
           </UiButton>
         </UiAlert>
 
+        <FeastChoice
+          v-if="!loading"
+          :choices="feastChoices"
+          @choose="chooseFeast"
+        />
         <CalendarCard
           v-if="!loading && card"
+          :show-feast-note="feastChoices.length < 2"
           :calendar-date="calendarDate"
           :card="card"
           service-type="readings"
@@ -265,11 +271,13 @@
 </template>
 
 <script>
-import { readingsUrl } from '@/offline/urls';
+import { alternatesNear, readingsUrl } from '@/offline/urls';
 import { network } from '@/offline';
 import { isNetworkFailure } from '@/offline/network';
 // @ is an alias to /src
 import CalendarCard from '@/components/CalendarCard.vue';
+import FeastChoice from '@/components/FeastChoice.vue';
+import { getKept, keepFeast, keptAlternates } from '@/helpers/feastChoice';
 import DayLine from '@/components/DayLine.vue';
 import PrayModeSwitch from '@/components/PrayModeSwitch.vue';
 import PageNotFound from '@/views/PageNotFound.vue';
@@ -323,6 +331,7 @@ export default {
   name: 'Readings',
   components: {
     CalendarCard,
+    FeastChoice,
     DayLine,
     PrayModeSwitch,
     PageNotFound,
@@ -470,6 +479,10 @@ export default {
         month: 'long',
         day: 'numeric',
       });
+    },
+    // On a day with two feasts, both.
+    feastChoices() {
+      return this.card?.feast_choices || [];
     },
     // Morning Prayer, Evening Prayer, and Holy Eucharist, as tabs
     serviceGroups() {
@@ -749,6 +762,9 @@ export default {
         position: String(this.audioService.position),
         include_audio_links: 'true',
       });
+      const alternates = alternatesNear(await keptAlternates(), date);
+      if (alternates.length) query.set('alternates', alternates.join(','));
+      if (request !== this.audioRequest) return;
       // CarPlay and Android Auto ask for readings audio the same way.
       saveNativeAudioRequests(this.$store.state.settings, {
         readings: {
@@ -812,6 +828,11 @@ export default {
         setSeasonAccent(liturgicalColor);
       }
     },
+    async chooseFeast(feast) {
+      await keepFeast(this.calendarDate, feast);
+      await this.initialize();
+      this.loadAudio();
+    },
     initialize: async function () {
       this.readingsLoading = true;
       let data;
@@ -820,15 +841,16 @@ export default {
         await this.$store.dispatch('initializeSettings');
         const settings = await this.$store.state.settings;
         // Built with the sync engine's helper, so downloaded readings are found.
-        data = await this.$http.get(
+        ({ response: data } = await getKept(this.$http, (alternates) =>
           readingsUrl({
             date: this.calendarDate,
             translation: this.translation,
             psalms: this.psalmsTranslation,
             style: this.psalmStyle,
             settings,
+            alternates,
           })
-        );
+        ));
       } catch (error) {
         this.networkError = isNetworkFailure(error);
         this.error =
@@ -865,16 +887,18 @@ export default {
             .toLowerCase()
             .replace('-', '_');
           const position = parseInt(this.$route.params.position || 0);
+          // With one feast of two kept, there may be fewer services.
+          const at = (services) => (services[position] || services[0]).name;
           if (service == 'morning_prayer') {
-            this.service = this.morning_prayer[position].name;
+            this.service = at(this.morning_prayer);
           } else if (service == 'evening_prayer') {
-            this.service = this.evening_prayer[position].name;
+            this.service = at(this.evening_prayer);
           } else if (service == 'daily_office') {
-            this.service = this.daily_office[position].name;
+            this.service = at(this.daily_office);
           } else if (service == 'holy_eucharist') {
-            this.service = this.holy_eucharist[position].name;
+            this.service = at(this.holy_eucharist);
           } else {
-            this.service = this.morning_prayer[position].name;
+            this.service = at(this.morning_prayer);
           }
         } catch {
           this.notFound = true;

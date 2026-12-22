@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, date
 import logging
+import re
 
 from dateutil.parser import parse
 from django.conf import settings
@@ -26,6 +27,13 @@ def transferred_from(date, kept):
     return f"transferred from {format_date(date, 'F jS')}, {name}"
 
 
+def own_copy(feast):
+    """A copy that, unlike BaseModel.copy(), keeps the pk that lessons and canticles are found by."""
+    feast = feast.copy()
+    feast.pk = feast.original_pk
+    return feast
+
+
 class CalendarDate(object):
     def __init__(self, date, calendar, year):
         self.date = date
@@ -37,6 +45,7 @@ class CalendarDate(object):
         self.finalized = False
 
         self.season = None
+        self.feast_choices = []
 
         self.year = year
 
@@ -231,12 +240,15 @@ class CalendarDate(object):
                 self.required = self.required[:1]
         else:
             self.required = required[:1]
-        transfers = required[1:]
+        kept, transfers = required[0], required[1:]
+        if self.keeps_alternate:
+            # The alternate is kept here, so the day's own feast is transferred instead.
+            kept, transfers = required[1], [own_copy(required[0])] + required[2:]
         for transfer in transfers:
             transfer.transferred = True
             # A feast moved more than once is still transferred from its own day.
-            if not hasattr(transfer, "observance_note"):
-                transfer.observance_note = transferred_from(self.date, required[0])
+            if self.calendar.abbreviation == "ACNA_BCP2019" and not hasattr(transfer, "observance_note"):
+                transfer.observance_note = transferred_from(self.date, kept)
         return [feast for feast in transfers if feast.rank.name != "SUNDAY"]
 
     @property
@@ -244,20 +256,37 @@ class CalendarDate(object):
         """The feast that may be kept instead of the primary one, or None."""
         return next((feast for feast in self.required[1:] if hasattr(feast, "own_rank")), None)
 
-    def keep_one_feast(self, alternate=False):
-        """Leave the day only one of its two feasts, morning and evening: the primary one, or the alternate."""
-        primary, other = self.primary, self.alternate_feast
-        if not other:
+    @property
+    def keeps_alternate(self):
+        """Whether the reader keeps this day's alternate feast (see ChurchYear)."""
+        return self.date in getattr(self.year, "alternates", ()) and self.alternate_feast is not None
+
+    @property
+    def kept(self):
+        """The feast kept: the primary one, or the alternate with the rank it has as a holy day."""
+        if not self.keeps_alternate:
+            return self.primary
+        kept = own_copy(self.alternate_feast)
+        kept.rank = kept.own_rank
+        return kept
+
+    def keep_one_feast(self):
+        """On a day with two feasts, leave only the one kept, morning and evening, and list both as feast_choices."""
+        primary, alternate, kept = self.primary, self.alternate_feast, self.kept
+        if not alternate:
             return
-        kept = primary
-        if alternate:
-            # Alternates are unsaved copies with a lesser rank: give back what lessons and canticles are found by.
-            kept = other.copy()
-            kept.pk = kept.original_pk
-            kept.rank = kept.own_rank
+        self.feast_choices = [
+            {
+                "value": value,
+                "name": feast.name_no_tags,
+                "note": getattr(feast, "observance_note", ""),
+                "selected": self.keeps_alternate == (value == "alternate"),
+            }
+            for value, feast in (("primary", primary), ("alternate", alternate))
+        ]
 
         def only_kept(feasts):
-            return [kept] + [feast for feast in feasts if feast is not primary and feast is not other]
+            return [kept] + [feast for feast in feasts if feast is not primary and feast is not alternate]
 
         if hasattr(self, "evening_required"):
             self.evening_required = only_kept(self.evening_required)
@@ -445,19 +474,21 @@ class ChurchYear(object):
         feasts = ("PRINCIPAL_FEAST", "HOLY_DAY")
         days = list(self.dates.values())
         for index, day in enumerate(days):
-            if day.primary.rank.name not in feasts:
+            if day.kept.rank.name not in feasts:
                 continue
             moved = [feast for feast in day.optional if feast.rank.name.startswith("COMMEMORATION_")]
-            target = next((d for d in days[index + 1 :] if d.primary.rank.name not in (*feasts, "SUNDAY")), None)
+            target = next((d for d in days[index + 1 :] if d.kept.rank.name not in (*feasts, "SUNDAY")), None)
             if not moved or not target or target.primary.rank.name == "PRIVILEGED_OBSERVANCE":
                 continue
             day.optional = [feast for feast in day.optional if feast not in moved]
             for feast in moved:
-                feast.observance_note = "may be " + transferred_from(day.date, day.primary)
+                feast.observance_note = "may be " + transferred_from(day.date, day.kept)
             target.optional = target.optional + moved
 
-    def __init__(self, year_of_advent, calendar="ACNA_BCP2019"):
+    def __init__(self, year_of_advent, calendar="ACNA_BCP2019", alternates=()):
+        """alternates: the dates on which the reader keeps the alternate feast, which moves the feasts after it."""
         self.calendar = Calendar.objects.filter(abbreviation=calendar).first()
+        self.alternates = frozenset(alternates)
 
         self.start_year = year_of_advent
         self.end_year = year_of_advent + 1
@@ -652,10 +683,11 @@ class SetNamesAndCollects(object):
                 break
 
     def check_previous_evening(self, calendar_date):
-        if calendar_date.primary.rank.precedence_rank > 4:
+        kept = calendar_date.kept
+        if kept.rank.precedence_rank > 4:
             return
 
-        if calendar_date.primary.rank.name == "PRIVILEGED_OBSERVANCE":
+        if kept.rank.name == "PRIVILEGED_OBSERVANCE":
             return
 
         previous = self.i.get_previous()
@@ -667,7 +699,7 @@ class SetNamesAndCollects(object):
 
         previous.evening_required = previous.required.copy()
         previous.evening_optional = previous.optional.copy()
-        feast_copy = calendar_date.primary.copy()
+        feast_copy = kept.copy()
         feast_copy.observance_note = ""
 
         if feast_copy.collect_eve:
@@ -928,28 +960,50 @@ def to_date(date_string):
     return None
 
 
-def get_church_year(date_string):
+def alternates_near(value, start, end=None):
+    """The dates in ?alternates=2026-12-27,2026-12-28 near enough to bear on the days from start to end.
+
+    A feast not kept moves on day by day, and the evening before a feast is its eve.
+    """
+    dates = {to_date(part) for part in (value or "").split(",")[:50] if re.fullmatch(r"\d{4}-\d{1,2}-\d{1,2}", part)}
+    first, last = start - timedelta(days=7), (end or start) + timedelta(days=1)
+    return sorted(day for day in dates if day and first <= day <= last)
+
+
+def get_church_year(date_string, alternates=()):
     date = to_date(date_string)
     advent_start = advent(date.year)
-    year = date.year if date >= advent_start else date.year - 1
+    return church_year_from(date.year if date >= advent_start else date.year - 1, alternates)
+
+
+def church_year_from(year, alternates=()):
+    """The church year that begins in Advent of this year, with the alternate feast kept on the given dates."""
+    if alternates:
+        # Only a day with two feasts has a choice; anything else asked for is the plain year.
+        plain = church_year_from(year)
+        days = [plain.dates.get(day.isoformat()) for day in alternates]
+        alternates = [day.date for day in days if day and day.alternate_feast]
+        if not alternates:
+            return plain
+    key = ":".join([str(year), *(day.isoformat() for day in alternates)])
     cache_available = settings.USE_CALENDAR_CACHE
     church_year = None
     if cache_available:
         try:
-            church_year = cache.get(str(year))
+            church_year = cache.get(key)
         except (OSError, MemcacheError):
             logger.warning("Calendar cache read failed for year %s; computing without cache", year, exc_info=True)
             cache_available = False
     if not church_year:
-        church_year = ChurchYear(year)
+        church_year = ChurchYear(year, alternates=alternates) if alternates else ChurchYear(year)
         if cache_available:
             try:
-                cache.set(str(year), church_year, 60 * 60 * 12)
+                cache.set(key, church_year, 60 * 60 * 12)
             except (OSError, MemcacheError):
                 logger.warning("Calendar cache write failed for year %s; using computed calendar", year, exc_info=True)
     return church_year
 
 
-def get_calendar_date(date_string):
-    church_year = get_church_year(date_string)
+def get_calendar_date(date_string, alternates=()):
+    church_year = get_church_year(date_string, alternates)
     return church_year.get_date(date_string)

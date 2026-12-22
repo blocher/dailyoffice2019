@@ -1,5 +1,7 @@
+import datetime
 import os
 
+from dateutil.relativedelta import relativedelta
 from django.conf import settings
 from django.core.cache import cache
 from django.http import FileResponse
@@ -12,7 +14,13 @@ from rest_framework.views import APIView
 from churchcal.audio_streaming import audio_file_response
 from churchcal.api.permissions import ReadOnly
 from churchcal.api.serializer import DaySerializer
-from churchcal.calculations import get_calendar_date, ChurchYear, CalendarYear
+from churchcal.calculations import (
+    CalendarYear,
+    ChurchYear,
+    alternates_near,
+    church_year_from,
+    get_calendar_date,
+)
 from churchcal.calendar_feeds import (
     ChurchCalendarFeedService,
     get_calendar_feed_filename,
@@ -58,7 +66,9 @@ class DayView(APIView):
             date = timezone.now().replace(year=year, month=month, day=day)
         except ValueError:
             return Response(status=404)
-        calendar_date = get_calendar_date(date)
+        alternates = alternates_near(request.GET.get("alternates"), date.date())
+        calendar_date = get_calendar_date(date, alternates)
+        calendar_date.keep_one_feast()
         serializer = DaySerializer(calendar_date)
         return Response(serializer.data)
 
@@ -67,10 +77,18 @@ class MonthView(APIView):
     permission_classes = [ReadOnly]
 
     def get(self, request, year, month):
-        calendar_year = get_calendar_year(year, request.GET.get("calendar", "ACNA_BCP2019"))
-        serializer = DaySerializer(
-            [date for date in calendar_year if date.date.month == month and date.date.year == year], many=True
-        )
+        calendar = request.GET.get("calendar", "ACNA_BCP2019")
+        first = datetime.date(year, month, 1)
+        alternates = alternates_near(request.GET.get("alternates"), first, first + relativedelta(months=1, days=-1))
+        if alternates and calendar == "ACNA_BCP2019":
+            church_years = [church_year_from(start, alternates) for start in (year - 1, year)]
+            calendar_year = CalendarYear(year, *church_years)
+        else:
+            calendar_year = get_calendar_year(year, calendar)
+        days = [date for date in calendar_year if date.date.month == month and date.date.year == year]
+        for day in days:
+            day.keep_one_feast()
+        serializer = DaySerializer(days, many=True)
         return Response(serializer.data)
 
 
