@@ -1043,7 +1043,11 @@ export default {
 .day-detail .day-detail__choice {
   flex-direction: column;
   align-items: flex-start;
-  margin: var(--space-3) 0 0;
+  margin: var(--space-3) 0 var(--space-4);
+}
+
+.day-detail__choice :deep(legend) {
+  text-align: left;
 }
 
 .day-detail__note {
