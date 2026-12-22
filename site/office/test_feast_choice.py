@@ -245,9 +245,9 @@ class FeastChoiceTests(TestCase):
         year.dates = {day.date.isoformat(): day for day in days}
         year._transfer_commemorations()
 
-    def tuesday_and_after(self, *next_feasts):
-        tuesday = self.day(self.innocents, self.becket, date=datetime.date(2026, 12, 29))
-        return tuesday, self.day(*next_feasts, date=datetime.date(2026, 12, 30))
+    def tuesday_and_after(self, *next_feasts, season="Christmastide", next_season="Christmastide"):
+        tuesday = self.day(self.innocents, self.becket, date=datetime.date(2026, 12, 29), season=season)
+        return tuesday, self.day(*next_feasts, date=datetime.date(2026, 12, 30), season=next_season)
 
     def test_a_commemoration_gives_way_to_a_holy_day(self):
         tuesday, wednesday = self.tuesday_and_after()
@@ -255,6 +255,19 @@ class FeastChoiceTests(TestCase):
         self.assertEqual(self.names(tuesday.all), ["The Holy Innocents", "FERIA"])
         self.assertEqual(self.names(wednesday.all), ["FERIA", "Thomas Becket"])
         self.assertEqual(self.becket.observance_note, "may be transferred from December 29th, the Holy Innocents")
+
+    def test_a_commemoration_is_not_moved_in_advent_or_lent(self):
+        for season, next_season in ("Advent", "Advent"), ("Lent", "Lent"), ("Season After Pentecost", "Advent"):
+            with self.subTest(season=season):
+                tuesday, wednesday = self.tuesday_and_after(season=season, next_season=next_season)
+                self.transfer(tuesday, wednesday)
+                tuesday.keep_one_feast()
+                self.assertEqual(self.names(tuesday.all), ["The Holy Innocents", "FERIA"])
+                self.assertEqual(self.names(wednesday.all), ["FERIA"])
+                self.assertEqual(
+                    [(choice["name"], choice["selected"]) for choice in tuesday.feast_choices],
+                    [("The Holy Innocents", True), ("Thomas Becket", False)],
+                )
 
     def test_a_commemoration_passes_over_another_holy_day(self):
         tuesday, wednesday = self.tuesday_and_after(self.john)

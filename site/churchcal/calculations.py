@@ -510,7 +510,8 @@ class ChurchYear(object):
         """Move the optional commemorations that a Principal Feast or Holy Day falls on to the next free weekday.
 
         "These commemorations may be transferred or observed as local needs dictate." One that would have to wait
-        until after Holy Week or Easter Week, whose propers are fixed, stays where it is.
+        until after Holy Week or Easter Week, whose propers are fixed, stays where it is. In Advent and Lent, when the
+        number of commemorations is to be limited, it isn't moved: the reader may still keep it instead of the Holy Day.
         """
         if self.calendar.abbreviation != "ACNA_BCP2019":
             return
@@ -525,6 +526,8 @@ class ChurchYear(object):
                 day.commemoration = None
                 continue
             day.optional = [feast for feast in day.optional if feast not in moved]
+            if {day.season.name, target.season.name} & {"Advent", "Lent"}:
+                continue
             for feast in moved:
                 feast.observance_note = "may be " + transferred_from(day.date, day.kept)
             target.optional = target.optional + moved
