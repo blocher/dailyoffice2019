@@ -150,17 +150,18 @@ class FeastChoiceTests(TestCase):
             patch.object(ChurchYear, "_set_season", seasons),
             patch.object(calculations, "advent", lambda year: datetime.date(year, 12, 26 if year == 2026 else 1)),
             patch.object(CalendarDate, "append_feria_if_needed"),
+            patch.object(calculations.SetNamesAndCollects, "feria_collect"),
             patch.object(CalendarDate, "proper", None),
             patch.object(ChurchYear, "daterange", lambda year, first, last: map(december, range(26, 32))),
         ):
-            for feast in ("Stephen", 26), ("David", 30), ("Wyclif", 31):
+            for name, rank, day in (
+                ("Stephen", "HOLY_DAY", 26),
+                ("Saturday", "FERIA", 26),
+                ("David", "COMMEMORATION_ANGLICAN", 30),
+                ("Wyclif", "COMMEMORATION_ANGLICAN", 31),
+            ):
                 SanctoraleCommemoration.objects.get_or_create(
-                    name=feast[0],
-                    rank=self.ranks["HOLY_DAY" if feast[1] == 26 else "COMMEMORATION_ANGLICAN"],
-                    calendar=self.calendar,
-                    color="white",
-                    month=12,
-                    day=feast[1],
+                    name=name, rank=self.ranks[rank], calendar=self.calendar, color="white", month=12, day=day
                 )
             SanctoraleCommemoration.objects.filter(rank=self.ranks["PRIVILEGED_OBSERVANCE"]).delete()
             SanctoraleCommemoration.objects.filter(rank=self.ranks["PRINCIPAL_FEAST"]).delete()
@@ -185,7 +186,8 @@ class FeastChoiceTests(TestCase):
                 self.assertEqual(tuple(days[day][0][0] for day in (27, 28, 29)), feasts)
                 self.assertEqual(days[30][0], ["David"] if 27 in alternates else ["David", becket])
                 self.assertEqual([days[day][2] for day in (27, 28, 29)], [2, 0 if 27 in alternates else 2, 0])
-                # Saturday evening is the eve of whichever is kept on Sunday.
+                # Saturday evening is the eve of whichever is kept on Sunday, in place of the feria.
+                self.assertEqual(days[26][0], ["Stephen", "Saturday"])
                 self.assertEqual(days[26][1], ["Stephen", f"Eve of {feasts[0]}"])
 
     def test_the_1979_calendar_has_no_part_in_these_rules(self):

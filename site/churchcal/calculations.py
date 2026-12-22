@@ -715,7 +715,8 @@ class SetNamesAndCollects(object):
             if "PRIVILEGED_OBSERVANCE" in commemoration.rank.name:
                 previous.evening_required.pop(idx)
 
-        if feast_copy.rank.name == "SUNDAY":
+        # The day's own rank: a holy day kept on a Sunday is in the Sunday's place.
+        if calendar_date.primary.rank.name == "SUNDAY":
             for idx, commemoration in enumerate(previous.evening_optional):
                 if "FERIA" in commemoration.rank.name:
                     previous.evening_optional.pop(idx)
