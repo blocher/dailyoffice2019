@@ -47,35 +47,19 @@
           </UiButton>
         </UiAlert>
 
+        <FeastChoice
+          v-if="!loading && services"
+          :choices="serviceChoices"
+          @choose="choose"
+        />
         <CalendarCard
           v-if="!loading && card"
+          :show-feast-note="feastChoices.length < 2"
           :calendar-date="calendarDate"
           :card="card"
           service-type="readings"
           office="readings"
         />
-
-        <fieldset
-          v-if="!loading && services && groupServices.length > 1"
-          class="service-choices"
-        >
-          <legend class="eyebrow service-choices__legend">Choose one</legend>
-          <label
-            v-for="item in groupServices"
-            :key="item.name"
-            class="ui-check service-choice"
-            :class="{ 'is-selected': item.name === service }"
-          >
-            <input
-              type="radio"
-              name="readings-service"
-              :value="item.name"
-              :checked="item.name === service"
-              @change="changeService(item.name)"
-            />
-            <span class="service-choice__name">{{ item.name }}</span>
-          </label>
-        </fieldset>
 
         <div
           v-if="!loading && services"
@@ -265,11 +249,13 @@
 </template>
 
 <script>
-import { readingsUrl } from '@/offline/urls';
+import { alternatesNear, readingsUrl } from '@/offline/urls';
 import { network } from '@/offline';
 import { isNetworkFailure } from '@/offline/network';
 // @ is an alias to /src
 import CalendarCard from '@/components/CalendarCard.vue';
+import FeastChoice from '@/components/FeastChoice.vue';
+import { getKept, keepFeast, keptAlternates } from '@/helpers/feastChoice';
 import DayLine from '@/components/DayLine.vue';
 import PrayModeSwitch from '@/components/PrayModeSwitch.vue';
 import PageNotFound from '@/views/PageNotFound.vue';
@@ -323,6 +309,7 @@ export default {
   name: 'Readings',
   components: {
     CalendarCard,
+    FeastChoice,
     DayLine,
     PrayModeSwitch,
     PageNotFound,
@@ -470,6 +457,26 @@ export default {
         month: 'long',
         day: 'numeric',
       });
+    },
+    // On a day with two feasts, both.
+    feastChoices() {
+      return this.card?.feast_choices || [];
+    },
+    // The day's feasts and the services of the selected group, as one choice.
+    // The group's first service is of the feast kept; the others are, say, of
+    // the weekday.
+    serviceChoices() {
+      const services = this.groupServices.map(({ name }) => ({
+        value: name,
+        name: name.replace(/<[^>]*>/g, ''),
+        selected: name === this.service,
+      }));
+      if (!this.feastChoices.length) return services;
+      const [kept, ...others] = services;
+      const feasts = this.feastChoices.map((choice) =>
+        choice.selected ? { ...choice, ...kept, name: choice.name } : choice
+      );
+      return [...feasts, ...others];
     },
     // Morning Prayer, Evening Prayer, and Holy Eucharist, as tabs
     serviceGroups() {
@@ -749,6 +756,9 @@ export default {
         position: String(this.audioService.position),
         include_audio_links: 'true',
       });
+      const alternates = alternatesNear(await keptAlternates(), date);
+      if (alternates.length) query.set('alternates', alternates.join(','));
+      if (request !== this.audioRequest) return;
       // CarPlay and Android Auto ask for readings audio the same way.
       saveNativeAudioRequests(this.$store.state.settings, {
         readings: {
@@ -812,6 +822,15 @@ export default {
         setSeasonAccent(liturgicalColor);
       }
     },
+    async choose(value) {
+      if (this.services[value]) return this.changeService(value);
+      // Another feast: this group's readings of it, which come first.
+      const group = this.currentGroup;
+      await keepFeast(this.calendarDate, value);
+      await this.initialize();
+      await this.changeGroup(group);
+      this.loadAudio();
+    },
     initialize: async function () {
       this.readingsLoading = true;
       let data;
@@ -820,15 +839,16 @@ export default {
         await this.$store.dispatch('initializeSettings');
         const settings = await this.$store.state.settings;
         // Built with the sync engine's helper, so downloaded readings are found.
-        data = await this.$http.get(
+        ({ response: data } = await getKept(this.$http, (alternates) =>
           readingsUrl({
             date: this.calendarDate,
             translation: this.translation,
             psalms: this.psalmsTranslation,
             style: this.psalmStyle,
             settings,
+            alternates,
           })
-        );
+        ));
       } catch (error) {
         this.networkError = isNetworkFailure(error);
         this.error =
@@ -865,16 +885,18 @@ export default {
             .toLowerCase()
             .replace('-', '_');
           const position = parseInt(this.$route.params.position || 0);
+          // With one feast of two kept, there may be fewer services.
+          const at = (services) => (services[position] || services[0]).name;
           if (service == 'morning_prayer') {
-            this.service = this.morning_prayer[position].name;
+            this.service = at(this.morning_prayer);
           } else if (service == 'evening_prayer') {
-            this.service = this.evening_prayer[position].name;
+            this.service = at(this.evening_prayer);
           } else if (service == 'daily_office') {
-            this.service = this.daily_office[position].name;
+            this.service = at(this.daily_office);
           } else if (service == 'holy_eucharist') {
-            this.service = this.holy_eucharist[position].name;
+            this.service = at(this.holy_eucharist);
           } else {
-            this.service = this.morning_prayer[position].name;
+            this.service = at(this.morning_prayer);
           }
         } catch {
           this.notFound = true;
@@ -1097,50 +1119,6 @@ export default {
 
 /* When a group has more than one set of readings (a Sunday and a holy
    day, say), list them in full: their names are too long for tabs. */
-.service-choices {
-  width: 100%;
-  max-width: 34rem;
-  min-width: 0;
-  padding: 0;
-  margin: 0;
-  border: 0;
-}
-
-.service-choices__legend {
-  width: 100%;
-  margin-bottom: var(--space-1);
-  text-align: center;
-}
-
-.service-choice {
-  display: flex;
-  width: 100%;
-  min-height: 2.75rem;
-  padding: var(--space-2) var(--space-1);
-  border-bottom: 1px solid var(--rule);
-  color: var(--ink-soft);
-  transition: color var(--duration) var(--ease);
-}
-
-.service-choice:first-of-type {
-  border-top: 1px solid var(--rule);
-}
-
-.service-choice input {
-  margin-top: 0.2rem;
-}
-
-.service-choice:hover,
-.service-choice.is-selected {
-  color: var(--ink);
-}
-
-.service-choice__name {
-  min-width: 0;
-  line-height: 1.3;
-  text-wrap: pretty;
-}
-
 /* Quiet tools under the day's title */
 .readings-tools {
   display: flex;

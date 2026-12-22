@@ -11,6 +11,7 @@ export const API_PREFIX = 'api/v1/';
 // Settings-independent parameters: everything else in an office or readings
 // query is a setting, and together they make the request's "profile".
 const NON_SETTING_PARAMS = new Set([
+  'alternates',
   'extra_collects',
   'include_audio_links',
   'translation',

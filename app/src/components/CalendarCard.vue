@@ -14,6 +14,7 @@
       />
       <span v-html="feast" />
     </p>
+    <p v-if="feastNote" class="office-title__note">{{ feastNote }}</p>
     <p
       v-if="card && card.fast && card.fast.fast_day"
       class="office-title__fast"
@@ -57,7 +58,14 @@ function plainText(html) {
 export default {
   name: 'CalendarCard',
   components: { Commemoration },
-  props: ['card', 'calendarDate', 'office', 'serviceType'],
+  props: {
+    card: { type: [Object, String], default: null },
+    calendarDate: { type: Date, default: null },
+    office: { type: String, default: null },
+    serviceType: { type: String, default: null },
+    // False where the choice of feast already carries the note.
+    showFeastNote: { type: Boolean, default: true },
+  },
   computed: {
     isEvening() {
       return this.office === 'evening_prayer' || this.office === 'compline';
@@ -80,6 +88,19 @@ export default {
         ? this.card.primary_evening_color
         : this.card.primary_color;
       return (value || 'green').toLowerCase();
+    },
+    // That the feast is transferred, and from where.
+    feastNote() {
+      if (!this.showFeastNote || !this.card) return '';
+      const list = this.isEvening
+        ? this.card.evening_commemorations
+        : this.card.commemorations;
+      const feast = plainText(this.feast);
+      return (
+        (Array.isArray(list) ? list : []).find(
+          (c) => plainText(c.name) === feast
+        )?.observance_note || ''
+      );
     },
     // Other observances of the day, skipping the one already named as the
     // day's feast.
@@ -144,6 +165,15 @@ export default {
   font-size: 1.12em;
   font-style: italic;
   line-height: 1.35;
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+
+.office-title__note {
+  margin: 0.2em auto 0;
+  max-width: 32em;
+  font-size: 0.94em;
+  font-style: italic;
   color: var(--ink-soft);
   text-wrap: balance;
 }

@@ -1,0 +1,49 @@
+/*
+  Which feast to keep on a day that has two
+  =========================================
+  When a holy day falls on a Sunday, or is moved onto another holy day or an
+  optional commemoration, the API offers both (a day's feast_choices). The dates
+  on which the reader keeps the other one are remembered on the device and sent with every request they bear
+  on (offline/urls.js), as the choice also decides what is moved to the days
+  after: John kept on Sunday is not transferred to Monday.
+*/
+import { DynamicStorage } from '@/helpers/storage';
+import { requestSync } from '@/offline/sync';
+import { isoDate } from '@/offline/keys';
+import { toast } from '@/ui/feedback';
+
+const KEY = 'keptAlternates';
+
+export async function keptAlternates() {
+  try {
+    const dates = JSON.parse((await DynamicStorage.getItem(KEY)) || '[]');
+    return Array.isArray(dates) ? dates : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function keepFeast(date, feast) {
+  const day = isoDate(date.getFullYear(), date.getMonth() + 1, date.getDate());
+  const dates = (await keptAlternates()).filter((kept) => kept !== day);
+  if (feast === 'alternate') dates.push(day);
+  await DynamicStorage.setItem(KEY, JSON.stringify(dates.sort()));
+  requestSync('settings');
+}
+
+/*
+  Loads what buildUrl(alternates) addresses. When it can't be had with the
+  reader's choices (offline, before they are downloaded), the calendar's own.
+*/
+export async function getKept(http, buildUrl) {
+  const url = buildUrl(await keptAlternates());
+  try {
+    return { url, response: await http.get(url) };
+  } catch (error) {
+    const own = buildUrl([]);
+    if (own === url) throw error;
+    const response = await http.get(own);
+    toast.warning("Your choice of feast couldn't be loaded.");
+    return { url: own, response };
+  }
+}
