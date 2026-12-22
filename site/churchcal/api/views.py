@@ -78,7 +78,10 @@ class MonthView(APIView):
 
     def get(self, request, year, month):
         calendar = request.GET.get("calendar", "ACNA_BCP2019")
-        first = datetime.date(year, month, 1)
+        try:
+            first = datetime.date(year, month, 1)
+        except ValueError:
+            return Response([])
         alternates = alternates_near(request.GET.get("alternates"), first, first + relativedelta(months=1, days=-1))
         if alternates and calendar == "ACNA_BCP2019":
             church_years = [church_year_from(start, alternates) for start in (year - 1, year)]

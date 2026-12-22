@@ -201,6 +201,10 @@ class FeastChoiceTests(TestCase):
         self.assertEqual(alternates_near(value, MONDAY), [datetime.date(2026, 12, 21), datetime.date(2026, 12, 29)])
         self.assertEqual(alternates_near(None, MONDAY), [])
 
+    def test_a_month_that_does_not_exist_has_no_days(self):
+        response = self.client.get("/api/v1/calendar/2026-13")
+        self.assertEqual((response.status_code, response.json()), (200, []))
+
     def transfer(self, *days):
         year = ChurchYear.__new__(ChurchYear)
         year.calendar = self.calendar
