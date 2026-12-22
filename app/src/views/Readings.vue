@@ -48,9 +48,9 @@
         </UiAlert>
 
         <FeastChoice
-          v-if="!loading"
-          :choices="feastChoices"
-          @choose="chooseFeast"
+          v-if="!loading && services"
+          :choices="serviceChoices"
+          @choose="choose"
         />
         <CalendarCard
           v-if="!loading && card"
@@ -60,28 +60,6 @@
           service-type="readings"
           office="readings"
         />
-
-        <fieldset
-          v-if="!loading && services && groupServices.length > 1"
-          class="service-choices"
-        >
-          <legend class="eyebrow service-choices__legend">Choose one</legend>
-          <label
-            v-for="item in groupServices"
-            :key="item.name"
-            class="ui-check service-choice"
-            :class="{ 'is-selected': item.name === service }"
-          >
-            <input
-              type="radio"
-              name="readings-service"
-              :value="item.name"
-              :checked="item.name === service"
-              @change="changeService(item.name)"
-            />
-            <span class="service-choice__name">{{ item.name }}</span>
-          </label>
-        </fieldset>
 
         <div
           v-if="!loading && services"
@@ -484,6 +462,22 @@ export default {
     feastChoices() {
       return this.card?.feast_choices || [];
     },
+    // The day's feasts and the services of the selected group, as one choice.
+    // The group's first service is of the feast kept; the others are, say, of
+    // the weekday.
+    serviceChoices() {
+      const services = this.groupServices.map(({ name }) => ({
+        value: name,
+        name: name.replace(/<[^>]*>/g, ''),
+        selected: name === this.service,
+      }));
+      if (!this.feastChoices.length) return services;
+      const [kept, ...others] = services;
+      const feasts = this.feastChoices.map((choice) =>
+        choice.selected ? { ...choice, ...kept, name: choice.name } : choice
+      );
+      return [...feasts, ...others];
+    },
     // Morning Prayer, Evening Prayer, and Holy Eucharist, as tabs
     serviceGroups() {
       return SERVICE_GROUPS.filter((group) => this[group.value].length);
@@ -828,9 +822,13 @@ export default {
         setSeasonAccent(liturgicalColor);
       }
     },
-    async chooseFeast(feast) {
-      await keepFeast(this.calendarDate, feast);
+    async choose(value) {
+      if (this.services[value]) return this.changeService(value);
+      // Another feast: this group's readings of it, which come first.
+      const group = this.currentGroup;
+      await keepFeast(this.calendarDate, value);
       await this.initialize();
+      await this.changeGroup(group);
       this.loadAudio();
     },
     initialize: async function () {
@@ -1121,50 +1119,6 @@ export default {
 
 /* When a group has more than one set of readings (a Sunday and a holy
    day, say), list them in full: their names are too long for tabs. */
-.service-choices {
-  width: 100%;
-  max-width: 34rem;
-  min-width: 0;
-  padding: 0;
-  margin: 0;
-  border: 0;
-}
-
-.service-choices__legend {
-  width: 100%;
-  margin-bottom: var(--space-1);
-  text-align: center;
-}
-
-.service-choice {
-  display: flex;
-  width: 100%;
-  min-height: 2.75rem;
-  padding: var(--space-2) var(--space-1);
-  border-bottom: 1px solid var(--rule);
-  color: var(--ink-soft);
-  transition: color var(--duration) var(--ease);
-}
-
-.service-choice:first-of-type {
-  border-top: 1px solid var(--rule);
-}
-
-.service-choice input {
-  margin-top: 0.2rem;
-}
-
-.service-choice:hover,
-.service-choice.is-selected {
-  color: var(--ink);
-}
-
-.service-choice__name {
-  min-width: 0;
-  line-height: 1.3;
-  text-wrap: pretty;
-}
-
 /* Quiet tools under the day's title */
 .readings-tools {
   display: flex;

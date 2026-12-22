@@ -1,6 +1,10 @@
 <template>
-  <fieldset v-if="choices.length > 1" class="feast-choice">
-    <legend class="feast-choice__legend">Keep this day</legend>
+  <fieldset
+    v-if="choices.length > 1"
+    class="feast-choice"
+    :class="{ 'feast-choice--list': choices.length > 2 }"
+  >
+    <legend class="feast-choice__legend">Choose one</legend>
     <label
       v-for="choice in choices"
       :key="choice.value"
@@ -28,8 +32,8 @@
 import { ref, watch } from 'vue';
 
 const props = defineProps({
-  // The day's feast_choices from the API:
-  // [{ value: 'primary' | 'alternate', name, note, selected }]
+  // [{ value, name, note, selected }]: the day's feast_choices from the API,
+  // of value 'primary' and 'alternate', and on the Readings page the services.
   choices: { type: Array, default: () => [] },
 });
 
@@ -83,6 +87,15 @@ watch(
 }
 
 /* One under the other, the buttons line up. */
+.feast-choice--list {
+  flex-direction: column;
+  width: fit-content;
+}
+
+.feast-choice--list .feast-choice__option {
+  max-width: none;
+}
+
 @media (max-width: 559px) {
   .feast-choice {
     flex-direction: column;

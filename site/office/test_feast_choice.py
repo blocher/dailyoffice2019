@@ -168,7 +168,7 @@ class FeastChoiceTests(TestCase):
             year = ChurchYear(2026, alternates=map(december, alternates))
         for date in year.dates.values():
             date.keep_one_feast()
-            days[date.date.day] = (self.names(date.all), self.names(date.all_evening), len(date.feast_choices))
+            days[date.date.day] = (self.names(date.all), self.names(date.all_evening), date.feast_choices)
         return days
 
     def test_a_choice_carries_over_to_the_days_after(self):
@@ -185,10 +185,44 @@ class FeastChoiceTests(TestCase):
                 days = self.kept_from_saturday(*alternates)
                 self.assertEqual(tuple(days[day][0][0] for day in (27, 28, 29)), feasts)
                 self.assertEqual(days[30][0], ["David"] if 27 in alternates else ["David", becket])
-                self.assertEqual([days[day][2] for day in (27, 28, 29)], [2, 0 if 27 in alternates else 2, 0])
+                self.assertEqual([len(days[day][2]) for day in (27, 28)], [2, 0 if 27 in alternates else 2])
                 # Saturday evening is the eve of whichever is kept on Sunday, in place of the feria.
                 self.assertEqual(days[26][0], ["Stephen", "Saturday"])
                 self.assertEqual(days[26][1], ["Stephen", f"Eve of {feasts[0]}"])
+
+    def test_a_commemoration_may_be_kept_instead_of_a_holy_day(self):
+        john, innocents, becket = "John, Apostle and Evangelist", "The Holy Innocents", "Thomas Becket"
+        for alternates, tuesday, wednesday, thursday in (
+            ((), innocents, ["David", becket], ["Wyclif"]),
+            # The holy day moves to the next day, where another commemoration gives way to it.
+            ((29,), becket, [innocents], ["Wyclif", "David"]),
+            ((28, 29), becket, [john], ["Wyclif", "David"]),
+            ((29, 30), becket, ["David"], [innocents, "Wyclif"]),  # The last day here: none to move to.
+        ):
+            with self.subTest(alternates=alternates):
+                days = self.kept_from_saturday(*alternates)
+                self.assertEqual([days[29][0], days[30][0], days[31][0]], [[tuesday], wednesday, thursday])
+                self.assertEqual(
+                    [(choice["name"], choice["selected"]) for choice in days[29][2]],
+                    [(john if 28 in alternates else innocents, 29 not in alternates), (becket, 29 in alternates)],
+                )
+                # There is no eve of a feast on the day it was moved from.
+                self.assertEqual(days[29][1], [tuesday])
+
+    def test_no_commemoration_is_offered_instead_of_a_principal_feast(self):
+        date = self.day(self.principal, self.becket, alternates=[MONDAY])
+        self.assertEqual((date.primary.name, date.has_choice), ("A Principal Feast", False))
+
+    def test_a_date_counts_only_when_the_day_has_a_choice(self):
+        def year(number, alternates=()):
+            choices = {26: False, 27: True, 28: datetime.date(2026, 12, 27) not in alternates}
+            dates = {f"2026-12-{day}": SimpleNamespace(has_choice=choice) for day, choice in choices.items()}
+            return SimpleNamespace(alternates=frozenset(alternates), dates=dates)
+
+        with patch.object(calculations, "ChurchYear", year), self.settings(USE_CALENDAR_CACHE=False):
+            for asked, counted in ((26, 28), (28,)), ((27, 28), (27,)), ((20,), ()):
+                kept = calculations.church_year_from(2026, [datetime.date(2026, 12, day) for day in asked])
+                self.assertEqual(sorted(day.day for day in kept.alternates), list(counted))
 
     def test_the_1979_calendar_has_no_part_in_these_rules(self):
         self.calendar.abbreviation = "TEC_BCP1979_LFF2006"
@@ -233,4 +267,5 @@ class FeastChoiceTests(TestCase):
         tuesday, wednesday = self.tuesday_and_after(self.privileged)
         self.transfer(tuesday, wednesday)
         self.assertIn("Thomas Becket", self.names(tuesday.all))
+        self.assertFalse(tuesday.has_choice)
         self.assertFalse(hasattr(self.becket, "observance_note"))

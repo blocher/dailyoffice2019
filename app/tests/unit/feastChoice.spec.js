@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils';
 import CalendarCard from '@/components/CalendarCard.vue';
 import FeastChoice from '@/components/FeastChoice.vue';
 import Office from '@/views/Office.vue';
+import Readings from '@/views/Readings.vue';
 import { getKept, keepFeast, keptAlternates } from '@/helpers/feastChoice';
 import { dayUrl, monthUrl, officeUrl, readingsUrl } from '@/offline/urls';
 import { buildPlan } from '@/offline/sync';
@@ -148,6 +149,53 @@ describe('choosing between two feasts', () => {
     expect(get).toHaveBeenCalledOnce();
     expect(get.mock.calls[0][0]).toContain('&alternates=2026-12-28');
     expect(Office.computed.feastChoices.call(context)).toEqual(choices);
+  });
+
+  it('makes one choice of the feasts and the services on the Readings page', async () => {
+    const services = {
+      'Holy Innocents': { name: 'Holy Innocents' },
+      '<em>O</em> Tuesday': { name: '<em>O</em> Tuesday' },
+    };
+    const context = {
+      services,
+      groupServices: Object.values(services),
+      service: '<em>O</em> Tuesday',
+      currentGroup: 'holy_eucharist',
+      calendarDate: date,
+      feastChoices: [
+        { value: 'primary', name: 'Holy Innocents', note: '', selected: true },
+        { value: 'alternate', name: 'Becket', note: '', selected: false },
+      ],
+      changeService: vi.fn(),
+      changeGroup: vi.fn(),
+      initialize: vi.fn(),
+      loadAudio: vi.fn(),
+    };
+    const options = () =>
+      Readings.computed.serviceChoices
+        .call(context)
+        .map((option) => [option.value, option.name, option.selected]);
+    expect(options()).toEqual([
+      ['Holy Innocents', 'Holy Innocents', false],
+      ['alternate', 'Becket', false],
+      ['<em>O</em> Tuesday', 'O Tuesday', true],
+    ]);
+
+    // The weekday's readings are only shown; another feast is kept.
+    const choose = Readings.methods.choose.bind(context);
+    await choose('Holy Innocents');
+    expect(context.changeService).toHaveBeenCalledWith('Holy Innocents');
+    expect(await keptAlternates()).toEqual([]);
+    await choose('alternate');
+    expect(await keptAlternates()).toEqual(['2026-12-28']);
+    expect(context.initialize).toHaveBeenCalledOnce();
+    expect(context.changeGroup).toHaveBeenCalledWith('holy_eucharist');
+
+    context.feastChoices = [];
+    expect(options().map(([value]) => value)).toEqual([
+      'Holy Innocents',
+      '<em>O</em> Tuesday',
+    ]);
   });
 
   it('drops audio that arrives for the feast no longer kept', async () => {
