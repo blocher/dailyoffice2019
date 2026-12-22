@@ -59,6 +59,10 @@ class FeastChoiceTests(TestCase):
         date.evening_optional = date.optional.copy()
         return date
 
+    @staticmethod
+    def names(feasts):
+        return [feast.name for feast in feasts]
+
     def office(self, date, **query):
         with (
             patch("office.api.views.index.get_calendar_date", return_value=date),
@@ -71,6 +75,8 @@ class FeastChoiceTests(TestCase):
             with self.subTest(query=query):
                 office = self.office(self.day(self.john, self.innocents), **query)
                 self.assertEqual(office.date.primary.name, "John, Apostle and Evangelist")
+                self.assertEqual(self.names(office.date.all), ["John, Apostle and Evangelist", "FERIA"])
+                self.assertEqual(self.names(office.date.all_evening), ["John, Apostle and Evangelist", "FERIA"])
                 self.assertEqual(
                     office.feast_choices,
                     [
@@ -86,9 +92,8 @@ class FeastChoiceTests(TestCase):
             self.assertEqual(kept.rank.name, "HOLY_DAY")
             self.assertEqual(kept.pk, self.innocents.pk)
         self.assertEqual(office.office_readings, self.own_readings)
-        self.assertEqual(
-            [feast.name for feast in office.date.required], ["The Holy Innocents", "John, Apostle and Evangelist"]
-        )
+        self.assertEqual(self.names(office.date.all), ["The Holy Innocents", "FERIA"])
+        self.assertEqual(self.names(office.date.all_evening), ["The Holy Innocents", "FERIA"])
         # The choices keep their order, so the reader can go back.
         self.assertEqual(
             [(choice["value"], choice["selected"]) for choice in office.feast_choices],

@@ -431,12 +431,13 @@ class Office(object):
         self.thirty_day_psalter_day = ThirtyDayPsalterDay.objects.get(day=self.date.date.day)
 
     def _choose_feast(self, feast):
-        """Keep the feast asked for (?feast=alternate), and list the day's choices when there are two."""
+        """On a day with two feasts, keep only the one asked for (?feast=alternate), and list both as choices."""
         alternate = self.date.alternate_feast
         if not alternate:
             return []
         names = {"primary": self.date.primary.name_no_tags, "alternate": alternate.name_no_tags}
-        selected = "alternate" if feast == "alternate" and self.date.keep_alternate_feast() else "primary"
+        selected = "alternate" if feast == "alternate" else "primary"
+        self.date.keep_one_feast(alternate=selected == "alternate")
         return [{"value": value, "name": name, "selected": value == selected} for value, name in names.items()]
 
     @cached_property

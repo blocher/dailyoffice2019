@@ -17,18 +17,18 @@
           :office="office"
           :service-type="serviceType"
         />
+        <FeastChoice
+          v-if="!loading && !error && !offlineMiss"
+          :choices="feastChoices"
+          :selected="feast"
+          @choose="chooseFeast"
+        />
         <CalendarCard
           v-if="!loading && !error && !offlineMiss"
           :office="office"
           :calendar-date="calendarDate"
           :card="card"
           :service-type="serviceType"
-        />
-        <FeastChoice
-          v-if="!loading && !error && !offlineMiss"
-          :choices="feastChoices"
-          :selected="feast"
-          @choose="chooseFeast"
         />
         <div
           v-if="!loading && !offlineMiss"

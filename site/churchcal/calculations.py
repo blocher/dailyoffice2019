@@ -231,24 +231,25 @@ class CalendarDate(object):
             return None
         return next((feast for feast in self.required[1:] if hasattr(feast, "own_rank")), None)
 
-    def keep_alternate_feast(self):
-        """Make the alternate feast this day's primary one, morning and evening. Returns whether there was one."""
-        alternate = self.alternate_feast
-        if not alternate:
-            return False
-        kept = alternate.copy()
-        # Alternates are unsaved copies with a lesser rank: give back what its lessons and canticles are found by.
-        kept.pk = kept.original_pk
-        kept.rank = kept.own_rank
+    def keep_one_feast(self, alternate=False):
+        """Leave the day only one of its two feasts, morning and evening: the primary one, or the alternate."""
+        primary, other = self.primary, self.alternate_feast
+        if not other:
+            return
+        kept = primary
+        if alternate:
+            # Alternates are unsaved copies with a lesser rank: give back what lessons and canticles are found by.
+            kept = other.copy()
+            kept.pk = kept.original_pk
+            kept.rank = kept.own_rank
 
-        def kept_first(feasts):
-            return [kept] + [feast for feast in feasts if feast is not alternate]
+        def only_kept(feasts):
+            return [kept] + [feast for feast in feasts if feast is not primary and feast is not other]
 
         if hasattr(self, "evening_required"):
-            self.evening_required = kept_first(self.evening_required)
-        self.required = kept_first(self.required)
+            self.evening_required = only_kept(self.evening_required)
+        self.required = only_kept(self.required)
         self.primary = kept
-        return True
 
     def append_feria_if_needed(self):
         # Don't append Feria to a Sunday!

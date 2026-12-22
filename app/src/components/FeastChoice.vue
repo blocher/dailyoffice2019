@@ -35,7 +35,7 @@ const emit = defineEmits(['choose']);
   justify-content: center;
   gap: var(--space-2) var(--space-5);
   max-width: 40rem;
-  margin: var(--space-4) auto 0;
+  margin: 0 auto var(--space-5);
   padding: 0;
   border: 0;
 }
