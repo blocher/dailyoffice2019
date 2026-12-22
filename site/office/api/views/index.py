@@ -421,6 +421,7 @@ class Office(object):
         self.settings = Settings(request)
 
         self.date = get_calendar_date("{}-{}-{}".format(year, month, day))
+        self.feast_choices = self._choose_feast(request.query_params.get("feast"))
 
         try:
             self.office_readings = HolyDayOfficeDay.objects.get(commemoration=self.date.primary)
@@ -428,6 +429,15 @@ class Office(object):
             self.office_readings = StandardOfficeDay.objects.get(month=self.date.date.month, day=self.date.date.day)
 
         self.thirty_day_psalter_day = ThirtyDayPsalterDay.objects.get(day=self.date.date.day)
+
+    def _choose_feast(self, feast):
+        """Keep the feast asked for (?feast=alternate), and list the day's choices when there are two."""
+        alternate = self.date.alternate_feast
+        if not alternate:
+            return []
+        names = {"primary": self.date.primary.name_no_tags, "alternate": alternate.name_no_tags}
+        selected = "alternate" if feast == "alternate" and self.date.keep_alternate_feast() else "primary"
+        return [{"value": value, "name": name, "selected": value == selected} for value, name in names.items()]
 
     @cached_property
     def readings(self):
@@ -4144,6 +4154,7 @@ class GenericDailyOfficeSerializer(serializers.Serializer):
 
 class OfficeSerializer(GenericDailyOfficeSerializer):
     calendar_day = DaySerializer(source="date")
+    feast_choices = serializers.ListField()
     modules = serializers.SerializerMethodField()
 
 

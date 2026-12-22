@@ -207,6 +207,7 @@ class CalendarDate(object):
             if self.required[1].rank.precedence_rank < 4:
                 alternate_sunday = self.required[1].copy()
                 if alternate_sunday.rank.name != "SUNDAY":
+                    alternate_sunday.own_rank = alternate_sunday.rank
                     alternate_sunday.rank = CommemorationRank.objects.get(
                         calendar=self.calendar, name="ALTERNATE_SUNDAY"
                     )
@@ -219,6 +220,35 @@ class CalendarDate(object):
         for transfer in transfers:
             transfer.transferred = True
         return [feast for feast in transfers if feast.rank.name != "SUNDAY"]
+
+    @property
+    def alternate_feast(self):
+        """The feast that may be kept instead of the primary one, or None.
+
+        Principal Feasts take precedence of any other observance, so they have no alternate.
+        """
+        if not self.primary or self.primary.rank.name == "PRINCIPAL_FEAST":
+            return None
+        return next((feast for feast in self.required[1:] if hasattr(feast, "own_rank")), None)
+
+    def keep_alternate_feast(self):
+        """Make the alternate feast this day's primary one, morning and evening. Returns whether there was one."""
+        alternate = self.alternate_feast
+        if not alternate:
+            return False
+        kept = alternate.copy()
+        # Alternates are unsaved copies with a lesser rank: give back what its lessons and canticles are found by.
+        kept.pk = kept.original_pk
+        kept.rank = kept.own_rank
+
+        def kept_first(feasts):
+            return [kept] + [feast for feast in feasts if feast is not alternate]
+
+        if hasattr(self, "evening_required"):
+            self.evening_required = kept_first(self.evening_required)
+        self.required = kept_first(self.required)
+        self.primary = kept
+        return True
 
     def append_feria_if_needed(self):
         # Don't append Feria to a Sunday!

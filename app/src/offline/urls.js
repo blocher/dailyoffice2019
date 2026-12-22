@@ -46,6 +46,7 @@ export function officeUrl({
   date,
   settings,
   extraCollects,
+  feast,
 }) {
   return (
     apiUrl(`${serviceType}/${office}/`) +
@@ -53,7 +54,8 @@ export function officeUrl({
     '?' +
     settingsQuery(withDefaultTranslation(settings)) +
     '&extra_collects=' +
-    extraCollectsFor(serviceType, office, extraCollects)
+    extraCollectsFor(serviceType, office, extraCollects) +
+    (feast === 'alternate' ? '&feast=alternate' : '')
   );
 }
 
