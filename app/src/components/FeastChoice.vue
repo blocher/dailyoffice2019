@@ -1,14 +1,11 @@
 <template>
-  <fieldset
-    v-if="choices.length > 1"
-    class="feast-choice"
-    :class="{ 'feast-choice--list': choices.length > 2 }"
-  >
-    <legend class="feast-choice__legend">Choose one</legend>
+  <fieldset v-if="choices.length > 1" class="feast-choice">
+    <legend class="eyebrow feast-choice__legend">Choose one</legend>
     <label
       v-for="choice in choices"
       :key="choice.value"
       class="ui-check feast-choice__option"
+      :class="{ 'is-selected': choice.selected }"
     >
       <input
         ref="radios"
@@ -18,7 +15,7 @@
         :checked="choice.selected"
         @change="emit('choose', choice.value)"
       />
-      <span>
+      <span class="feast-choice__name">
         {{ choice.name }}
         <span v-if="choice.note" class="feast-choice__note">{{
           choice.note
@@ -55,28 +52,47 @@ watch(
 
 <style scoped>
 .feast-choice {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2) var(--space-5);
-  max-width: 40rem;
-  margin: 0 auto var(--space-5);
+  width: 100%;
+  max-width: 34rem;
+  min-width: 0;
   padding: 0;
+  margin: 0 auto var(--space-5);
   border: 0;
 }
 
 .feast-choice__legend {
   width: 100%;
   margin-bottom: var(--space-1);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.06em;
   text-align: center;
-  color: var(--ink-soft);
 }
 
 .feast-choice__option {
-  max-width: 19rem;
-  padding-block: var(--space-1);
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-soft);
+  transition: color var(--duration) var(--ease);
+}
+
+.feast-choice__option:first-of-type {
+  border-top: 1px solid var(--rule);
+}
+
+.feast-choice__option input {
+  margin-top: 0.2rem;
+}
+
+.feast-choice__option:hover,
+.feast-choice__option.is-selected {
+  color: var(--ink);
+}
+
+.feast-choice__name {
+  min-width: 0;
+  line-height: 1.3;
+  text-wrap: pretty;
 }
 
 .feast-choice__note {
@@ -84,22 +100,5 @@ watch(
   font-size: var(--text-sm);
   font-style: italic;
   color: var(--ink-soft);
-}
-
-/* One under the other, the buttons line up. */
-.feast-choice--list {
-  flex-direction: column;
-  width: fit-content;
-}
-
-.feast-choice--list .feast-choice__option {
-  max-width: none;
-}
-
-@media (max-width: 559px) {
-  .feast-choice {
-    flex-direction: column;
-    width: fit-content;
-  }
 }
 </style>
