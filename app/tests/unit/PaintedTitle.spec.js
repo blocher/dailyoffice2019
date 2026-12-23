@@ -152,8 +152,7 @@ describe('the psalms of an office', () => {
       'Feci judicium',
       'Ayin',
     ]);
-    // Ayin's initial is left out.
-    expect(pictures(wrapper)).toEqual(['nun', 'samekh']);
+    expect(pictures(wrapper)).toEqual(['nun', 'samekh', 'ayin']);
   });
 
   it('keep the title of Psalm 119 when they begin within a section', () => {
@@ -177,7 +176,7 @@ describe('the sections of Psalm 119', () => {
       const { title, picture } = psalmSection(name);
       expect(picture).toBe(key);
       expect(title, name).toBe(crops[key].latin);
-      if (key !== 'ayin') expect(initials[key].letter, name).toBe(title[0]);
+      expect(initials[key].letter, name).toBe(title[0]);
     }
     expect(psalmSection('Omega')).toBe(null);
   });

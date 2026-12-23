@@ -153,6 +153,7 @@
   "mem": {"letter": "Q", "scene": "A seated man teaches a youth", "folio": "151r", "width": 312, "height": 388, "size": 1.2},
   "nun": {"letter": "L", "scene": "A seated man speaks with a monk", "folio": "151r", "width": 290, "height": 595, "size": 1.85, "shortened": true},
   "samekh": {"letter": "I", "scene": "David holds a scepter; below, a bird in the water", "folio": "151v", "width": 189, "height": 660, "size": 1.9},
+  "ayin": {"letter": "F", "scene": "Christ turns away three men in pointed hats", "folio": "152r", "width": 277, "height": 564, "size": 1.75, "shortened": true},
   "pe": {"letter": "M", "scene": "The angel Gabriel greets Mary", "folio": "152v", "width": 345, "height": 320},
   "sadhe": {"letter": "J", "scene": "The dove of the Holy Spirit; below, a priest prays", "folio": "153r", "width": 135, "height": 640},
   "qoph": {"letter": "C", "scene": "A priest kneels before an altar", "folio": "153v", "width": 311, "height": 269},
