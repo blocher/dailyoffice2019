@@ -2,13 +2,17 @@
   Drop caps
   =========
   Marks the opening paragraph of a scripture reading so book.css can set its
-  first letter as a large red initial, as in printed breviaries. Only classes
-  are added: the text itself is left as it is, so the audio player still finds
-  every word.
+  first letter as a large red initial, as in printed breviaries. The text
+  itself is left as it is, so the audio player still finds every word.
 
   A verse or chapter number before the first word is marked too, and hidden
   while drop caps are on: the initial stands for the start of the reading,
   and the citation above it names the verse.
+
+  A quotation mark (or bracket) before the first word would be enlarged with
+  the letter, as ::first-letter takes both. It is hidden too, and named in
+  data-opening-quote on the paragraph, from which book.css draws it at the
+  size of the text, in the margin beside the initial.
 
   A reading opens with a woodcut initial (drop-cap--woodcut, book.css), and
   so does each psalm: the Readings page sends each as a div.psalm, which gets
@@ -28,12 +32,18 @@ const NUMBER_CLASSES = [
   'vnumVis',
 ];
 
+// Quotation marks and brackets before a text's first word.
+export const OPENING_MARKS =
+  /^\s*[\p{Ps}\p{Pi}\p{Pf}"'¿¡][\p{Ps}\p{Pi}\p{Pf}"'¿¡\s]*/u;
+
 /*
-  The paragraph's leading number markers, or null when its first text is not
-  a word to set as an initial (an empty paragraph, or one in a heading).
+  What stands before the paragraph's first word: its number markers, and the
+  text nodes that open with quotation marks. Null when its first text is not a
+  word to set as an initial (an empty paragraph, or one in a heading).
 */
-function leadingNumbers(paragraph) {
+function beforeFirstWord(paragraph) {
   const markers = [];
+  const quotes = [];
   const walker = paragraph.ownerDocument.createTreeWalker(
     paragraph,
     window.NodeFilter.SHOW_TEXT
@@ -47,12 +57,35 @@ function leadingNumbers(paragraph) {
       if (marker && paragraph.contains(marker)) {
         if (!markers.includes(marker)) markers.push(marker);
       } else {
-        return /[\p{L}\p{N}]/u.test(node.data) ? markers : null;
+        if (OPENING_MARKS.test(node.data)) quotes.push(node);
+        if (/[\p{L}\p{N}]/u.test(node.data)) return { markers, quotes };
+        // A mark can stand alone, with the words in an element after it.
+        if (node.data.replace(OPENING_MARKS, '')) return null;
       }
     }
     node = walker.nextNode();
   }
   return null;
+}
+
+/*
+  Mark one paragraph for an initial, with the `classes` given, and set aside
+  what stands before its first word.
+*/
+function markParagraph(paragraph, { markers, quotes }, classes) {
+  paragraph.classList.add(...classes);
+  markers.forEach((marker) => marker.classList.add('drop-cap-number'));
+  if (!quotes.length) return;
+  const marks = quotes.map((node) => {
+    const [mark] = node.data.match(OPENING_MARKS);
+    const span = paragraph.ownerDocument.createElement('span');
+    span.className = 'drop-cap-quote';
+    span.textContent = mark;
+    node.before(span);
+    node.data = node.data.slice(mark.length);
+    return mark;
+  });
+  paragraph.dataset.openingQuote = marks.join('').replace(/\s+/g, '');
 }
 
 /*
@@ -65,13 +98,12 @@ function markOpening(container, classes = ['drop-cap']) {
   for (const paragraph of container.querySelectorAll('p, div.poetry')) {
     if (paragraph.closest('h1, h2, h3, h4, h5, h6')) continue;
     if (paragraph.matches('div') && paragraph.querySelector('p')) continue;
-    const markers = leadingNumbers(paragraph);
-    if (markers === null) {
+    const before = beforeFirstWord(paragraph);
+    if (before === null) {
       if (paragraph.textContent.trim()) return false;
       continue;
     }
-    paragraph.classList.add(...classes);
-    markers.forEach((marker) => marker.classList.add('drop-cap-number'));
+    markParagraph(paragraph, before, classes);
     return true;
   }
   return false;
@@ -85,10 +117,9 @@ function markSecondaryParagraphs(container) {
     ) {
       continue;
     }
-    const markers = leadingNumbers(paragraph);
-    if (markers === null) continue;
-    paragraph.classList.add('drop-cap', 'drop-cap--lombardic');
-    markers.forEach((marker) => marker.classList.add('drop-cap-number'));
+    const before = beforeFirstWord(paragraph);
+    if (before === null) continue;
+    markParagraph(paragraph, before, ['drop-cap', 'drop-cap--lombardic']);
   }
 }
 
@@ -291,9 +322,14 @@ function firstCharacter(paragraph, after = 0) {
   );
   let skipped = 0;
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    // Neither the hidden verse number nor a symbol shown as an image (such
-    // as a cross before the first word) is the text's first character.
-    if (node.parentElement?.closest('.drop-cap-number, [role="img"]')) {
+    // Neither the hidden verse number or quotation mark nor a symbol shown as
+    // an image (such as a cross before the first word) is the text's first
+    // character.
+    if (
+      node.parentElement?.closest(
+        '.drop-cap-number, .drop-cap-quote, [role="img"]'
+      )
+    ) {
       continue;
     }
     for (let i = 0; i < node.data.length; i += 1) {

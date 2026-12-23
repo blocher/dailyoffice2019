@@ -118,6 +118,44 @@ describe('markDropCap', () => {
     expect(result.querySelector('[data-line-id]')).not.toBeNull();
   });
 
+  it.each([
+    ['<p>"Behold, I send</p>', '"', 'Behold, I send'],
+    ['<p>“‘Behold, I send</p>', '“‘', 'Behold, I send'],
+    ['<p>“ ‘Behold, I send</p>', '“‘', 'Behold, I send'],
+    ['<p>(Now the man Moses</p>', '(', 'Now the man Moses'],
+    ['<p>¿Quién subirá</p>', '¿', 'Quién subirá'],
+    ['<p>「你們來看</p>', '「', '你們來看'],
+    // The mark apart from the words, as in the red-letter ESV.
+    ['<p>“<span class="woc">Let not</span></p>', '“', 'Let not'],
+    [
+      '<p><sup class="versenum">3 </sup>“<b>Blessed are</b></p>',
+      '“',
+      'Blessed are',
+    ],
+  ])('sets aside the marks that open %s', (html, mark, words) => {
+    const result = parse(markDropCap(html));
+    const paragraph = result.querySelector('p');
+    expect(paragraph.classList).toContain('drop-cap--woodcut');
+    expect(paragraph.dataset.openingQuote).toBe(mark);
+    expect(result.textContent).toBe(parse(html).textContent);
+    result
+      .querySelectorAll('.drop-cap-quote, .drop-cap-number')
+      .forEach((hidden) => hidden.remove());
+    expect(result.textContent).toBe(words);
+  });
+
+  it('sets aside the quotation mark of a later paragraph', () => {
+    const result = parse(
+      markDropCap('<p>And he said,</p><p>“Who are you?” And she said</p>')
+    );
+    const [first, second] = result.querySelectorAll('p');
+    expect(first.dataset.openingQuote).toBeUndefined();
+    expect(second.classList).toContain('drop-cap--lombardic');
+    expect(second.dataset.openingQuote).toBe('“');
+    // Only the opening mark: the closing one stays in the text.
+    expect(second.querySelectorAll('.drop-cap-quote')).toHaveLength(1);
+  });
+
   it('leaves text without paragraphs alone', () => {
     const iframe =
       '<iframe src="https://www.esv.org/audio-player/John%201"></iframe>';
@@ -527,6 +565,18 @@ describe('makeRoomBesideInitials', () => {
       '<p class="drop-cap" data-top="0" data-left="0">' +
         '<span role="img" aria-label="sign of the cross">✠</span>' +
         'O come, let us sing</p>'
+    );
+    makeRoomBesideInitials(root);
+    const third = root.querySelectorAll('p')[2];
+    expect(third.style.textIndent).toBe('0px');
+    expect(third.style.paddingInlineStart).toBe('35px');
+  });
+
+  it('measures from the first word, past a quotation mark set aside', () => {
+    const root = layout(
+      '3',
+      '<p class="drop-cap" data-top="0" data-left="0" data-opening-quote="“">' +
+        '<span class="drop-cap-quote">“</span>O come, let us sing</p>'
     );
     makeRoomBesideInitials(root);
     const third = root.querySelectorAll('p')[2];

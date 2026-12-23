@@ -244,8 +244,27 @@
   letter-spacing: 0.04em;
 }
 
-:is(#main, .book) .drop-cap-number {
+:is(#main, .book) :is(.drop-cap-number, .drop-cap-quote) {
   display: none;
+}
+
+/* A quotation mark before the initial hangs in the margin at the size of the
+   text; ::first-letter would enlarge it with the letter. It is drawn after
+   the text, not placed before it, because Safari finds no first letter when
+   the words that follow a positioned element are wrapped for the audio
+   player. */
+:is(#main, .book) :is(p, .poetry).drop-cap[data-opening-quote] {
+  position: relative;
+}
+
+:is(#main, .book) :is(p, .poetry).drop-cap[data-opening-quote]::after {
+  content: attr(data-opening-quote);
+  position: absolute;
+  top: 0;
+  right: 100%;
+  margin-right: 0.1em;
+  text-indent: 0;
+  white-space: nowrap;
 }
 
 /* Versicles sit one to a row beside "Officiant" and "People", so the
