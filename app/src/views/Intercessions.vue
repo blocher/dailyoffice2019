@@ -6,9 +6,9 @@
       <p class="page-lede">
         People and needs to pray for. They appear under Intercessions,
         Thanksgivings, and Praise in Morning and Evening Prayer (after the Great
-        Litany when it is said), after the collects in Midday Prayer and
-        Compline, and in the intercessions of Family Prayer: in every office, or
-        only the ones you choose.
+        Litany when it is said, before its closing prayers), after the collects
+        in Midday Prayer and Compline, and in the intercessions of Family
+        Prayer: in every office, or only the ones you choose.
       </p>
     </header>
 

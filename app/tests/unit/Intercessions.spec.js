@@ -351,6 +351,62 @@ describe('in the office', () => {
     );
   });
 
+  // The Litany's own ending, in the same section, as the API sends it.
+  const rubric = (content) => ({ line_type: 'rubric', content });
+  const leader = (content) => ({ line_type: 'leader', content });
+  const amen = { line_type: 'congregation', content: 'Amen.' };
+  const speaker = { line_type: 'speaker', content: 'For the audio only' };
+  const chrysostom = leader('Almighty God, you have given us grace');
+  const grace = leader('The grace of our Lord Jesus Christ');
+  const supplicationEnds = rubric(
+    'The Supplication may end here, or may conclude with the prayer of St. John Chrysostom and the Grace.'
+  );
+  const litanyEnds = rubric(
+    'The Officiant may add other prayers, and may end the Litany, saying'
+  );
+  const chrysostomHeading = {
+    line_type: 'heading',
+    content: 'A Prayer of St. John Chrysostom',
+  };
+  it.each([
+    [
+      'the Supplication, Chrysostom and the Grace',
+      [supplicationEnds, chrysostom, amen, grace, amen],
+      ['The Supplication may end here', 'you have given us grace', 'The grace'],
+    ],
+    [
+      'the Litany, Chrysostom and the Grace',
+      [litanyEnds, chrysostomHeading, chrysostom, amen, grace],
+      ['may end the Litany', 'A Prayer of St. John Chrysostom', 'The grace'],
+    ],
+    [
+      'the Litany and the Grace alone',
+      [litanyEnds, grace],
+      ['may end the Litany', 'The grace'],
+    ],
+    ['the Supplication alone', [], []],
+  ])('comes before the closing prayers of %s', (_, ending, after) => {
+    addIntercession({ name: 'Mom' });
+    const text = mountWith(OfficeLines, {
+      modules: [
+        {
+          name: 'Great Litany',
+          lines: [
+            { line_type: 'heading', content: 'The Great Litany' },
+            speaker,
+            leader('Last collect of the Litany'),
+            ...ending,
+          ],
+        },
+      ],
+      intercessionsDate: MONDAY,
+    }).text();
+    expect(text.match(/My intercessions/g)).toHaveLength(1);
+    expect(
+      order(text, 'Last collect of the Litany', 'My intercessions', ...after)
+    ).toBe(true);
+  });
+
   // As the API sends them (module names stay the same in Spanish).
   const prayers = {
     name: 'Prayers',
