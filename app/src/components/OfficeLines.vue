@@ -79,15 +79,15 @@ const props = defineProps({
 
 const NO_DROP_CAPS = new Set();
 
-// Speaker lines are for the audio only. With drop caps on, each psalm,
+// Speaker lines are for the audio only. With initials on, each psalm,
 // canticle, prayer and set of versicles opens with one (see
 // helpers/dropCap.js): a woodcut initial for each psalm, reading, canticle,
-// creed, confession and run of prayers, a Lombardic one for the rest.
+// creed, confession and run of prayers, a Lombardic one for the rest. Psalms
+// and canticles that have a painted initial open with that instead.
 const shownModules = computed(() => {
   const shown = props.modules.map((module) => {
-    const lines = markPaintedTitles(
-      module.lines.filter((l) => l.line_type !== 'speaker')
-    );
+    const spoken = module.lines.filter((l) => l.line_type !== 'speaker');
+    const lines = displayState.dropCaps ? markPaintedTitles(spoken) : spoken;
     return {
       name: module.name,
       lines,

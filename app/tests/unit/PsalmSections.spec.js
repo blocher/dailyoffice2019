@@ -1,8 +1,9 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import Psalm from '../../src/views/Psalm.vue';
 import OfficeSubheading from '../../src/components/OfficeSubheading.vue';
 import UiKit from '../../src/ui';
+import { displayState } from '../../src/helpers/displayPreferences';
 
 const { getItemMock } = vi.hoisted(() => ({ getItemMock: vi.fn() }));
 
@@ -57,16 +58,17 @@ async function mountPsalm(traditional) {
   return wrapper;
 }
 
+afterEach(() => {
+  displayState.dropCaps = false;
+});
+
 describe('Psalm 119 sections', () => {
   it.each([false, true])(
     'heads a section with its letter, apart from the verse (traditional: %s)',
     async (traditional) => {
       const wrapper = await mountPsalm(traditional);
       const headings = wrapper.findAll('.psalm-text h4');
-      expect(headings.map((h) => h.text())).toEqual([
-        'In quo corrigit?',
-        'Beth',
-      ]);
+      expect(headings.map((h) => h.text())).toEqual(['Beth']);
       const text = wrapper.find('.psalm-text').text();
       // Above verse 9, after verse 8.
       expect(text.indexOf('Beth')).toBeGreaterThan(
@@ -75,6 +77,13 @@ describe('Psalm 119 sections', () => {
       expect(text.indexOf('Beth')).toBeLessThan(text.indexOf('irst half 9'));
     }
   );
+
+  it('adds the Latin title of a section when initials are on', async () => {
+    displayState.dropCaps = true;
+    const wrapper = await mountPsalm(false);
+    const headings = wrapper.findAll('.psalm-text h4');
+    expect(headings.map((h) => h.text())).toEqual(['In quo corrigit?', 'Beth']);
+  });
 
   it('sets an office psalm section line as a section heading', () => {
     const section = mount(OfficeSubheading, {

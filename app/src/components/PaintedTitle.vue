@@ -3,8 +3,8 @@
   from the Lewis Psalter (Paris, about 1220-1245), with a small scene inside
   it, that links to its page of the manuscript. The letters belong to the
   Latin words, so they stand here and not at the English text. Without a
-  picture (see helpers/paintedInitials.js), or when it can't be loaded, the
-  title stands alone.
+  picture (see helpers/paintedInitials.js), when it can't be loaded, or with
+  the Initials setting off, the title stands alone.
 -->
 <template>
   <div v-if="initial" class="painted-title">
@@ -37,6 +37,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { displayState } from '@/helpers/displayPreferences';
 import { paintedInitial } from '@/helpers/paintedInitials';
 
 const SCANS = 'https://openn.library.upenn.edu/Data/0023/html/lewis_e_185.html';
@@ -59,7 +60,9 @@ watch(
 );
 
 const initial = computed(() =>
-  failed.value ? null : paintedInitial(props.picture, props.title)
+  displayState.dropCaps && !failed.value
+    ? paintedInitial(props.picture, props.title)
+    : null
 );
 // The tooltip, and what screen readers call the link: the library's name for
 // the letter (the scribe's J is an I), what it shows, and where it is.

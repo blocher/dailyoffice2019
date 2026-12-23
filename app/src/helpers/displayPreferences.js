@@ -3,7 +3,7 @@
   ===================
   Theme, text size, reading face, rubric style, the margin contents,
   whether audio controls show, whether psalms are pointed for chant, and
-  whether readings and psalms open with a drop cap. One
+  whether texts open with initials (dropCaps). One
   reactive store shared by the header's Display panel, the Settings page, and
   the office page, so a change in one place shows everywhere at once.
   Values persist through DynamicStorage under the same keys the app has
@@ -320,7 +320,7 @@ export async function setChantMode(enabled) {
   );
 }
 
-/** Open each scripture reading and psalm with a drop cap. */
+/** Open psalms, readings and prayers with initials: the Initials setting. */
 export async function setDropCaps(enabled) {
   displayState.dropCaps = Boolean(enabled);
   await DynamicStorage.setItem(

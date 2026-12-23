@@ -1,8 +1,9 @@
 import { readdirSync } from 'node:fs';
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import PaintedTitle from '../../src/components/PaintedTitle.vue';
 import OfficeLines from '../../src/components/OfficeLines.vue';
+import { displayState } from '../../src/helpers/displayPreferences';
 import {
   canticlePicture,
   markPaintedTitles,
@@ -19,6 +20,13 @@ const mountTitle = (picture, title) =>
   mount(PaintedTitle, {
     props: { picture: String(picture), title, titleClass: 'page-lede' },
   });
+
+beforeEach(() => {
+  displayState.dropCaps = true;
+});
+afterEach(() => {
+  displayState.dropCaps = false;
+});
 
 describe('PaintedTitle', () => {
   it('opens the Latin title with its painted initial and links to its page', () => {
@@ -71,6 +79,14 @@ describe('PaintedTitle', () => {
     const wrapper = mountTitle(100, 'Jubilate Deo');
     expect(wrapper.find('img').exists()).toBe(false);
     expect(wrapper.text()).toBe('Jubilate Deo');
+  });
+
+  it('shows the title alone with the Initials setting off', async () => {
+    const wrapper = mountTitle(130, 'De profundis');
+    displayState.dropCaps = false;
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('img').exists()).toBe(false);
+    expect(wrapper.text()).toBe('De profundis');
   });
 
   it('shows the whole title when the picture cannot be loaded', async () => {
@@ -134,6 +150,18 @@ describe('the psalms of an office', () => {
       'In quo corrigit?',
       'Beth',
     ]);
+  });
+
+  it('are as the server sends them with the Initials setting off', () => {
+    displayState.dropCaps = false;
+    const wrapper = mountLines(
+      heading('Psalm 119:105-128'),
+      subheading('Beati immaculati'),
+      section('Nun'),
+      section('Samekh')
+    );
+    expect(pictures(wrapper)).toEqual([]);
+    expect(headings(wrapper)).toEqual(['Beati immaculati', 'Nun', 'Samekh']);
   });
 
   it('begin with the title of the first section they have', () => {

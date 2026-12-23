@@ -106,15 +106,16 @@
 
     <section class="display-row display-row--inline">
       <div class="display-row__copy">
-        <h3 class="display-row__label">Drop caps</h3>
+        <h3 class="display-row__label">Initials</h3>
         <p class="display-row__hint">
-          Open each reading and psalm with a red initial and its first line in
-          small capitals, as in a printed breviary.
+          Open each psalm, canticle, reading and prayer with a large initial, as
+          in old prayer books: letters painted in a medieval psalter, woodcuts,
+          and red capitals.
         </p>
       </div>
       <UiSwitch
         :model-value="state.dropCaps"
-        label="Open readings and psalms with a drop cap"
+        label="Open psalms, readings and prayers with initials"
         @update:model-value="setDropCaps"
       />
     </section>

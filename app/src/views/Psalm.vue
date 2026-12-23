@@ -364,7 +364,7 @@ export default {
     showChant() {
       return this.display.chantMode && this.hasChant && !this.traditional;
     },
-    // With drop caps on, the psalm opens with one at its first verse, unless
+    // With initials on, the psalm opens with one at its first verse, unless
     // that verse's number is the chant player's "play from here" button.
     dropCapVerse() {
       if (!this.display.dropCaps) return null;
@@ -420,7 +420,8 @@ export default {
     },
     // The first section's title is the psalm's own, at the top of the page.
     sectionTitle(verse) {
-      return verse.number === 1 ? null : psalmSection(verse.section_heading);
+      if (!this.display.dropCaps || verse.number === 1) return null;
+      return psalmSection(verse.section_heading);
     },
     setVerseRef(number, el) {
       if (el) this.verseRefs[number] = el;
