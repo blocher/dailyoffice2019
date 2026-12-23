@@ -143,6 +143,14 @@
   display: none;
 }
 
+/* A paragraph shorter than its initial (a line of dialogue) grows to hold
+   it, so the initial doesn't hang into the next paragraph and run into that
+   one's own. So does the opening paragraph when an initial follows it. */
+:is(#main, .book) p.drop-cap--lombardic,
+:is(#main, .book) p.drop-cap:has(+ p.drop-cap--lombardic) {
+  display: flow-root;
+}
+
 /* Congregational text: semibold, as in the printed book. */
 :is(#main, .book) :is(strong, b) {
   font-weight: 600;
