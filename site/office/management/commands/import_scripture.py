@@ -70,22 +70,15 @@ class Command(BaseCommand):
             if not passage:
                 continue
 
-            count = passage.count(":")
-            if count > 1:
-                citations.append(f"{book} {passage}")
-            else:
-                if ":" in passage:
-                    try:
-                        chapter, verses = passage.split(":")
-                    except ValueError as e:
-                        print("ERROR", original_passage)
-                        raise (e)
-                else:
-                    verses = passage
-                if chapter:
-                    citations.append(f"{book} {chapter}:{verses}")
-                else:
-                    citations.append(f"{book} {verses}")
+            start, _, end = passage.partition("-")
+            if ":" in start:
+                chapter = start.split(":")[0]
+            elif chapter:
+                # "10-15" after "Joshua 4:19-5:1" and "13-2:8" after "Amos 1:1-5": verses of the last chapter named.
+                passage = f"{chapter}:{passage}"
+            citations.append(f"{book} {passage}")
+            if ":" in end:
+                chapter = end.split(":")[0]
         return citations
 
     CJK_RE = re.compile(
