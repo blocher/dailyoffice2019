@@ -1987,12 +1987,13 @@ class FamilyMorningPsalm(Module):
     def get_lines(self):
         language_style = self.office.settings["language_style"]
         gloria_patri = "gloria_patri_traditional" if language_style == "traditional" else "gloria_patri"
+        psalm_translation = self.office.settings["psalm_translation"]
         psalm_style = self.office.settings["psalm_style"]
         return (
             get_psalms(
                 "51:10-12",
                 api=True,
-                language_style=language_style,
+                language_style=psalm_translation,
                 headings=psalm_style,
                 display_language=self.language,
             )
@@ -2007,12 +2008,13 @@ class FamilyMiddayPsalm(Module):
     def get_lines(self):
         language_style = self.office.settings["language_style"]
         gloria_patri = "gloria_patri_traditional" if language_style == "traditional" else "gloria_patri"
+        psalm_translation = self.office.settings["psalm_translation"]
         psalm_style = self.office.settings["psalm_style"]
         return (
             get_psalms(
                 "113:1-4",
                 api=True,
-                language_style=language_style,
+                language_style=psalm_translation,
                 headings=psalm_style,
                 display_language=self.language,
             )
@@ -2027,10 +2029,11 @@ class FamilyCloseOfDayPsalm(Module):
     def get_lines(self):
         language_style = self.office.settings["language_style"]
         gloria_patri = "gloria_patri_traditional" if language_style == "traditional" else "gloria_patri"
+        psalm_translation = self.office.settings["psalm_translation"]
         psalm_style = self.office.settings["psalm_style"]
         return (
             get_psalms(
-                "134", api=True, language_style=language_style, headings=psalm_style, display_language=self.language
+                "134", api=True, language_style=psalm_translation, headings=psalm_style, display_language=self.language
             )
             + [Line("", "spacer")]
             + self._ftl(gloria_patri)
