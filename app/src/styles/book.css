@@ -244,3 +244,80 @@
 :is(#main, .book) p.drop-cap--dialogue .sign-of-the-cross--leading {
   margin-top: 0;
 }
+
+/* Chrome lets the lines beside an initial run over it when a float comes
+   before it (seen with Caslon). There the cross leaves the flow, and the
+   initial's own margin makes room for it. */
+@supports (initial-letter: 2) {
+  :is(#main, .book) p.drop-cap:not(.drop-cap--dialogue) {
+    position: relative;
+  }
+
+  :is(#main, .book)
+    p.drop-cap:not(.drop-cap--dialogue)
+    .sign-of-the-cross--leading {
+    float: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  :is(#main, .book)
+    p.drop-cap:not(.drop-cap--dialogue):has(
+      .sign-of-the-cross--leading
+    )::first-letter {
+    margin-left: 1.1em;
+  }
+}
+
+/* Safari finds no first letter in a line whose words are wrapped for the
+   audio player when a cross comes before them. There the cross is drawn
+   after the text instead, in the same place. (Only Safari knows the prefixed
+   property. The build adds the prefix to the test above, so Safari gets those
+   rules too; these outrank them.) */
+@supports (-webkit-initial-letter: 2) {
+  :is(#main, .book) p.drop-cap:has(.sign-of-the-cross--leading) {
+    position: relative;
+  }
+
+  :is(#main, .book)
+    p.drop-cap:has(.sign-of-the-cross--leading)
+    .sign-of-the-cross--leading {
+    display: none;
+  }
+
+  /* Drops the space left at the start of a canticle's bold text, which would
+     hide the first letter too. */
+  :is(#main, .book) p.drop-cap:has(.sign-of-the-cross--leading) > strong {
+    display: contents;
+  }
+
+  :is(#main, .book)
+    p.drop-cap:has(> strong .sign-of-the-cross--leading)::first-line {
+    font-weight: 600;
+  }
+
+  :is(#main, .book) p.drop-cap:has(.sign-of-the-cross--leading)::after {
+    content: '✠';
+    content: '✠' / 'sign of the cross';
+    position: absolute;
+    top: 0.5lh;
+    left: 0;
+    color: var(--season-red);
+    font-weight: normal;
+    text-indent: 0;
+  }
+
+  :is(#main, .book)
+    p:is(.drop-cap--woodcut, .drop-cap--dialogue):has(
+      .sign-of-the-cross--leading
+    )::after {
+    top: 1lh;
+  }
+
+  /* ".drop-cap" is repeated to outrank the woodcut's own margin. */
+  :is(#main, .book)
+    p.drop-cap.drop-cap:has(.sign-of-the-cross--leading)::first-letter {
+    margin-left: 1.1em;
+  }
+}
