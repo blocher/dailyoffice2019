@@ -3,6 +3,7 @@
     <div
       v-for="(line, index) in shownLines(module)"
       :key="`${index}-${line.content}`"
+      :class="{ 'beside-initial': line.beside }"
     >
       <OfficeHeading v-if="line.line_type === 'heading'" :line="line" />
       <OfficeSubheading v-if="line.line_type === 'subheading'" :line="line" />

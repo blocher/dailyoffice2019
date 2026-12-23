@@ -11,8 +11,7 @@
           {{ psalm ? `Psalm ${psalm.number}` : 'Psalm' }}
         </h1>
         <PaintedTitle
-          v-if="psalm && psalm.latin_title"
-          :picture="String(psalm.number)"
+          v-if="psalm && psalm.latin_title && !painted"
           :title="psalm.latin_title"
           title-class="page-lede"
         />
@@ -169,7 +168,19 @@
 
       <!-- The psalm, set like the printed book -->
       <div id="main" class="book psalm-text">
-        <div v-if="!traditional">
+        <!-- A painted initial opens the text, which runs up beside it (except
+             when pointed for chant). -->
+        <div v-if="painted" :class="{ 'beside-initial': !showChant }">
+          <PaintedTitle
+            :picture="String(psalm.number)"
+            :title="psalm.latin_title"
+            title-class="page-lede"
+          />
+        </div>
+        <div
+          v-if="!traditional"
+          :class="{ 'beside-initial': painted && !showChant }"
+        >
           <span v-for="verse in psalm.verses" :key="verse.number">
             <h4
               v-if="verse.section_heading && verse.first_half"
@@ -211,7 +222,7 @@
             </span>
           </span>
         </div>
-        <div v-if="traditional">
+        <div v-if="traditional" :class="{ 'beside-initial': painted }">
           <span v-for="verse in psalm.verses" :key="verse.number">
             <h4
               v-if="verse.section_heading && verse.first_half_tle"
@@ -272,6 +283,7 @@ import Loading from '@/components/Loading.vue';
 import PaintedTitle from '@/components/PaintedTitle.vue';
 import PointingEditor from '@/components/PointingEditor.vue';
 import { displayState, setChantMode } from '@/helpers/displayPreferences';
+import { paintedInitial } from '@/helpers/paintedInitials';
 import { DynamicStorage } from '@/helpers/storage';
 
 export default {
@@ -332,6 +344,10 @@ export default {
     this.loading = false;
   },
   computed: {
+    painted() {
+      const { number, latin_title: title } = this.psalm || {};
+      return Boolean(paintedInitial(number, title));
+    },
     hasChant() {
       return Boolean(this.psalm?.verses?.some((verse) => verse.chant));
     },

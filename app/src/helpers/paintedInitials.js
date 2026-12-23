@@ -52,11 +52,17 @@ export function paintedInitial(picture, title) {
 
 const PSALM_HEADING = /^(?:Psalm|Salmo|詩篇) (\d+)(?::|$)/;
 
+// What ends the text that may stand beside a painted initial: the blank line
+// before the Gloria Patri, a citation, the next title, or a block of HTML.
+const ENDS_TEXT = ['heading', 'spacer', 'citation', 'html', 'audio'];
+
 /**
  * Name the picture for each Latin title among an office's lines: a canticle's
- * heading, and the subheading right after "Psalm 23".
+ * heading, and the subheading right after "Psalm 23". Such a title and the
+ * text under it are marked `beside`, since they stand beside the picture.
  */
 export function markPaintedTitles(lines) {
+  let beside = false;
   return lines.map((line, index) => {
     let picture = null;
     if (line.line_type === 'heading') {
@@ -68,6 +74,12 @@ export function markPaintedTitles(lines) {
     ) {
       picture = PSALM_HEADING.exec(lines[index - 1].content)?.[1];
     }
-    return picture ? { ...line, picture } : line;
+    if (paintedInitial(picture, line.content)) beside = true;
+    else if (ENDS_TEXT.includes(line.line_type)) beside = false;
+    return {
+      ...line,
+      ...(picture && { picture }),
+      ...(beside && { beside }),
+    };
   });
 }

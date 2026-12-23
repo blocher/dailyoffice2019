@@ -102,6 +102,63 @@
   text-align: start;
 }
 
+/* The text under a painted initial runs up beside it, as in the manuscript.
+   #main is the page; the book view's narrow columns keep the title on its
+   own. A verse is a block of its own, to keep its indents beside the picture
+   and not to drop under it partway. */
+#main .beside-initial .painted-title {
+  display: block;
+  margin-bottom: 0;
+}
+
+#main .beside-initial .painted-title__link {
+  float: left;
+  margin: 0.2rem var(--space-3) 0 0;
+}
+
+#main .beside-initial p:is(.hangingIndent, .hanging-indent, .indent) {
+  display: flow-root;
+  margin-left: 0;
+  padding-left: 1em;
+}
+
+#main .beside-initial + :not(.beside-initial) {
+  clear: left;
+}
+
+#main :has(> .beside-initial:last-child)::after {
+  content: '';
+  display: block;
+  clear: left;
+}
+
+/* On a phone only the letter I, a narrow strip, leaves room for the text. */
+@media (max-width: 40rem) {
+  #main
+    .beside-initial
+    .painted-title:not(:has(.painted-title__initial--tall)) {
+    display: flow-root;
+    margin-bottom: 1rem;
+  }
+}
+
+@media (min-width: 40.01rem) {
+  /* As tall as the title and two verses of two lines each, at any text size, so
+     that the third verse starts under it. A canticle's title takes more room. */
+  #main
+    .beside-initial
+    .painted-title__initial:not(.painted-title__initial--tall) {
+    height: calc(5em * var(--leading-prose) - 1rem);
+  }
+
+  #main
+    .beside-initial
+    .painted-title:has(h2)
+    .painted-title__initial:not(.painted-title__initial--tall) {
+    height: calc(5em * var(--leading-prose) - 0.5rem);
+  }
+}
+
 /* The letters heading the sections of Psalm 119 (Aleph, Beth, ...) */
 :is(#main, .book) h4.psalm-section {
   margin: 1.4em 0 0;

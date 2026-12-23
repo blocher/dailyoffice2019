@@ -85,6 +85,29 @@ describe('the psalms of an office', () => {
     expect(wrapper.findAll('h4')[0].text()).toBe('Sixty Day Cycle');
   });
 
+  it('run their text up beside the initial, as far as the Gloria', () => {
+    const verse = { line_type: 'leader', content: 'Out of the deep *' };
+    const spacer = { line_type: 'spacer', content: '' };
+    const beside = (...lines) =>
+      markPaintedTitles(lines).map((line) => Boolean(line.beside));
+    expect(
+      beside(heading('Psalm 130'), subheading('De profundis'), verse, spacer, {
+        ...verse,
+        content: 'Glory be to the Father *',
+      })
+    ).toEqual([false, true, true, false, false]);
+    // Psalm 100 has no initial, so nothing stands beside one.
+    expect(
+      beside(heading('Psalm 100'), subheading('Jubilate Deo'), verse)
+    ).toEqual([false, false, false]);
+    const wrapper = mountLines(
+      heading('Psalm 130'),
+      subheading('De profundis'),
+      verse
+    );
+    expect(wrapper.findAll('.beside-initial')).toHaveLength(2);
+  });
+
   it('keep a title that the picture is not the first letter of', () => {
     const wrapper = mountLines(heading('Psalm 130'), subheading('Another'));
     expect(wrapper.find('img').exists()).toBe(false);
