@@ -8,9 +8,12 @@
             The Canticles
           </router-link>
         </p>
-        <h1 class="page-title">
-          {{ canticle ? canticle.latin_name : 'Canticle' }}
-        </h1>
+        <PaintedTitle
+          :picture="canticlePicture(canticle?.latin_name)"
+          :title="canticle ? canticle.latin_name : 'Canticle'"
+          tag="h1"
+          title-class="page-title"
+        />
         <p v-if="canticle" class="page-lede">{{ canticle.english_name }}</p>
       </div>
 
@@ -128,8 +131,10 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useStore } from 'vuex';
+import PaintedTitle from '@/components/PaintedTitle.vue';
 import Loading from '@/components/Loading.vue';
 import OfficeLines from '@/components/OfficeLines.vue';
+import { canticlePicture } from '@/helpers/paintedInitials';
 import PageNotFound from '@/views/PageNotFound.vue';
 import {
   buildAppointments,

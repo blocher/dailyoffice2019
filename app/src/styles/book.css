@@ -82,6 +82,31 @@
   padding: 0.5rem 0;
 }
 
+/* A Latin title beside its painted initial (PaintedTitle.vue) */
+:is(#main, .book) .painted-title :is(h2, h4.subheading) {
+  margin: 0;
+  padding: 0;
+  text-align: start;
+}
+
+:is(#main, .book) .painted-title {
+  margin: 0.5rem 0 1rem;
+}
+
+:is(#main, .book) .painted-title:has(h2) {
+  margin-top: 2rem;
+}
+
+:is(#main, .book) .painted-title__source {
+  margin-top: 0.2em;
+  font-size: 0.72em;
+  line-height: 1.35;
+}
+
+:is(#main, .book) .painted-title__source a {
+  color: var(--ink-soft);
+}
+
 /* The letters heading the sections of Psalm 119 (Aleph, Beth, ...) */
 :is(#main, .book) h4.psalm-section {
   margin: 1.4em 0 0;

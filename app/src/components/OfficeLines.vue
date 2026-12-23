@@ -1,9 +1,7 @@
 <template>
   <div v-for="module in modules" :key="module.name">
     <div
-      v-for="(line, index) in module.lines.filter(
-        (l) => l.line_type !== 'speaker'
-      )"
+      v-for="(line, index) in shownLines(module)"
       :key="`${index}-${line.content}`"
     >
       <OfficeHeading v-if="line.line_type === 'heading'" :line="line" />
@@ -46,6 +44,7 @@ import OfficeLeaderDialogue from '@/components/OfficeLeaderDialogue.vue';
 import OfficeRubric from '@/components/OfficeRubric.vue';
 import OfficeSpacer from '@/components/OfficeSpacer.vue';
 import OfficeSubheading from '@/components/OfficeSubheading.vue';
+import { markPaintedTitles } from '@/helpers/paintedInitials';
 
 /*
   The lines of an office, drawn with the book styles. Used by the office
@@ -54,4 +53,8 @@ import OfficeSubheading from '@/components/OfficeSubheading.vue';
 defineProps({
   modules: { type: Array, default: () => [] },
 });
+
+// Speaker lines are for the audio only.
+const shownLines = (module) =>
+  markPaintedTitles(module.lines.filter((l) => l.line_type !== 'speaker'));
 </script>

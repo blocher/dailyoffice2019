@@ -1,20 +1,21 @@
-"""Build the painted initials that open each psalm's Latin title.
+"""Build the painted initials that open the psalms' and canticles' Latin titles.
 
 The initials are cut from the Lewis Psalter (Paris, about 1220-1245), Free
 Library of Philadelphia, Lewis E 185, which opens each psalm with a small
-scene inside the first letter of its Latin text. The scans are in the public
+scene inside the first letter of its Latin text, and the canticles and litany
+that follow the psalms in the same way. The scans are in the public
 domain (Public Domain Mark 1.0):
 https://openn.library.upenn.edu/Data/0023/html/lewis_e_185.html
 
 psalm-initials.json, beside this file, says where each one is. Its keys are
-the psalm numbers of the prayer book; "vulgate" is the psalm's number in the
+the psalm numbers of the prayer book, or the names of the other texts; "vulgate" is the psalm's number in the
 manuscript, and "box" is top, left, bottom, right in pixels of the page's
 1800-pixel-high web scan. Psalms 10 and 115 have none (the Latin text joins
 them to the psalms before), nor has 100, whose initial was never painted.
 Entries with "left_out" are not made, for the reason given there.
 
 Usage (needs pip install pillow):
-    python scripts/make-psalm-initials.py public/psalm-initials [number ...]
+    python scripts/make-psalm-initials.py public/psalm-initials [name ...]
 
 The full-size scans are uncompressed TIFFs of 92 MB, so only the rows that
 hold each initial are downloaded (about 10 MB each). Files already in the

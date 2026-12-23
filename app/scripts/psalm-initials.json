@@ -145,5 +145,14 @@
   "147": {"latin": "Laudate Dominum", "vulgate": 146, "folio": "171v", "page": "0347", "box": [848, 643, 1004, 832]},
   "148": {"latin": "Laudate Dominum", "vulgate": 148, "folio": "172v", "page": "0349", "box": [1058, 627, 1217, 792]},
   "149": {"latin": "Cantate Domino", "vulgate": 149, "folio": "173v", "page": "0351", "box": [483, 636, 658, 840]},
-  "150": {"latin": "Laudate Dominum", "vulgate": 150, "folio": "174r", "page": "0352", "box": [445, 119, 618, 291]}
+  "150": {"latin": "Laudate Dominum", "vulgate": 150, "folio": "174r", "page": "0352", "box": [445, 119, 618, 291]},
+  "ego-dixi": {"latin": "Ego dixi", "folio": "174v", "page": "0353", "box": [850, 637, 1024, 814]},
+  "cantemus-domino": {"latin": "Cantemus Domino", "folio": "176v", "page": "0357", "box": [670, 612, 841, 794]},
+  "benedicite": {"latin": "Benedicite, omnia opera Domini", "folio": "183r", "page": "0370", "box": [733, 118, 903, 307]},
+  "te-deum": {"latin": "Te Deum laudamus", "folio": "184r", "page": "0372", "box": [994, 173, 1179, 346]},
+  "benedictus": {"latin": "Benedictus", "folio": "185r", "page": "0374", "box": [1092, 154, 1280, 353]},
+  "magnificat": {"latin": "Magnificat", "folio": "186r", "page": "0376", "box": [317, 158, 493, 352]},
+  "nunc-dimittis": {"latin": "Nunc dimittis", "folio": "186v", "page": "0377", "box": [253, 610, 426, 813]},
+  "quicumque": {"latin": "Quicumque vult", "folio": "186v", "page": "0377", "box": [629, 631, 796, 829]},
+  "kyrie": {"latin": "Kyrie eleison", "folio": "188v", "page": "0381", "box": [951, 628, 1280, 842]}
 }
