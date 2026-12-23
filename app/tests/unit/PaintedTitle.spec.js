@@ -30,15 +30,13 @@ describe('PaintedTitle', () => {
       'e profundis'
     );
     expect(wrapper.get('.page-lede').text()).toBe('De profundis');
-    // What it shows is told to screen readers only.
-    expect(wrapper.get('img').attributes('alt')).toBe(
-      'Jonah climbs out of the whale'
-    );
-    expect(wrapper.text()).not.toContain('Jonah');
-    expect(wrapper.get('a').text()).toBe('Lewis Psalter, fol. 159r');
-    expect(wrapper.get('a').attributes('href')).toMatch(
-      /lewis_e_185\.html#a159r$/
-    );
+    // The picture is the link; what it is stands only in the tooltip.
+    const about = 'Jonah climbs out of the whale. Lewis Psalter, fol. 159r';
+    const link = wrapper.get('a:has(img)');
+    expect(wrapper.text()).toBe('De profundis');
+    expect(link.attributes('title')).toBe(about);
+    expect(link.get('img').attributes('alt')).toBe(about);
+    expect(link.attributes('href')).toMatch(/lewis_e_185\.html#a159r$/);
   });
 
   it('sets the letter I, a tall strip, taller than the others', () => {

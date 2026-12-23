@@ -3,6 +3,7 @@
   the Lewis Psalter (scripts/make-psalm-initials.py), which has most of the
   canticles after the psalms.
 */
+import initials from '@/data/psalmInitials.json';
 
 // By the canticle's Latin name, in small letters and without its commas. A
 // canticle that is a psalm has the psalm's picture.
@@ -38,6 +39,15 @@ export function canticlePicture(latinName) {
     .replace(/[^a-z ]/g, '')
     .trim();
   return CANTICLES[name] || null;
+}
+
+/**
+ * A picture's details, or null if it can't open this title: the picture
+ * stands for the title's first letter, so it must be that one.
+ */
+export function paintedInitial(picture, title) {
+  const found = initials[picture];
+  return found && found.letter === title?.[0] ? found : null;
 }
 
 const PSALM_HEADING = /^(?:Psalm|Salmo|詩篇) (\d+)(?::|$)/;

@@ -97,14 +97,9 @@
   margin-top: 2rem;
 }
 
-:is(#main, .book) .painted-title__source {
-  margin-top: 0.2em;
-  font-size: 0.72em;
-  line-height: 1.35;
-}
-
-:is(#main, .book) .painted-title__source a {
-  color: var(--ink-soft);
+/* A canticle's English name, on the line after, starts at the left too. */
+:is(#main, .book) div:has(> .painted-title h2) + div > h4.subheading {
+  text-align: start;
 }
 
 /* The letters heading the sections of Psalm 119 (Aleph, Beth, ...) */
