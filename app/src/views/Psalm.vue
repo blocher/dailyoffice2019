@@ -10,9 +10,11 @@
         <h1 class="page-title">
           {{ psalm ? `Psalm ${psalm.number}` : 'Psalm' }}
         </h1>
-        <p v-if="psalm && psalm.latin_title" class="page-lede">
-          {{ psalm.latin_title }}
-        </p>
+        <PsalmTitle
+          v-if="psalm && psalm.latin_title"
+          :number="psalm.number"
+          :title="psalm.latin_title"
+        />
       </div>
 
       <Loading v-if="loading" />
@@ -267,11 +269,19 @@ import ChantScore from '@/components/ChantScore.vue';
 import ChantText from '@/components/ChantText.vue';
 import Loading from '@/components/Loading.vue';
 import PointingEditor from '@/components/PointingEditor.vue';
+import PsalmTitle from '@/components/PsalmTitle.vue';
 import { displayState, setChantMode } from '@/helpers/displayPreferences';
 import { DynamicStorage } from '@/helpers/storage';
 
 export default {
-  components: { ChantPlayer, ChantScore, ChantText, Loading, PointingEditor },
+  components: {
+    ChantPlayer,
+    ChantScore,
+    ChantText,
+    Loading,
+    PointingEditor,
+    PsalmTitle,
+  },
   data() {
     return {
       display: displayState,
