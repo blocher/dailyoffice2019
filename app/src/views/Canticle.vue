@@ -273,12 +273,6 @@ watch(() => route.params.slug, setTitle);
 </script>
 
 <style scoped>
-/* The English name starts at the left under a painted title. */
-.painted-title + .page-lede {
-  margin-inline: 0;
-  text-align: start;
-}
-
 .canticle-head {
   padding-bottom: 0;
 }

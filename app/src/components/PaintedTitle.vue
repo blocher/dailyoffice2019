@@ -75,7 +75,8 @@ const source = computed(
 <style scoped>
 .painted-title {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: center;
   gap: var(--space-3);
   margin-top: var(--space-3);
   text-align: start;
@@ -94,16 +95,17 @@ const source = computed(
 .painted-title__initial {
   display: block;
   width: auto;
-  height: clamp(7rem, 36vw, 11rem);
+  height: clamp(6rem, 30vw, 9.25rem);
   border-radius: var(--radius-sm);
 }
 
 .painted-title__initial--tall {
-  height: clamp(13rem, 58vw, 18rem);
+  height: clamp(11rem, 49vw, 15rem);
 }
 
 .painted-title__words {
   min-width: 0;
+  max-width: 18rem;
 }
 
 .painted-title__latin {

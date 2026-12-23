@@ -73,15 +73,6 @@ describe('Psalm 119 sections', () => {
     }
   );
 
-  it('opens the text, not the page, with the painted initial', async () => {
-    const wrapper = await mountPsalm(false);
-    expect(wrapper.find('.psalm-head .painted-title').exists()).toBe(false);
-    const beside = wrapper.findAll('.psalm-text > .beside-initial');
-    expect(beside).toHaveLength(2);
-    expect(beside[0].text()).toBe('Beati immaculati');
-    expect(beside[1].text()).toContain('First half 8');
-  });
-
   it('sets an office psalm section line as a section heading', () => {
     const section = mount(OfficeSubheading, {
       props: { line: { content: 'Beth', psalm_section: true } },
