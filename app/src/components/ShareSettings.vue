@@ -16,6 +16,9 @@
           >Settings</router-link
         >
         page.
+        <template v-if="intercessions.items.length">
+          Your intercessions are not included.
+        </template>
       </p>
       <div class="share-link">
         <UiInput
@@ -62,6 +65,7 @@ import QrcodeVue from 'qrcode.vue';
 import { DynamicStorage } from '@/helpers/storage';
 import { fitsInQrCode } from '@/helpers/qrCapacity';
 import { createSettingsString } from '@/helpers/createSettingsString';
+import { intercessions } from '@/helpers/intercessions';
 import { panels } from '@/helpers/panels';
 import { toast } from '@/ui/feedback';
 
@@ -73,6 +77,7 @@ export default {
     return {
       canShare: false,
       shareLink: '',
+      intercessions,
       panels,
     };
   },
