@@ -13,8 +13,8 @@ vi.mock('@/helpers/storage', () => ({
 }));
 
 const PSALM = {
-  number: 134,
-  latin_title: 'Ecce nunc',
+  number: 100,
+  latin_title: 'Jubilate Deo',
   topics: [],
   chant_tone: { score: null, label: 'Tone VI', book: false },
   chant_recording: null,
@@ -35,8 +35,8 @@ const MODULES = [
     name: 'The Psalms',
     lines: [
       { content: 'The Psalms', line_type: 'heading' },
-      { content: 'Psalm 134', line_type: 'heading' },
-      { content: 'Ecce nunc', line_type: 'subheading' },
+      { content: 'Psalm 100', line_type: 'heading' },
+      { content: 'Jubilate Deo', line_type: 'subheading' },
       {
         content: 'Behold now, bless the Lord *',
         line_type: 'leader',
@@ -65,7 +65,7 @@ const MODULES = [
   },
 ];
 
-async function mountPsalm() {
+async function mountPsalm(data = PSALM) {
   const wrapper = mount(Psalm, {
     global: {
       plugins: [UiKit],
@@ -77,8 +77,8 @@ async function mountPsalm() {
         Ornament: true,
       },
       mocks: {
-        $route: { params: { number: '134' } },
-        $http: { get: vi.fn().mockResolvedValue({ data: PSALM }) },
+        $route: { params: { number: String(data.number) } },
+        $http: { get: vi.fn().mockResolvedValue({ data }) },
       },
     },
   });
@@ -145,5 +145,57 @@ describe('drop caps on psalms', () => {
     expect(opened[0].text()).toContain('Behold now 1');
     expect(opened[0].classes()).toContain('drop-cap--woodcut');
     expect(opened[0].find('sup').classes()).toContain('drop-cap-number');
+  });
+
+  it('leaves a psalm under a painted initial plain, but not its Gloria', () => {
+    displayState.dropCaps = true;
+    const lines = MODULES[0].lines.map((line) => ({
+      ...line,
+      content:
+        { 'Psalm 100': 'Psalm 134', 'Jubilate Deo': 'Ecce nunc' }[
+          line.content
+        ] || line.content,
+    }));
+    const wrapper = mount(OfficeLines, {
+      props: { modules: [{ name: 'The Psalms', lines }] },
+    });
+    expect(wrapper.find('.painted-title').exists()).toBe(true);
+    const opened = wrapper.findAll('p.drop-cap');
+    expect(opened).toHaveLength(1);
+    expect(opened[0].text()).toContain('Glory be to the Father');
+  });
+
+  it.each([
+    ['MAGNIFICAT', 0],
+    ['SURGE, ILLUMINARE', 1],
+  ])('opens %s with only one initial', (title, count) => {
+    displayState.dropCaps = true;
+    const lines = [
+      { content: title, line_type: 'heading' },
+      { content: 'A Song', line_type: 'subheading' },
+      {
+        content: 'The first line *',
+        line_type: 'congregation',
+        indented: 'hangingIndent',
+        drop_cap: true,
+      },
+    ];
+    const wrapper = mount(OfficeLines, {
+      props: { modules: [{ name: 'First Canticle', lines }] },
+    });
+    expect(wrapper.findAll('.painted-title')).toHaveLength(1 - count);
+    expect(wrapper.findAll('p.drop-cap--woodcut')).toHaveLength(count);
+    expect(wrapper.findAll('p.drop-cap')).toHaveLength(count);
+  });
+
+  it('leaves the page of a psalm with a painted initial plain', async () => {
+    displayState.dropCaps = true;
+    const wrapper = await mountPsalm({
+      ...PSALM,
+      number: 134,
+      latin_title: 'Ecce nunc',
+    });
+    expect(wrapper.find('.painted-title').exists()).toBe(true);
+    expect(wrapper.findAll('p.drop-cap')).toHaveLength(0);
   });
 });

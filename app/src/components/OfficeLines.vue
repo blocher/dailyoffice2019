@@ -65,7 +65,9 @@ import {
   keepRoomBesideInitials,
   officeDropCapLines,
   officeWoodcutLines,
+  withoutPaintedOpenings,
 } from '@/helpers/dropCap';
+import { markPaintedTitles } from '@/helpers/paintedInitials';
 
 /*
   The lines of an office, drawn with the book styles. Used by the office
@@ -83,12 +85,18 @@ const NO_DROP_CAPS = new Set();
 // creed, confession and run of prayers, a Lombardic one for the rest.
 const shownModules = computed(() => {
   const shown = props.modules.map((module) => {
-    const lines = module.lines.filter((l) => l.line_type !== 'speaker');
+    const lines = markPaintedTitles(
+      module.lines.filter((l) => l.line_type !== 'speaker')
+    );
     return {
       name: module.name,
       lines,
       dropCaps: displayState.dropCaps
-        ? officeDropCapLines(lines)
+        ? withoutPaintedOpenings(
+            officeDropCapLines(lines),
+            lines,
+            module.painted
+          )
         : NO_DROP_CAPS,
     };
   });

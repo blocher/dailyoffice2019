@@ -21,6 +21,7 @@
   server flags (canticles, creeds, collects and so on); officeWoodcutLines
   picks the openings among them that take a woodcut.
 */
+import { paintedInitial } from '@/helpers/paintedInitials';
 
 const WOODCUT = ['drop-cap', 'drop-cap--woodcut'];
 
@@ -298,6 +299,25 @@ export function officeWoodcutLines(modules) {
     }
     return woodcuts;
   });
+}
+
+/*
+  An office module's openings without those that a painted initial stands
+  over (PaintedTitle.vue): the text after such a title starts plainly, so that
+  a psalm or canticle has only the one initial. Its Gloria Patri keeps its
+  own. With `painted`, the module's text is under one from its first line.
+*/
+export function withoutPaintedOpenings(openings, lines, painted = false) {
+  const kept = new Set(openings);
+  let under = painted;
+  lines.forEach((line, index) => {
+    if (line.line_type === 'heading') under = false;
+    if (line.picture && paintedInitial(line.picture, line.content)) {
+      under = true;
+    }
+    if (under && !isDialogue(line) && !isGloria(line)) kept.delete(index);
+  });
+  return kept;
 }
 
 /*

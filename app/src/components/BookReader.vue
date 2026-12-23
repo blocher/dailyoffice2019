@@ -1676,10 +1676,11 @@ onBeforeUnmount(() => {
 
 /* Office lines are each wrapped in a div, so keep the wrapper of a heading
    with the line that follows too. */
-.reader__flow :deep(div:has(> :is(h2, h3, h4):last-child)) {
+.reader__flow :deep(div:has(> :is(h2, h3, h4, .painted-title):last-child)) {
   break-after: avoid;
 }
 
+.reader__flow :deep(.painted-title),
 .reader__flow :deep(.row),
 .reader__flow :deep(h5),
 .reader__flow :deep(img),
