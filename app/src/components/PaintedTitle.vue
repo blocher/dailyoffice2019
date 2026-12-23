@@ -20,7 +20,9 @@
     <div class="painted-title__words">
       <component :is="tag" class="painted-title__latin" :class="titleClass">
         <span lang="la" class="visually-hidden">{{ title }}</span>
-        <span lang="la" aria-hidden="true">{{ title.slice(1) }}</span>
+        <!-- Drawn by CSS, so that the title's text is here only once: the
+             office's contents and the book view read it from the page. -->
+        <span aria-hidden="true" :data-rest="title.slice(1)"></span>
       </component>
       <p class="painted-title__source">
         <a :href="`${SCANS}#a${initial.folio}`" target="_blank" rel="noopener"
@@ -96,6 +98,10 @@ const source = computed(
 .painted-title__latin {
   margin: 0;
   font-size: var(--text-lg);
+}
+
+[data-rest]::before {
+  content: attr(data-rest);
 }
 
 .painted-title__source {

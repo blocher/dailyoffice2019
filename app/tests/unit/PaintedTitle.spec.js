@@ -15,7 +15,9 @@ const { canticles } = library;
 const FOLDER = 'public/psalm-initials';
 
 const mountTitle = (picture, title) =>
-  mount(PaintedTitle, { props: { picture: String(picture), title } });
+  mount(PaintedTitle, {
+    props: { picture: String(picture), title, titleClass: 'page-lede' },
+  });
 
 describe('PaintedTitle', () => {
   it('opens the Latin title with its painted initial and links to its page', () => {
@@ -24,8 +26,10 @@ describe('PaintedTitle', () => {
       '/psalm-initials/130.webp'
     );
     // The picture is the D; screen readers hear the whole title.
-    expect(wrapper.get('[aria-hidden="true"]').text()).toBe('e profundis');
-    expect(wrapper.get('.visually-hidden').text()).toBe('De profundis');
+    expect(wrapper.get('[aria-hidden="true"]').attributes('data-rest')).toBe(
+      'e profundis'
+    );
+    expect(wrapper.get('.page-lede').text()).toBe('De profundis');
     // What it shows is told to screen readers only.
     expect(wrapper.get('img').attributes('alt')).toBe(
       'Jonah climbs out of the whale'
@@ -102,7 +106,7 @@ describe('the canticles', () => {
     expect(wrapper.get('img').attributes('src')).toBe(
       '/psalm-initials/te-deum.webp'
     );
-    expect(wrapper.get('h2 .visually-hidden').text()).toBe('TE DEUM LAUDAMUS');
+    expect(wrapper.get('h2').text()).toBe('TE DEUM LAUDAMUS');
     expect(wrapper.get('h4').text()).toBe('We Praise You, O God');
   });
 
