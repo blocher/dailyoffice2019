@@ -102,6 +102,11 @@
   text-align: start;
 }
 
+/* The title on a psalm's own page is italic, as it is in the offices. */
+:is(#main, .book) .painted-title .page-lede {
+  font-style: italic;
+}
+
 /* The text under a painted initial runs up beside it, as in the manuscript.
    #main is the page; the book view's narrow columns keep the title on its
    own. A verse is a block of its own, to keep its indents beside the picture
