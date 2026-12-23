@@ -10,7 +10,11 @@ https://openn.library.upenn.edu/Data/0023/html/lewis_e_185.html
 psalm-initials.json, beside this file, says where each one is. Its keys are
 the psalm numbers of the prayer book, or the names of the other texts; "vulgate" is the psalm's number in the
 manuscript, and "box" is top, left, bottom, right in pixels of the page's
-1800-pixel-high web scan. Psalms 10 and 115 have none (the Latin text joins
+1800-pixel-high web scan. A letter that runs far up or down the margin (L, and
+some of the D's) has an "outline" instead, a list of x, y points around it, and
+the page outside it is left clear. Where its stem is too long, "cut" says which
+rows of the stem are left out, and how far to move what is above them sideways
+to meet the rest. Psalms 10 and 115 have none (the Latin text joins
 them to the psalms before), nor has 100, whose initial was never painted.
 Entries with "left_out" are not made, for the reason given there.
 
@@ -29,12 +33,13 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 SCANS = "https://openn.library.upenn.edu/Data/0023/lewis_e_185/data/master/9143_{page}.tif"
 WEB_HEIGHT = 1800  # the height of the scans that the boxes were measured on
 HEIGHT = 320  # pixels; three times the size on the page
 TALL_HEIGHT = 640  # for the letter I, a strip of two or three scenes
+SHAPED = 1.4  # pixels for each of the web scan's, for a letter with an outline
 QUALITY = 80
 
 
@@ -66,6 +71,23 @@ def layout(url):
     return tags[256][1], tags[257][1], first
 
 
+def shape(picture, outline):
+    """The picture with everything outside the outline left clear."""
+    mask = Image.new("L", picture.size, 0)
+    ImageDraw.Draw(mask).polygon(outline, fill=255)
+    picture = picture.convert("RGBA")
+    picture.putalpha(mask)
+    return picture
+
+
+def shorten(picture, start, end, shift):
+    """The picture without the rows from start to end."""
+    short = Image.new("RGBA", (picture.width, picture.height - (end - start)))
+    short.paste(picture.crop((0, 0, picture.width, start)), (shift, 0))
+    short.paste(picture.crop((0, end, picture.width, picture.height)), (0, start))
+    return short
+
+
 def make(number, entry, folder):
     target = folder / f"{number}.webp"
     if target.exists():
@@ -73,11 +95,23 @@ def make(number, entry, folder):
     url = SCANS.format(page=entry["page"])
     width, height, first = layout(url)
     scale = height / WEB_HEIGHT
-    top, left, bottom, right = (round(value * scale) for value in entry["box"])
+    outline = entry.get("outline")
+    if outline:
+        xs, ys = zip(*outline)
+        box = (min(ys), min(xs), max(ys) + 1, max(xs) + 1)
+    else:
+        box = entry["box"]
+    top, left, bottom, right = (round(value * scale) for value in box)
     rows = read(url, first + top * width * 3, (bottom - top) * width * 3)
     picture = Image.frombytes("RGB", (width, bottom - top), rows).crop((left, 0, right, bottom - top))
-    tall = picture.height > 2 * picture.width
-    size = TALL_HEIGHT if tall else HEIGHT
+    if outline:
+        picture = shape(picture, [((x + 0.5) * scale - left, (y + 0.5) * scale - top) for x, y in outline])
+        if "cut" in entry:
+            start, end, shift = (round(value * scale) for value in entry["cut"])
+            picture = shorten(picture, start - top, end - top, shift)
+        size = round(picture.height / scale * SHAPED)
+    else:
+        size = TALL_HEIGHT if picture.height > 2 * picture.width else HEIGHT
     picture = picture.resize((round(picture.width * size / picture.height), size), Image.LANCZOS)
     picture.save(target, "WEBP", quality=QUALITY, method=6)
     print(number, picture.size, target.stat().st_size, flush=True)

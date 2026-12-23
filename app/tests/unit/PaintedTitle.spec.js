@@ -31,7 +31,9 @@ describe('PaintedTitle', () => {
     );
     expect(wrapper.get('.page-lede').text()).toBe('De profundis');
     // The picture is the link; what it is stands only in the tooltip.
-    const about = 'Jonah climbs out of the whale. Lewis Psalter, fol. 159r';
+    const about =
+      'Historiated initial D: Jonah climbs out of the whale. ' +
+      'Lewis Psalter, fol. 159r';
     const link = wrapper.get('a:has(img)');
     expect(wrapper.text()).toBe('De profundis');
     expect(link.attributes('title')).toBe(about);
@@ -40,9 +42,28 @@ describe('PaintedTitle', () => {
   });
 
   it('sets the letter I, a tall strip, taller than the others', () => {
-    const tall = '.painted-title__initial--tall';
-    expect(mountTitle(43, 'Judica me, Deus').find(tall).exists()).toBe(true);
-    expect(mountTitle(130, 'De profundis').find(tall).exists()).toBe(false);
+    const size = (...title) =>
+      Number(
+        mountTitle(...title)
+          .get('img')
+          .element.style.getPropertyValue('--size')
+      );
+    expect(size(130, 'De profundis')).toBe(1);
+    expect(size(43, 'Judica me, Deus')).toBeGreaterThan(1.5);
+    // So is a letter with a long stem.
+    expect(size(121, 'Levavi oculos')).toBeGreaterThan(1.5);
+  });
+
+  it('says when a stem is shortened, and calls the J an I', () => {
+    const tooltip = (...title) =>
+      mountTitle(...title)
+        .get('a')
+        .attributes('title');
+    expect(tooltip(121, 'Levavi oculos')).toBe(
+      'Historiated initial L: A man blows a horn before a tower. ' +
+        'Lewis Psalter, fol. 155v (stem shortened here)'
+    );
+    expect(tooltip(43, 'Judica me, Deus')).toMatch(/^Historiated initial I: /);
   });
 
   it('shows the title alone for a psalm without an initial', () => {
@@ -140,6 +161,12 @@ describe('the painted initials', () => {
     );
     const made = Object.keys(crops).filter((n) => !crops[n].left_out);
     expect(Object.keys(initials)).toEqual(made);
+  });
+
+  it('marks the letters whose stems were shortened', () => {
+    const shortened = (list, key) =>
+      Object.keys(list).filter((name) => list[name][key]);
+    expect(shortened(initials, 'shortened')).toEqual(shortened(crops, 'cut'));
   });
 
   it('describes every scene', () => {

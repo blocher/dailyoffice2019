@@ -16,7 +16,7 @@
       rel="noopener"
       ><img
         class="painted-title__initial"
-        :class="{ 'painted-title__initial--tall': tall }"
+        :style="{ '--size': size }"
         :src="source"
         :width="initial.width"
         :height="initial.height"
@@ -61,12 +61,20 @@ watch(
 const initial = computed(() =>
   failed.value ? null : paintedInitial(props.picture, props.title)
 );
-// The tooltip, and what screen readers call the link.
-const about = computed(
-  () => `${initial.value.scene}. Lewis Psalter, fol. ${initial.value.folio}`
-);
-// The letter I is a strip beside several lines of the manuscript's text.
-const tall = computed(() => initial.value.height > 2 * initial.value.width);
+// The tooltip, and what screen readers call the link: the library's name for
+// the letter (the scribe's J is an I), what it shows, and where it is.
+const about = computed(() => {
+  const { letter, scene, folio, shortened } = initial.value;
+  const name = `Historiated initial ${letter === 'J' ? 'I' : letter}`;
+  const change = shortened ? ' (stem shortened here)' : '';
+  return `${name}: ${scene}. Lewis Psalter, fol. ${folio}${change}`;
+});
+// How much taller than a square initial: a letter with a long stem or tail
+// has its own size, and the letter I is a strip beside several lines.
+const size = computed(() => {
+  const { size: own, width, height } = initial.value;
+  return own || (height > 2 * width ? 1.62 : 1);
+});
 const source = computed(
   () => `${import.meta.env.BASE_URL}psalm-initials/${props.picture}.webp`
 );
@@ -95,12 +103,8 @@ const source = computed(
 .painted-title__initial {
   display: block;
   width: auto;
-  height: clamp(6rem, 30vw, 9.25rem);
+  height: calc(var(--size) * clamp(6rem, 30vw, 9.25rem));
   border-radius: var(--radius-sm);
-}
-
-.painted-title__initial--tall {
-  height: clamp(11rem, 49vw, 15rem);
 }
 
 .painted-title__words {
