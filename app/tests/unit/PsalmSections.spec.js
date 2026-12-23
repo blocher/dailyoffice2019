@@ -62,8 +62,11 @@ describe('Psalm 119 sections', () => {
     'heads a section with its letter, apart from the verse (traditional: %s)',
     async (traditional) => {
       const wrapper = await mountPsalm(traditional);
-      const headings = wrapper.findAll('h4.psalm-section');
-      expect(headings.map((h) => h.text())).toEqual(['Beth']);
+      const headings = wrapper.findAll('.psalm-text h4');
+      expect(headings.map((h) => h.text())).toEqual([
+        'In quo corrigit?',
+        'Beth',
+      ]);
       const text = wrapper.find('.psalm-text').text();
       // Above verse 9, after verse 8.
       expect(text.indexOf('Beth')).toBeGreaterThan(
@@ -77,7 +80,7 @@ describe('Psalm 119 sections', () => {
     const section = mount(OfficeSubheading, {
       props: { line: { content: 'Beth', psalm_section: true } },
     });
-    expect(section.classes()).toContain('psalm-section');
+    expect(section.get('h4').classes()).toContain('psalm-section');
     expect(section.text()).toBe('Beth');
     const plain = mount(OfficeSubheading, {
       props: { line: { content: 'Thirty Day Cycle' } },

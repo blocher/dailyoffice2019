@@ -32,6 +32,43 @@ const CANTICLES = {
   'dignus es': '110',
 };
 
+// The Latin titles that the prayer book sets above the Hebrew letters of
+// Psalm 119's sections. The server sends only the letters.
+const SECTIONS = {
+  Aleph: 'Beati immaculati',
+  Beth: 'In quo corrigit?',
+  Gimel: 'Retribue servo tuo',
+  Daleth: 'Adhæsit pavimento',
+  He: 'Legem pone',
+  Waw: 'Et veniat super me',
+  Zayin: 'Memor esto verbi tui',
+  Heth: 'Portio mea, Domine',
+  Teth: 'Bonitatem fecisti',
+  Yodh: 'Manus tuæ fecerunt me',
+  Kaph: 'Defecit anima mea',
+  Lamedh: 'In æternum, Domine',
+  Mem: 'Quomodo dilexi!',
+  Nun: 'Lucerna pedibus meis',
+  Samekh: 'Iniquos odio habui',
+  Ayin: 'Feci judicium',
+  Pe: 'Mirabilia',
+  Sadhe: 'Justus es, Domine',
+  Qoph: 'Clamavi in toto corde meo',
+  Resh: 'Vide humilitatem',
+  Shin: 'Principes persecuti sunt',
+  Taw: 'Appropinquet deprecatio',
+};
+
+/**
+ * The Latin title of a section of Psalm 119, by its Hebrew letter, and the
+ * name of the title's picture; or null. The first title is also the psalm's.
+ */
+export function psalmSection(letter) {
+  const title = SECTIONS[letter];
+  if (!title) return null;
+  return { title, picture: letter === 'Aleph' ? '119' : letter.toLowerCase() };
+}
+
 /** The picture for a canticle's Latin name, or null. */
 export function canticlePicture(latinName) {
   const name = String(latinName || '')
@@ -52,21 +89,32 @@ export function paintedInitial(picture, title) {
 
 const PSALM_HEADING = /^(?:Psalm|Salmo|詩篇) (\d+)(?::|$)/;
 
+const psalmNumber = (line) =>
+  line?.line_type === 'heading' ? PSALM_HEADING.exec(line.content)?.[1] : null;
+const sectionOf = (line) =>
+  line?.psalm_section ? psalmSection(line.content) : null;
+
 /**
  * Name the picture for each Latin title among an office's lines: a canticle's
- * heading, and the subheading right after "Psalm 23".
+ * heading, and the subheading right after "Psalm 23". Each section of Psalm
+ * 119 gets its own title: the first one shown has it in the psalm's place,
+ * the others above their Hebrew letters.
  */
 export function markPaintedTitles(lines) {
   return lines.map((line, index) => {
+    const section = sectionOf(line);
+    if (section) {
+      return psalmNumber(lines[index - 2]) ? line : { ...line, section };
+    }
     let picture = null;
     if (line.line_type === 'heading') {
       picture = canticlePicture(line.content);
-    } else if (
-      line.line_type === 'subheading' &&
-      line.content &&
-      lines[index - 1]?.line_type === 'heading'
-    ) {
-      picture = PSALM_HEADING.exec(lines[index - 1].content)?.[1];
+    } else if (line.line_type === 'subheading' && line.content) {
+      picture = psalmNumber(lines[index - 1]);
+      const first = picture && sectionOf(lines[index + 1]);
+      if (first) {
+        return { ...line, content: first.title, picture: first.picture };
+      }
     }
     return picture ? { ...line, picture } : line;
   });

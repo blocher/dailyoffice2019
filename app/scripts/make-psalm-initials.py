@@ -8,8 +8,9 @@ domain (Public Domain Mark 1.0):
 https://openn.library.upenn.edu/Data/0023/html/lewis_e_185.html
 
 psalm-initials.json, beside this file, says where each one is. Its keys are
-the psalm numbers of the prayer book, or the names of the other texts; "vulgate" is the psalm's number in the
-manuscript, and "box" is top, left, bottom, right in pixels of the page's
+the psalm numbers of the prayer book, the Hebrew letters of Psalm 119's sections
+(119 itself is Aleph), or the names of the other texts; "vulgate" is the
+psalm's number in the manuscript, and "box" is top, left, bottom, right in pixels of the page's
 1800-pixel-high web scan. A letter that runs far up or down the margin (L, and
 some of the D's) has an "outline" instead, a list of x, y points around it, and
 the page outside it is left clear. Where its stem is too long, "cut" says which

@@ -171,12 +171,11 @@
       <div id="main" class="book psalm-text">
         <div v-if="!traditional">
           <span v-for="verse in psalm.verses" :key="verse.number">
-            <h4
+            <PsalmSection
               v-if="verse.section_heading && verse.first_half"
-              class="psalm-section"
-            >
-              {{ verse.section_heading }}
-            </h4>
+              :letter="verse.section_heading"
+              :section="sectionTitle(verse)"
+            />
             <span
               v-if="verse.first_half"
               :ref="(el) => setVerseRef(verse.number, el)"
@@ -213,12 +212,11 @@
         </div>
         <div v-if="traditional">
           <span v-for="verse in psalm.verses" :key="verse.number">
-            <h4
+            <PsalmSection
               v-if="verse.section_heading && verse.first_half_tle"
-              class="psalm-section"
-            >
-              {{ verse.section_heading }}
-            </h4>
+              :letter="verse.section_heading"
+              :section="sectionTitle(verse)"
+            />
             <span v-if="verse.first_half_tle">
               <p class="hangingIndent extra-space-before">
                 <sup>{{ verse.number }}</sup> {{ verse.first_half_tle }} *
@@ -271,7 +269,9 @@ import ChantText from '@/components/ChantText.vue';
 import Loading from '@/components/Loading.vue';
 import PaintedTitle from '@/components/PaintedTitle.vue';
 import PointingEditor from '@/components/PointingEditor.vue';
+import PsalmSection from '@/components/PsalmSection.vue';
 import { displayState, setChantMode } from '@/helpers/displayPreferences';
+import { psalmSection } from '@/helpers/paintedInitials';
 import { DynamicStorage } from '@/helpers/storage';
 
 export default {
@@ -282,6 +282,7 @@ export default {
     Loading,
     PaintedTitle,
     PointingEditor,
+    PsalmSection,
   },
   data() {
     return {
@@ -358,6 +359,10 @@ export default {
   },
   methods: {
     setChantMode,
+    // The first section's title is the psalm's own, at the top of the page.
+    sectionTitle(verse) {
+      return verse.number === 1 ? null : psalmSection(verse.section_heading);
+    },
     setVerseRef(number, el) {
       if (el) this.verseRefs[number] = el;
       else delete this.verseRefs[number];

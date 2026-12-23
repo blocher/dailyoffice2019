@@ -6,6 +6,7 @@ import OfficeLines from '../../src/components/OfficeLines.vue';
 import {
   canticlePicture,
   markPaintedTitles,
+  psalmSection,
 } from '../../src/helpers/paintedInitials';
 import initials from '../../src/data/psalmInitials.json';
 import library from './canticles.fixture.json';
@@ -110,6 +111,75 @@ describe('the psalms of an office', () => {
     const wrapper = mountLines(heading('Psalm 130'), subheading('Another'));
     expect(wrapper.find('img').exists()).toBe(false);
     expect(wrapper.get('h4').text()).toBe('Another');
+  });
+
+  const section = (letter) => ({ ...subheading(letter), psalm_section: true });
+  const pictures = (wrapper) =>
+    wrapper.findAll('img').map((i) => i.attributes('src').slice(16, -5));
+  const headings = (wrapper) => wrapper.findAll('h4').map((h) => h.text());
+
+  it('head each section of Psalm 119 with its own title', () => {
+    const wrapper = mountLines(
+      heading('Psalm 119:1-16'),
+      subheading('Beati immaculati'),
+      section('Aleph'),
+      { line_type: 'leader', content: 'Blessed are those *' },
+      section('Beth'),
+      { line_type: 'leader', content: 'How shall a young man *' }
+    );
+    expect(pictures(wrapper)).toEqual(['119', 'beth']);
+    expect(headings(wrapper)).toEqual([
+      'Beati immaculati',
+      'Aleph',
+      'In quo corrigit?',
+      'Beth',
+    ]);
+  });
+
+  it('begin with the title of the first section they have', () => {
+    const wrapper = mountLines(
+      heading('Psalm 119:105-128'),
+      subheading('Beati immaculati'),
+      section('Nun'),
+      section('Samekh'),
+      section('Ayin')
+    );
+    expect(headings(wrapper)).toEqual([
+      'Lucerna pedibus meis',
+      'Nun',
+      'Iniquos odio habui',
+      'Samekh',
+      'Feci judicium',
+      'Ayin',
+    ]);
+    // Ayin's initial is left out.
+    expect(pictures(wrapper)).toEqual(['nun', 'samekh']);
+  });
+
+  it('keep the title of Psalm 119 when they begin within a section', () => {
+    const wrapper = mountLines(
+      heading('Psalm 119:12-24'),
+      subheading('Beati immaculati'),
+      { line_type: 'leader', content: 'Blessed are you *' },
+      section('Gimel')
+    );
+    expect(pictures(wrapper)).toEqual(['119', 'gimel']);
+  });
+});
+
+describe('the sections of Psalm 119', () => {
+  it('have the right letter wherever they have a picture', () => {
+    const letters = Object.keys(crops).filter((k) => crops[k].vulgate === 118);
+    expect(letters).toHaveLength(22);
+    for (const key of letters) {
+      const name =
+        key === '119' ? 'Aleph' : key[0].toUpperCase() + key.slice(1);
+      const { title, picture } = psalmSection(name);
+      expect(picture).toBe(key);
+      expect(title, name).toBe(crops[key].latin);
+      if (key !== 'ayin') expect(initials[key].letter, name).toBe(title[0]);
+    }
+    expect(psalmSection('Omega')).toBe(null);
   });
 });
 

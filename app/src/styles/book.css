@@ -107,6 +107,15 @@
   letter-spacing: 0.12em;
 }
 
+/* Their Latin titles stand above them. */
+:is(#main, .book) .psalm-section-head > :not(.psalm-section) {
+  margin: 2rem 0 0.5rem;
+}
+
+:is(#main, .book) .psalm-section-head > * + h4.psalm-section {
+  margin-top: 0;
+}
+
 /* Citations */
 :is(#main, .book) h5 {
   margin: 0.3em 0 0.6em;
