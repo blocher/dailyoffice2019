@@ -63,15 +63,11 @@ describe('PaintedTitle', () => {
     expect(size(121, 'Levavi oculos')).toBeGreaterThan(1.5);
   });
 
-  it('says when a stem is shortened, and calls the J an I', () => {
+  it('calls the J an I', () => {
     const tooltip = (...title) =>
       mountTitle(...title)
         .get('a')
         .attributes('title');
-    expect(tooltip(121, 'Levavi oculos')).toBe(
-      'Historiated initial L: A man blows a horn before a tower. ' +
-        'Lewis Psalter, fol. 155v (stem shortened here)'
-    );
     expect(tooltip(43, 'Judica me, Deus')).toMatch(/^Historiated initial I: /);
   });
 
@@ -286,12 +282,6 @@ describe('the painted initials', () => {
     );
     const made = Object.keys(crops).filter((n) => !crops[n].left_out);
     expect(Object.keys(initials)).toEqual(made);
-  });
-
-  it('marks the letters whose stems were shortened', () => {
-    const shortened = (list, key) =>
-      Object.keys(list).filter((name) => list[name][key]);
-    expect(shortened(initials, 'shortened')).toEqual(shortened(crops, 'cut'));
   });
 
   it('describes every scene', () => {

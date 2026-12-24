@@ -13,9 +13,7 @@ the psalm numbers of the prayer book, the Hebrew letters of Psalm 119's sections
 psalm's number in the manuscript, and "box" is top, left, bottom, right in pixels of the page's
 1800-pixel-high web scan. A letter that runs far up or down the margin (L, and
 some of the D's) has an "outline" instead, a list of x, y points around it, and
-the page outside it is left clear. Where its stem is too long, "cut" says which
-rows of the stem are left out, and how far to move what is above them sideways
-to meet the rest. Psalms 10 and 115 have none (the Latin text joins
+the page outside it is left clear. Psalms 10 and 115 have none (the Latin text joins
 them to the psalms before), nor has 100, whose initial was never painted.
 Entries with "left_out" are not made, for the reason given there.
 
@@ -81,14 +79,6 @@ def shape(picture, outline):
     return picture
 
 
-def shorten(picture, start, end, shift):
-    """The picture without the rows from start to end."""
-    short = Image.new("RGBA", (picture.width, picture.height - (end - start)))
-    short.paste(picture.crop((0, 0, picture.width, start)), (shift, 0))
-    short.paste(picture.crop((0, end, picture.width, picture.height)), (0, start))
-    return short
-
-
 def make(number, entry, folder):
     target = folder / f"{number}.webp"
     if target.exists():
@@ -107,9 +97,6 @@ def make(number, entry, folder):
     picture = Image.frombytes("RGB", (width, bottom - top), rows).crop((left, 0, right, bottom - top))
     if outline:
         picture = shape(picture, [((x + 0.5) * scale - left, (y + 0.5) * scale - top) for x, y in outline])
-        if "cut" in entry:
-            start, end, shift = (round(value * scale) for value in entry["cut"])
-            picture = shorten(picture, start - top, end - top, shift)
         size = round(picture.height / scale * SHAPED)
     else:
         size = TALL_HEIGHT if picture.height > 2 * picture.width else HEIGHT

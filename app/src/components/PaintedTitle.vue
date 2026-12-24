@@ -67,10 +67,9 @@ const initial = computed(() =>
 // The tooltip, and what screen readers call the link: the library's name for
 // the letter (the scribe's J is an I), what it shows, and where it is.
 const about = computed(() => {
-  const { letter, scene, folio, shortened } = initial.value;
+  const { letter, scene, folio } = initial.value;
   const name = `Historiated initial ${letter === 'J' ? 'I' : letter}`;
-  const change = shortened ? ' (stem shortened here)' : '';
-  return `${name}: ${scene}. Lewis Psalter, fol. ${folio}${change}`;
+  return `${name}: ${scene}. Lewis Psalter, fol. ${folio}`;
 });
 // How much taller than a square initial: a letter with a long stem or tail
 // has its own size, and the letter I is a strip beside several lines.
