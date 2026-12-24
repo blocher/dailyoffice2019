@@ -30,6 +30,21 @@ class OpeningChapterNumberTests(SimpleTestCase):
         )
         self.assertEqual(Scripture.without_opening_chapter_number(html), html)
 
+    def test_opening_chapter_number_of_the_kjv_apocrypha(self):
+        # These readings come from Oremus, which has its own classes for the numbers.
+        html = '<p><span class="cc vnumVis">8</span>Wisdom reacheth mightily. <sup>2\xa0</sup>I loved her.</p>'
+        self.assertEqual(
+            Scripture.without_opening_chapter_number(html),
+            '<p><sup class="versenum">1 </sup>Wisdom reacheth mightily. <sup>2\xa0</sup>I loved her.</p>',
+        )
+
+    def test_later_chapter_numbers_of_the_kjv_apocrypha_are_kept(self):
+        html = (
+            '<p><sup class="ww vnumVis">16\xa0</sup>But ungodly men called it to them. '
+            '<span class="cc vnumVis">2</span>For the ungodly said</p>'
+        )
+        self.assertEqual(Scripture.without_opening_chapter_number(html), html)
+
     def test_text_without_chapter_numbers_is_unchanged(self):
         html = '<p><sup class="verse-num">1</sup>In the beginning</p>'
         self.assertEqual(Scripture.without_opening_chapter_number(html), html)

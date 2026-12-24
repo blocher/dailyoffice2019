@@ -677,24 +677,27 @@ class Scripture(BaseModel):
 
         return str(soup)
 
-    VERSE_NUMBER_CLASSES = frozenset({"versenum", "verse-num", "verse-number"})
+    # "cc" and "ww" are the chapter and verse numbers of Oremus, the source of the KJV Apocrypha.
+    CHAPTER_NUMBER_CLASSES = frozenset({"chapternum", "cc"})
+    VERSE_NUMBER_CLASSES = frozenset({"versenum", "verse-num", "verse-number", "ww"})
 
     @staticmethod
     def without_opening_chapter_number(markup):
         """Show verse 1 instead of the chapter number when a reading opens a chapter.
 
         Bible Gateway marks verse 1 with the chapter number (<span class="chapternum">59 </span>),
-        which repeats the citation above the reading. Chapter numbers later in a reading that
-        crosses chapters are kept, since they show where the new chapter begins.
+        and so does Oremus (<span class="cc vnumVis">8</span>), which repeats the citation above
+        the reading. Chapter numbers later in a reading that crosses chapters are kept, since they
+        show where the new chapter begins.
         """
-        if not markup or "chapternum" not in markup:
+        if not markup or ("chapternum" not in markup and "vnumVis" not in markup):
             return markup
         soup = BeautifulSoup(markup, "html.parser")
         for tag in soup.find_all(True):
             classes = set(tag.get("class") or [])
             if classes & Scripture.VERSE_NUMBER_CLASSES:
                 return markup
-            if "chapternum" in classes:
+            if classes & Scripture.CHAPTER_NUMBER_CLASSES:
                 verse = soup.new_tag("sup", attrs={"class": "versenum"})
                 verse.string = "1 "
                 tag.replace_with(verse)
