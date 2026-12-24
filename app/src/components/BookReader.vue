@@ -14,7 +14,7 @@
         :style="cssVars"
         role="dialog"
         aria-modal="true"
-        :aria-label="`${title} — book view`"
+        :aria-label="`${plainTitle} — book view`"
       >
         <div
           ref="stage"
@@ -112,7 +112,7 @@
           </button>
           <div class="reader__titles">
             <p class="reader__bar-eyebrow">{{ subtitle }}</p>
-            <p class="reader__bar-title">{{ title }}</p>
+            <p class="reader__bar-title">{{ plainTitle }}</p>
           </div>
           <button
             type="button"
@@ -145,7 +145,7 @@
           />
           <p class="reader__progress">
             <span class="reader__section">{{
-              currentSection ? currentSection.title : title
+              currentSection ? currentSection.title : plainTitle
             }}</span>
             <span>{{ pageLabel }}</span>
             <span class="reader__left">{{ leftLabel }}</span>
@@ -235,6 +235,7 @@ import { markBookViewSeen } from '@/helpers/discovery';
 import { notifyOnce } from '@/helpers/errorReporting';
 import { foldState } from '@/helpers/fold';
 import { openPanel, panels } from '@/helpers/panels';
+import { plainText } from '@/helpers/plainText';
 import {
   canSwipeToClose,
   computeReaderLayout,
@@ -259,6 +260,7 @@ import { DynamicStorage } from '@/helpers/storage';
 */
 const props = defineProps({
   open: { type: Boolean, default: false },
+  // The title and feast are HTML, which the page that gives them makes safe.
   title: { type: String, default: '' },
   subtitle: { type: String, default: '' },
   feast: { type: String, default: '' },
@@ -266,6 +268,7 @@ const props = defineProps({
   showTitle: { type: Boolean, default: true },
 });
 const emit = defineEmits(['update:open']);
+const plainTitle = computed(() => plainText(props.title));
 
 const root = ref(null);
 const stage = ref(null);
@@ -406,7 +409,7 @@ function sectionOn(page) {
 function sectionTitle(page) {
   // Like a chapter opening, the first page has no running head.
   if (page === 0) return '';
-  return sectionOn(page)?.title || props.title;
+  return sectionOn(page)?.title || plainTitle.value;
 }
 
 /* ── Layout ─────────────────────────────────────────── */

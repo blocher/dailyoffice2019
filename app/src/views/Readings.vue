@@ -289,6 +289,7 @@ import { discoveryState } from '@/helpers/discovery';
 import { DynamicStorage } from '@/helpers/storage';
 import { resolveColorFromCard, setSeasonAccent } from '@/helpers/seasonAccent';
 import { onBookViewRequest, openPanel } from '@/helpers/panels';
+import { plainText } from '@/helpers/plainText';
 import { nextTick } from 'vue';
 import AudioPlayer from '@/components/AudioPlayer.vue';
 import AudioPlayerMessage from '@/components/AudoPlayerMessage.vue';
@@ -448,7 +449,7 @@ export default {
       return { kind: service_name, position: Math.max(position, 0) };
     },
     audioTitle() {
-      return `Readings for ${this.serviceTitle.title || 'the day'}`;
+      return `Readings for ${plainText(this.serviceTitle.title) || 'the day'}`;
     },
     // Changing any of these asks for different audio.
     audioKey() {
