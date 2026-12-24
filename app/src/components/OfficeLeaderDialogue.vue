@@ -7,7 +7,9 @@
     </div>
     <div class="column right">
       <span :data-line-id="line.id"></span>
-      <p>{{ line.content }}</p>
+      <p :class="{ 'drop-cap': dropCap, 'drop-cap--dialogue': dropCap }">
+        {{ line.content }}
+      </p>
     </div>
   </div>
 </template>
@@ -18,6 +20,7 @@
 export default {
   name: 'Office Leader Dialogue',
   components: {},
-  props: ['line'],
+  // dropCap: this versicle opens the preces, suffrages… (see OfficeLines.vue).
+  props: ['line', 'dropCap'],
 };
 </script>

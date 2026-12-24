@@ -9,7 +9,7 @@
     - congregational text in semibold (not bold)
     - rubrics in italic, noticeably smaller
     - black ink only, unless the reader chooses red rubrics (black-letter
-      mode always uses them, as in the 1549–1662 books)
+      mode always uses them, as in the 1549–1662 books) or drop caps
 
   Size and face come from the reader's display settings.
   `#main` is kept as an alias for older templates; prefer `.book`.
@@ -82,6 +82,82 @@
   padding: 0.5rem 0;
 }
 
+/* A Latin title beside its painted initial (PaintedTitle.vue) */
+:is(#main, .book) .painted-title :is(h2, h4.subheading) {
+  margin: 0;
+  padding: 0;
+  text-align: start;
+}
+
+:is(#main, .book) .painted-title {
+  margin: 0.5rem 0 1rem;
+}
+
+:is(#main, .book) .painted-title:has(h2) {
+  margin-top: 2rem;
+}
+
+/* The title and the text under it stand beside the initial, from the left. A
+   verse is a block of its own, to keep its indents beside the picture, and
+   goes below it where it would be too narrow. This is for the page (#main):
+   the book view's narrow columns keep the title on its own. */
+#main .beside-initial .painted-title {
+  clear: left;
+  display: block;
+  margin-bottom: 0;
+}
+
+#main .beside-initial .painted-title__link {
+  float: left;
+  margin: 0.35rem var(--space-4) 0.4rem 0;
+}
+
+#main .beside-initial .painted-title__words {
+  max-width: none;
+}
+
+#main .beside-initial .painted-title__latin,
+#main .beside-initial .painted-title + h4,
+#main .beside-initial:has(.painted-title) ~ .beside-initial h4 {
+  margin-inline: 0;
+  text-align: start;
+}
+
+#main .beside-initial p.painted-title__latin {
+  font-style: italic;
+}
+
+#main .beside-initial p {
+  display: flow-root;
+  min-width: min(100%, 8em);
+}
+
+#main
+  .beside-initial:has(.painted-title)
+  + .beside-initial
+  h4.psalm-section {
+  margin-top: 0.5rem;
+}
+
+#main .beside-initial p:is(.hangingIndent, .hanging-indent, .indent) {
+  margin-left: 0;
+  padding-left: 1em;
+}
+
+/* The Gloria Patri may still stand beside a long initial; what follows it
+   may not. */
+#main
+  .beside-initial
+  ~ :not(.beside-initial, .beside-initial-gloria),
+:is(#main, #main *):has(> .beside-initial)::after {
+  clear: left;
+}
+
+:is(#main, #main *):has(> .beside-initial)::after {
+  content: '';
+  display: block;
+}
+
 /* The letters heading the sections of Psalm 119 (Aleph, Beth, ...) */
 :is(#main, .book) h4.psalm-section {
   margin: 1.4em 0 0;
@@ -90,6 +166,15 @@
   font-size: 1em;
   font-variant-caps: all-small-caps;
   letter-spacing: 0.12em;
+}
+
+/* Their Latin titles stand above them. */
+:is(#main, .book) .psalm-section-head > :not(.psalm-section) {
+  margin: 2rem 0 0.5rem;
+}
+
+:is(#main, .book) .psalm-section-head > * + h4.psalm-section {
+  margin-top: 0;
 }
 
 /* Citations */
@@ -110,6 +195,45 @@
 
 :is(#main, .book) p + p {
   margin-top: 0.15em;
+}
+
+/* Secondary prose paragraphs use a typographic initial instead of a woodcut. */
+:is(#main, .book)
+  :is(.officeHTML, .collect__text)
+  p:not(:first-of-type)
+  > img:first-child,
+:is(#main, .book)
+  .reading:not(.psalm):not(.the_psalm):not(.the_psalms)
+  .readingText
+  p:not(:first-of-type)
+  > img:first-child {
+  display: none;
+}
+
+:is(#main, .book)
+  .collect__text
+  p:not(:first-of-type):not(
+    :has(.versenum, .verse-num, .verse-number, .chapternum, .vnumVis)
+  )::first-letter {
+  float: left;
+  margin: 0.06em 0.08em 0 0;
+  color: var(--accent);
+  font-size: 2.4em;
+  font-weight: 600;
+  font-family: 'Junicode Lombardic', var(--font-reading);
+  line-height: 0.85;
+}
+
+:is(#main, .book) .readingText p.drop-cap--lombardic > img:first-child {
+  display: none;
+}
+
+/* A paragraph shorter than its initial (a line of dialogue) grows to hold
+   it, so the initial doesn't hang into the next paragraph and run into that
+   one's own. So does the opening paragraph when an initial follows it. */
+:is(#main, .book) p.drop-cap--lombardic,
+:is(#main, .book) p.drop-cap:has(+ p.drop-cap--lombardic) {
+  display: flow-root;
 }
 
 /* Congregational text: semibold, as in the printed book. */
@@ -168,6 +292,114 @@
 :root[data-reading-font='blackletter'] :is(#main, .book) .rubric em {
   font-style: normal;
   color: var(--season-red);
+}
+
+/* Drop caps (a display setting): a reading opens with a red Lombardic
+   initial two lines tall and its first line in small capitals, as in the
+   St. Bernard Breviary, where each Lombardic initial is two lines tall and
+   each psalm's woodcut initial three (below). Marked by
+   src/helpers/dropCap.js. The verse number before the first word is
+   hidden; the citation above names it. Letters the Lombardic font lacks
+   (accented or non-Latin) fall back to the reading face. */
+:is(#main, .book) :is(p, .poetry).drop-cap::first-letter {
+  float: left;
+  font-family: 'Junicode Lombardic', var(--font-reading);
+  margin: 0.14em 0.08em 0 0;
+  font-size: 3.1em;
+  font-weight: 400;
+  line-height: 0.8;
+  color: var(--season-red);
+}
+
+@supports (initial-letter: 2) or (-webkit-initial-letter: 2) {
+  :is(#main, .book) :is(p, .poetry).drop-cap::first-letter {
+    float: none;
+    /* The initials' lower serifs and bowls reach their right edge, so the
+       last line beside them needs this much room to clear them. */
+    margin: 0 0.35em 0 0;
+    font-size: inherit;
+    line-height: inherit;
+    -webkit-initial-letter: 2;
+    initial-letter: 2;
+  }
+}
+
+:is(#main, .book) :is(p, .poetry).drop-cap::first-line {
+  font-variant-caps: small-caps;
+  letter-spacing: 0.04em;
+}
+
+:is(#main, .book) :is(.drop-cap-number, .drop-cap-quote) {
+  display: none;
+}
+
+/* A quotation mark before the initial hangs in the margin at the size of the
+   text; ::first-letter would enlarge it with the letter. It is drawn after
+   the text, not placed before it, because Safari finds no first letter when
+   the words that follow a positioned element are wrapped for the audio
+   player. */
+:is(#main, .book) :is(p, .poetry).drop-cap[data-opening-quote] {
+  position: relative;
+}
+
+:is(#main, .book) :is(p, .poetry).drop-cap[data-opening-quote]::after {
+  content: attr(data-opening-quote);
+  position: absolute;
+  top: 0;
+  right: 100%;
+  margin-right: 0.1em;
+  text-indent: 0;
+  white-space: nowrap;
+}
+
+/* Versicles sit one to a row beside "Officiant" and "People", so the
+   initial that opens a set of them is two lines tall, as in the Breviary,
+   but raised: it stands on the first line and rises above it, so that a
+   one-line versicle leaves no gap before the response below. ".drop-cap"
+   is repeated so that this outranks the general rule above. */
+:is(#main, .book) p.drop-cap.drop-cap--dialogue::first-letter {
+  float: none;
+  margin: 0 0.06em 0 0;
+  font-size: 2.2em;
+  line-height: 0;
+}
+
+@supports (initial-letter: 2 1) or (-webkit-initial-letter: 2 1) {
+  :is(#main, .book) p.drop-cap.drop-cap--dialogue::first-letter {
+    font-size: inherit;
+    line-height: inherit;
+    -webkit-initial-letter: 2 1;
+    initial-letter: 2 1;
+  }
+}
+
+/* A psalm's opening verse: the initial takes the verse number's place at
+   the margin rather than hanging into it. */
+:is(#main, .book) p.drop-cap:is(.hangingIndent, .hanging-indent) {
+  margin-left: 0;
+  text-indent: 0;
+}
+
+/* A psalm opens with a woodcut initial three lines tall, a white letter cut
+   into a red block, as in the St. Bernard Breviary; the Gloria Patri and the
+   other texts keep the two-line Lombardic one. The block's edge is straight,
+   so it needs less room beside it than the Lombardic letters' serifs. The
+   lines beside it give up their hanging indent (makeRoomBesideInitials in
+   src/helpers/dropCap.js). Marked drop-cap--woodcut by src/helpers/dropCap.js
+   and src/views/Psalm.vue. */
+:is(#main, .book) :is(p, .poetry).drop-cap.drop-cap--woodcut::first-letter {
+  font-family: 'Shaw Woodcut', 'Junicode Lombardic', var(--font-reading);
+  margin: 0.1em 0.25em 0 0;
+  font-size: 5em;
+}
+
+@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+  :is(#main, .book) :is(p, .poetry).drop-cap.drop-cap--woodcut::first-letter {
+    margin: 0 0.25em 0 0;
+    font-size: inherit;
+    -webkit-initial-letter: 3;
+    initial-letter: 3;
+  }
 }
 
 /* Officiant / People call and response */

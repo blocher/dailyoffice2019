@@ -1,13 +1,18 @@
 <template>
-  <div class="officeHTML" v-html="line.content" />
+  <div class="officeHTML" v-html="content" />
 </template>
 
-<script>
-// @ is an alias to /src
+<script setup>
+import { computed } from 'vue';
+import { displayState } from '@/helpers/displayPreferences';
+import { markDropCap } from '@/helpers/dropCap';
 
-export default {
-  name: 'Office Citation',
-  components: {},
-  props: ['line'],
-};
+const props = defineProps({
+  line: { type: Object, required: true },
+});
+
+// Readings arrive as HTML lines; open each with a drop cap when chosen.
+const content = computed(() =>
+  displayState.dropCaps ? markDropCap(props.line.content) : props.line.content
+);
 </script>
