@@ -1,5 +1,5 @@
 <template>
-  <template v-for="(part, index) in parts" :key="index"
+  <template v-for="(part, index) in parts" :key="`${index}-${part}`"
     ><span
       v-if="part === CROSS"
       class="sign-of-the-cross"
@@ -18,6 +18,9 @@
   breviaries.
   A cross that opens the line is marked --leading, so that a drop cap (the
   "Drop caps" display option) falls on the first word, not on the cross.
+  Each part's words are in its key, so that turning the option on or off draws
+  it anew: the audio player splits the text into a span for each word, and Vue
+  would change only the first piece.
 */
 import { computed } from 'vue';
 
