@@ -90,18 +90,24 @@ const props = defineProps({
 // list goes after the collects, where the Prayer Book allows free
 // intercessions, that is at the end of the section before the Nunc Dimittis
 // (Compline) or the Dismissal (Midday Prayer).
+
+// Module names, which stay the same in every language.
+const INTERCESSIONS_MODULE = 'Intercessions, Thanksgivings, and Praise';
+const LITANY_MODULE = 'Great Litany';
+const AFTER_COLLECTS_BEFORE = ['Nunc Dimittis', 'Conclusion'];
+// Family Prayer's modules have no names of their own: its section is found by
+// its heading, in each language (site/office/api/translations.py).
 const INTERCESSION_HEADINGS = [
   'Intercessions, Thanksgivings, and Praise',
   'Intercessions',
+  'Intercesiones',
+  '代禱',
 ];
 const LITANY_HEADINGS = ['The Great Litany', 'The Supplication'];
-// Module names, which stay the same in every language.
-const AFTER_COLLECTS_BEFORE = ['Nunc Dimittis', 'Conclusion'];
-const INVITATION =
-  /^The Officiant may invite the People to offer intercessions/;
-// The rubrics that open the closing prayers of the Litany and Supplication.
+// The rubrics that open the closing prayers of the Litany and Supplication,
+// in English and Spanish (there is no Chinese text; the English is used).
 const LITANY_ENDING =
-  /^The Officiant may add other prayers, and may end the Litany|^The Supplication may end here/;
+  /^The Officiant may add other prayers, and may end the Litany|^The Supplication may end here|^El Oficiante puede agregar otras oraciones|^La Súplica puede terminar aquí/;
 
 function headingOf(module) {
   const heading = (module?.lines || []).find(
@@ -110,11 +116,16 @@ function headingOf(module) {
   return heading ? String(heading.content).trim() : '';
 }
 
+const isIntercessions = (module) =>
+  module?.name === INTERCESSIONS_MODULE ||
+  INTERCESSION_HEADINGS.includes(headingOf(module));
+const isLitany = (module) =>
+  module?.name === LITANY_MODULE || LITANY_HEADINGS.includes(headingOf(module));
+
 const intercessionsAt = computed(() => {
-  const headings = props.modules.map(headingOf);
-  const at = headings.findIndex((h) => INTERCESSION_HEADINGS.includes(h));
+  const at = props.modules.findIndex(isIntercessions);
   if (at !== -1) return at;
-  const litany = headings.findLastIndex((h) => LITANY_HEADINGS.includes(h));
+  const litany = props.modules.findLastIndex(isLitany);
   if (litany !== -1) return litany;
   for (const name of AFTER_COLLECTS_BEFORE) {
     const next = props.modules.findIndex((module) => module?.name === name);
@@ -131,14 +142,13 @@ const intercessionsLine = computed(() => {
   const lines = (module.lines || []).filter(
     (line) => line.line_type !== 'speaker'
   );
-  const rubricAt = (pattern) =>
+  const rubricAt = (test) =>
     lines.findIndex(
-      (line) =>
-        line.line_type === 'rubric' && pattern.test(String(line.content).trim())
+      (line) => line.line_type === 'rubric' && test(String(line.content).trim())
     );
-  const invitation = rubricAt(INVITATION);
-  if (invitation !== -1) return invitation;
-  const ending = rubricAt(LITANY_ENDING);
+  // The section's first rubric invites the People to offer intercessions.
+  if (isIntercessions(module)) return rubricAt(() => true);
+  const ending = rubricAt((content) => LITANY_ENDING.test(content));
   return ending > 0 ? ending - 1 : -1;
 });
 </script>

@@ -455,6 +455,109 @@ describe('in the office', () => {
     ).toBe(true);
   });
 
+  // The API translates headings and rubrics but not module names, and gives
+  // all of Family Prayer's sections the same name.
+  it.each([
+    [
+      'Spanish',
+      [
+        'Intercesiones, Acciones de Gracias y Alabanzas',
+        'El Oficiante puede invitar al Pueblo a ofrecer intercesiones y acciones de gracias.',
+        'Se puede cantar un himno o antífona.',
+      ],
+    ],
+    [
+      'Chinese',
+      ['代禱、感恩與讚美', '主禮可邀請會眾代禱及感恩。', '可唱讚美詩或聖歌。'],
+    ],
+  ])(
+    'comes after the invitation in %s too',
+    (_language, [heading, invitation, hymn]) => {
+      addIntercession({ name: 'Mom' });
+      const text = mountWith(OfficeLines, {
+        modules: [
+          modules[0],
+          {
+            name: 'Intercessions, Thanksgivings, and Praise',
+            lines: [
+              { line_type: 'heading', content: heading },
+              rubric(invitation),
+              rubric(hymn),
+            ],
+          },
+          modules[2],
+        ],
+        intercessionsDate: MONDAY,
+        intercessionsOffice: 'office/morning_prayer',
+      }).text();
+      expect(text.match(/My intercessions/g)).toHaveLength(1);
+      expect(order(text, invitation, 'My intercessions', hymn)).toBe(true);
+    }
+  );
+
+  it.each([
+    ['English', 'Intercessions', "The Lord's Prayer"],
+    ['Spanish', 'Intercesiones', 'El Padre Nuestro'],
+    ['Chinese', '代禱', '主禱文'],
+  ])(
+    'comes in the intercessions of Family Prayer in %s',
+    (_language, heading, next) => {
+      addIntercession({ name: 'Mom' });
+      const section = (content, lines = []) => ({
+        name: 'Daily Office Module',
+        lines: [{ line_type: 'heading', content }, ...lines],
+      });
+      const text = mountWith(OfficeLines, {
+        modules: [
+          section('Praise'),
+          section(heading, [rubric('Prayers may be offered.')]),
+          section(next),
+        ],
+        intercessionsDate: MONDAY,
+        intercessionsOffice: 'family/morning_prayer',
+      }).text();
+      expect(text.match(/My intercessions/g)).toHaveLength(1);
+      expect(
+        order(text, 'Prayers may be offered.', 'My intercessions', next)
+      ).toBe(true);
+    }
+  );
+
+  it.each([
+    [
+      'the Litany',
+      'El Oficiante puede agregar otras oraciones y puede terminar la Letanía diciendo',
+    ],
+    [
+      'the Supplication',
+      'La Súplica puede terminar aquí o puede concluir con la oración de San Juan Crisóstomo y la Gracia.',
+    ],
+  ])(
+    'comes before the closing prayers of %s in Spanish too',
+    (_name, ending) => {
+      addIntercession({ name: 'Mom' });
+      const text = mountWith(OfficeLines, {
+        modules: [
+          {
+            name: 'Great Litany',
+            lines: [
+              { line_type: 'heading', content: 'La Gran Letanía' },
+              rubric('Para que sea dicho o cantado'),
+              leader('Last collect of the Litany'),
+              rubric(ending),
+              grace,
+            ],
+          },
+        ],
+        intercessionsDate: MONDAY,
+      }).text();
+      expect(text.match(/My intercessions/g)).toHaveLength(1);
+      expect(
+        order(text, 'Last collect of the Litany', 'My intercessions', ending)
+      ).toBe(true);
+    }
+  );
+
   it('shows only the items chosen for this office', () => {
     addIntercession({ name: 'Mom' });
     addIntercession({ name: 'Our parish', offices: ['office/morning_prayer'] });
