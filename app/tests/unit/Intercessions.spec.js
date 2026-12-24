@@ -455,6 +455,22 @@ describe('in the office', () => {
     ).toBe(true);
   });
 
+  it('finds its place on iPhones before iOS 15.4, which lack findLastIndex', () => {
+    const missing = vi
+      .spyOn(Array.prototype, 'findLastIndex')
+      .mockImplementation(() => {
+        throw new TypeError('findLastIndex is not a function');
+      });
+    addIntercession({ name: 'Mom' });
+    const text = mountWith(OfficeLines, {
+      modules: [prayers, nunc, dismissal],
+      intercessionsDate: MONDAY,
+      intercessionsOffice: 'office/compline',
+    }).text();
+    missing.mockRestore();
+    expect(text).toContain('Mom');
+  });
+
   // The API translates headings and rubrics but not module names, and gives
   // all of Family Prayer's sections the same name.
   it.each([

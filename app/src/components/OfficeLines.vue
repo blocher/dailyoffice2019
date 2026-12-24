@@ -125,7 +125,8 @@ const isLitany = (module) =>
 const intercessionsAt = computed(() => {
   const at = props.modules.findIndex(isIntercessions);
   if (at !== -1) return at;
-  const litany = props.modules.findLastIndex(isLitany);
+  // Not findLastIndex, which iPhones lack before iOS 15.4.
+  const litany = props.modules.map(isLitany).lastIndexOf(true);
   if (litany !== -1) return litany;
   for (const name of AFTER_COLLECTS_BEFORE) {
     const next = props.modules.findIndex((module) => module?.name === name);
