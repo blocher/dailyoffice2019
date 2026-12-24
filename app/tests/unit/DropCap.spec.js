@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { displayState } from '@/helpers/displayPreferences';
 import {
+  keepRoomBesideInitials,
   makeRoomBesideInitials,
   markDropCap,
   officeDropCapLines,
@@ -625,6 +627,30 @@ describe('makeRoomBesideInitials', () => {
       (half) => half.style.paddingInlineStart
     );
     expect(paddings).toEqual(['', '100px', '']);
+  });
+
+  it("loads the initials' typefaces only for those who use them", () => {
+    const load = vi.fn(() => Promise.resolve([]));
+    const fonts = Object.getOwnPropertyDescriptor(document, 'fonts');
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { ready: Promise.resolve(), load },
+    });
+    try {
+      keepRoomBesideInitials(layout()).stop();
+      expect(load).not.toHaveBeenCalled();
+      displayState.dropCaps = true;
+      vi.restoreAllMocks();
+      keepRoomBesideInitials(layout()).stop();
+      expect(load.mock.calls).toEqual([
+        ['1em "Junicode Lombardic"'],
+        ['1em "Shaw Woodcut"'],
+      ]);
+    } finally {
+      displayState.dropCaps = false;
+      if (fonts) Object.defineProperty(document, 'fonts', fonts);
+      else delete document.fonts;
+    }
   });
 
   it('undoes its room when the initial is floated instead', () => {

@@ -21,6 +21,7 @@
   server flags (canticles, creeds, collects and so on); officeWoodcutLines
   picks the openings among them that take a woodcut.
 */
+import { displayState } from '@/helpers/displayPreferences';
 import { GLORIA_PATRI, paintedInitial } from '@/helpers/paintedInitials';
 
 const WOODCUT = ['drop-cap', 'drop-cap--woodcut'];
@@ -462,8 +463,10 @@ export function keepRoomBesideInitials(element) {
   // The initials' typeface loads only when first used, after the lines are
   // drawn; measure again once it (or any other typeface) arrives.
   document.fonts?.ready.then(arrange);
-  for (const family of ['Junicode Lombardic', 'Shaw Woodcut']) {
-    document.fonts?.load?.(`1em "${family}"`).then(arrange, () => {});
+  if (displayState.dropCaps) {
+    for (const family of ['Junicode Lombardic', 'Shaw Woodcut']) {
+      document.fonts?.load?.(`1em "${family}"`).then(arrange, () => {});
+    }
   }
   document.fonts?.addEventListener?.('loadingdone', arrange);
   arrange();
