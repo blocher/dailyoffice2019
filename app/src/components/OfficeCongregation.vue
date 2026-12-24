@@ -1,7 +1,7 @@
 <template>
   <span :data-line-id="line.id"></span>
   <p :class="indentClass">
-    <sup v-if="line.preface">{{ line.preface }}&nbsp;</sup>
+    <sup v-if="line.preface" class="verse-number">{{ line.preface }}&nbsp;</sup>
     <strong v-if="chant"
       ><ChantText :segments="chant" /><template v-if="asterisk"
         >&nbsp;*</template

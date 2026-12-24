@@ -12,6 +12,7 @@ import {
   loadDisplayPreferences,
   nextFontSize,
   setChantMode,
+  setVerseNumbers,
   setReadingFont,
   setRubricStyle,
   setTheme,
@@ -104,6 +105,20 @@ describe('display preferences', () => {
     await setChantMode(false);
     expect(displayState.chantMode).toBe(false);
     expect(DynamicStorage.setItem).toHaveBeenCalledWith('chantMode', 'false');
+  });
+
+  it('shows verse numbers unless they were turned off', async () => {
+    stubStorage({});
+    await loadDisplayPreferences();
+    expect(displayState.verseNumbers).toBe(true);
+    expect(document.documentElement.dataset.verseNumbers).toBeUndefined();
+    stubStorage({ verseNumbers: 'false' });
+    await loadDisplayPreferences();
+    expect(displayState.verseNumbers).toBe(false);
+    expect(document.documentElement.dataset.verseNumbers).toBe('hidden');
+    await setVerseNumbers(true);
+    expect(document.documentElement.dataset.verseNumbers).toBeUndefined();
+    expect(DynamicStorage.setItem).toHaveBeenCalledWith('verseNumbers', 'true');
   });
 
   it('steps text size along fixed notches and reports it against the default', () => {
