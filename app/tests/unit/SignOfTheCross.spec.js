@@ -175,6 +175,12 @@ describe('the places for the sign of the cross', () => {
     expect(withCross('✠ O God, make speed to save us;')).toBeNull();
   });
 
+  it('uses no lookbehind, which stops the app on iPhones before iOS 16.4', () => {
+    for (const rule of RULES) {
+      expect(rule.source).not.toMatch(/\(\?<[=!]/);
+    }
+  });
+
   it('still matches the Prayer Book texts the server sends', () => {
     // A guard against a text's wording changing under a rule.
     const site = path.resolve(__dirname, '../../../site/office/api');

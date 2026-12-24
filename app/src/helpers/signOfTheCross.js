@@ -52,10 +52,13 @@ const SPOKEN_LINE_TYPES = [
   'reader',
 ];
 
-// Each rule finds the place for the mark: the start of the match.
+// Each rule finds the place for the mark: the start of the match or, where the
+// rule opens with a group, the end of that group (the words before the mark).
+// Not a lookbehind: iPhones before iOS 16.4 can't read one, and the whole app
+// would fail to start there.
 export const RULES = [
   // Opening versicles
-  /(?<=^O Lord, )open (?:thou )?our lips/,
+  /^(O Lord, )open (?:thou )?our lips/,
   /^O God, make speed to save us/,
   // Compline
   /^Our help is in the Name of the Lord/,
@@ -68,7 +71,7 @@ export const RULES = [
   /^My soul (?:magnifies|doth magnify) the Lord/,
   /^Lord, now (?:let your servant|lettest thou thy servant)/,
   // The Apostles' Creed
-  /(?<=^the resurrection )of the body/,
+  /^(the resurrection )of the body/,
   // Compline's closing blessing
   /^The almighty and merciful Lord, Father, Son, and Holy Spirit, bless us/,
 ];
@@ -79,7 +82,8 @@ export function withCross(text) {
   for (const rule of RULES) {
     const match = rule.exec(text);
     if (match) {
-      return `${text.slice(0, match.index)}${CROSS} ${text.slice(match.index)}`;
+      const at = match.index + (match[1] || '').length;
+      return `${text.slice(0, at)}${CROSS} ${text.slice(at)}`;
     }
   }
   return null;
