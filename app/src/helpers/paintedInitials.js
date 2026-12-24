@@ -94,13 +94,39 @@ const psalmNumber = (line) =>
 const sectionOf = (line) =>
   line?.psalm_section ? psalmSection(line.content) : null;
 
+/** The Gloria Patri after the psalms and canticles, in each language. */
+export const GLORIA_PATRI =
+  /^(Glory be to the Father|Gloria al Padre|但願榮耀歸於聖父)/;
+
+// What ends the text that stands beside a painted initial: the next title, or
+// a block of HTML.
+const ENDS_TEXT = ['heading', 'html', 'audio'];
+
 /**
  * Name the picture for each Latin title among an office's lines: a canticle's
  * heading, and the subheading right after "Psalm 23". Each section of Psalm
  * 119 gets its own title: the first one shown has it in the psalm's place,
- * the others above their Hebrew letters.
+ * the others above their Hebrew letters. Such a title and the text after it
+ * are marked `beside`, since they stand beside the picture (book.css): "text",
+ * or "gloria" from the Gloria Patri on, which has an initial of its own.
  */
 export function markPaintedTitles(lines) {
+  let beside = null;
+  return nameTitles(lines).map((line) => {
+    const { picture, title } = line.section || {
+      picture: line.picture,
+      title: line.content,
+    };
+    if (paintedInitial(picture, title)) beside = 'text';
+    else if (ENDS_TEXT.includes(line.line_type)) beside = null;
+    else if (beside && GLORIA_PATRI.test(String(line.content || '').trim())) {
+      beside = 'gloria';
+    }
+    return beside ? { ...line, beside } : line;
+  });
+}
+
+function nameTitles(lines) {
   return lines.map((line, index) => {
     const section = sectionOf(line);
     if (section) {

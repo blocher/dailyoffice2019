@@ -97,6 +97,67 @@
   margin-top: 2rem;
 }
 
+/* The title and the text under it stand beside the initial, from the left. A
+   verse is a block of its own, to keep its indents beside the picture, and
+   goes below it where it would be too narrow. This is for the page (#main):
+   the book view's narrow columns keep the title on its own. */
+#main .beside-initial .painted-title {
+  clear: left;
+  display: block;
+  margin-bottom: 0;
+}
+
+#main .beside-initial .painted-title__link {
+  float: left;
+  margin: 0.35rem var(--space-4) 0.4rem 0;
+}
+
+#main .beside-initial .painted-title__words {
+  max-width: none;
+}
+
+#main .beside-initial .painted-title__latin,
+#main .beside-initial .painted-title + h4,
+#main .beside-initial:has(.painted-title) ~ .beside-initial h4 {
+  margin-inline: 0;
+  text-align: start;
+}
+
+#main .beside-initial p.painted-title__latin {
+  font-style: italic;
+}
+
+#main .beside-initial p {
+  display: flow-root;
+  min-width: min(100%, 8em);
+}
+
+#main
+  .beside-initial:has(.painted-title)
+  + .beside-initial
+  h4.psalm-section {
+  margin-top: 0.5rem;
+}
+
+#main .beside-initial p:is(.hangingIndent, .hanging-indent, .indent) {
+  margin-left: 0;
+  padding-left: 1em;
+}
+
+/* The Gloria Patri may still stand beside a long initial; what follows it
+   may not. */
+#main
+  .beside-initial
+  ~ :not(.beside-initial, .beside-initial-gloria),
+:is(#main, #main *):has(> .beside-initial)::after {
+  clear: left;
+}
+
+:is(#main, #main *):has(> .beside-initial)::after {
+  content: '';
+  display: block;
+}
+
 /* The letters heading the sections of Psalm 119 (Aleph, Beth, ...) */
 :is(#main, .book) h4.psalm-section {
   margin: 1.4em 0 0;

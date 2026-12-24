@@ -85,6 +85,21 @@ describe('Psalm 119 sections', () => {
     expect(headings.map((h) => h.text())).toEqual(['In quo corrigit?', 'Beth']);
   });
 
+  it('opens the text, not the page, with the painted initial', async () => {
+    const plain = await mountPsalm(false);
+    expect(plain.find('.psalm-head .page-lede').text()).toBe(
+      'Beati immaculati'
+    );
+    expect(plain.find('.beside-initial').exists()).toBe(false);
+    displayState.dropCaps = true;
+    const wrapper = await mountPsalm(false);
+    expect(wrapper.find('.psalm-head .page-lede').exists()).toBe(false);
+    const beside = wrapper.findAll('.psalm-text > .beside-initial');
+    expect(beside).toHaveLength(2);
+    expect(beside[0].text()).toBe('Beati immaculati');
+    expect(beside[1].text()).toContain('First half 8');
+  });
+
   it('sets an office psalm section line as a section heading', () => {
     const section = mount(OfficeSubheading, {
       props: { line: { content: 'Beth', psalm_section: true } },

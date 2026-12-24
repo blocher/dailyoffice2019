@@ -11,7 +11,7 @@
           {{ psalm ? `Psalm ${psalm.number}` : 'Psalm' }}
         </h1>
         <PaintedTitle
-          v-if="psalm && psalm.latin_title"
+          v-if="psalm && psalm.latin_title && !besideInitial"
           :picture="String(psalm.number)"
           :title="psalm.latin_title"
           title-class="page-lede"
@@ -169,7 +169,16 @@
 
       <!-- The psalm, set like the printed book -->
       <div id="main" ref="psalmText" class="book psalm-text">
-        <div v-if="!traditional">
+        <!-- A painted initial opens the text, which stands beside it (except
+             when pointed for chant). -->
+        <div v-if="besideInitial" class="beside-initial">
+          <PaintedTitle
+            :picture="String(psalm.number)"
+            :title="psalm.latin_title"
+            title-class="page-lede"
+          />
+        </div>
+        <div v-if="!traditional" :class="{ 'beside-initial': besideInitial }">
           <span v-for="verse in psalm.verses" :key="verse.number">
             <PsalmSection
               v-if="verse.section_heading && verse.first_half"
@@ -220,7 +229,7 @@
             </span>
           </span>
         </div>
-        <div v-if="traditional">
+        <div v-if="traditional" :class="{ 'beside-initial': besideInitial }">
           <span v-for="verse in psalm.verses" :key="verse.number">
             <PsalmSection
               v-if="verse.section_heading && verse.first_half_tle"
@@ -357,6 +366,9 @@ export default {
     painted() {
       const { number, latin_title: title } = this.psalm || {};
       return Boolean(paintedInitial(number, title));
+    },
+    besideInitial() {
+      return this.display.dropCaps && this.painted && !this.showChant;
     },
     hasChant() {
       return Boolean(this.psalm?.verses?.some((verse) => verse.chant));
