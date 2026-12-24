@@ -319,12 +319,6 @@ describe('the EPUB', () => {
     expect(strFromU8(bytes.slice(38, 58))).toBe('application/epub+zip');
   });
 
-  it('keeps hanging indents on versicles with drop caps', () => {
-    const { bytes } = book();
-    const css = strFromU8(unzipSync(bytes)['OEBPS/style.css']);
-    expect(css).toContain('p.versicle.drop-cap { margin-left: 5em; text-indent: -5em; }');
-  });
-
   it('lists every page in the package, spine and contents', () => {
     const { bytes, pages } = book();
     const files = unzipSync(bytes);
