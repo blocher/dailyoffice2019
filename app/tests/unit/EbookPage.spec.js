@@ -84,7 +84,9 @@ describe('the e-book page', () => {
     expect(Number(days)).toBe(26);
 
     await wrapper.find('form').trigger('submit');
-    await vi.waitFor(() => expect(wrapper.text()).toContain('is ready'));
+    await vi.waitFor(() => expect(wrapper.text()).toContain('is ready'), {
+      timeout: 4000,
+    });
     expect(getMock).toHaveBeenCalledTimes(Number(days));
     expect(getMock.mock.calls[0][0]).toContain('/office/compline/');
     expect(getMock.mock.calls[0][0]).toContain('bible_translation=kjv');

@@ -215,6 +215,31 @@ describe('office pages', () => {
     expect(doc.body.textContent).not.toContain('audio only');
   });
 
+  it('keeps the words of a link in a reading, but not the link', () => {
+    const html =
+      '<p>Lo, the day<sup class="crossreference">(<a href="#cen-NABRE-27459A" title="See cross-reference A">A</a>)</sup> is coming. <a class="bibleref" href="/passage/?search=Mal.4&amp;version=NABRE">Malachi 4</a></p>';
+    const page = officePage(
+      { ...MP, date: new Date(2027, 0, 1) },
+      {
+        ...OFFICE,
+        modules: [
+          {
+            name: 'First Reading',
+            lines: [{ content: html, line_type: 'html' }],
+          },
+        ],
+      }
+    );
+    const doc = new window.DOMParser().parseFromString(
+      page.xhtml,
+      'application/xhtml+xml'
+    );
+    expect(doc.querySelector('a')).toBeNull();
+    expect(doc.querySelector('.html').textContent).toBe(
+      'Lo, the day(A) is coming. Malachi 4'
+    );
+  });
+
   it('names the evening feast in the evening offices', () => {
     const page = officePage(
       {
@@ -392,6 +417,38 @@ describe('downloading', () => {
     expect(progress[progress.length - 1]).toBe('4/4');
     expect(calls).toHaveLength(5);
     expect(calls[0]).toContain('bible_translation=kjv');
+  });
+
+  it('downloads no more once an office cannot be had', async () => {
+    vi.useFakeTimers();
+    const http = {
+      get: vi.fn(async (url) => {
+        await new Promise((resolve) => window.setTimeout(resolve, 100));
+        if (url.includes('/2027-1-2?')) throw new Error('Server error');
+        return { data: OFFICE };
+      }),
+    };
+    const progress = vi.fn();
+    const plan = planBook(daysOf(2027, 1, 200), ['office/morning_prayer']);
+    const caught = downloadOffices({
+      plan,
+      http,
+      settings: {},
+      render: () => null,
+      onProgress: progress,
+    }).catch((error) => error);
+    // The office is asked for three times, over 3.3 seconds.
+    await vi.advanceTimersByTimeAsync(3400);
+    expect((await caught).message).toContain(
+      "Couldn't download Morning Prayer for Saturday, January 2, 2027."
+    );
+    const asked = http.get.mock.calls.length;
+    const reported = progress.mock.calls.length;
+    await vi.runAllTimersAsync();
+    vi.useRealTimers();
+    expect(asked).toBeLessThan(plan.length);
+    expect(http.get).toHaveBeenCalledTimes(asked);
+    expect(progress).toHaveBeenCalledTimes(reported);
   });
 
   it('names the office it could not download', async () => {
