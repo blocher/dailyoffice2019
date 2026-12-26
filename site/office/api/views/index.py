@@ -2771,7 +2771,7 @@ class ComplineConfession(Module):
                 Line("Let us humbly confess our sins unto Almighty God.", "leader_dialogue"),
                 Line("Silence may be kept. The Officiant and People then say", "rubric", silence_after=6),
             ]
-            + self._ftl(file_name)
+            + drop_cap(self._ftl(file_name))
             + [
                 Line("The Officiant alone says", "rubric"),
                 Line(

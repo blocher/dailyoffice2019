@@ -7,6 +7,7 @@ from office.api.line import Line, drop_cap
 from office.api.views.index import (
     CanticleModule,
     ComplineConclusion,
+    ComplineConfession,
     ComplineOpeningSentence,
     ComplineScripture,
     Confession,
@@ -86,6 +87,13 @@ class DropCapSectionTests(SimpleTestCase):
         self.assertEqual(len(flagged(lines)), 2)
         self.assertEqual(flagged(lines)[0], "Almighty and most merciful Father,")
         self.assertTrue(flagged(lines)[1].startswith("The Almighty and merciful Lord grant you absolution"))
+
+    def test_compline_confession(self):
+        for style, whom in (("contemporary", "you"), ("traditional", "thee")):
+            lines = ComplineConfession(office(language_style=style)).get_lines()
+            self.assertEqual(len(flagged(lines)), 2)
+            self.assertEqual(flagged(lines)[0], f"Almighty God and Father, we confess to {whom},")
+            self.assertTrue(flagged(lines)[1].startswith("May almighty God grant us forgiveness"))
 
     def test_general_thanksgiving_and_chrysostom(self):
         lines = FinalPrayers(office()).get_lines()
