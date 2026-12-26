@@ -2498,10 +2498,11 @@ class MiddayPsalms(Module):
         psalms = "119:105-112,121,124,126"
         language_style = self.office.settings["language_style"]
         file_name = "gloria_patri_traditional" if language_style == "traditional" else "gloria_patri"
+        psalm_translation = self.office.settings["psalm_translation"]
         psalm_style = self.office.settings["psalm_style"]
         lines = self._ftl(file_name)
         psalms = get_psalms(
-            psalms, api=True, language_style=language_style, headings=psalm_style, display_language=self.language
+            psalms, api=True, language_style=psalm_translation, headings=psalm_style, display_language=self.language
         )
 
         return [Line("The Psalms", "heading")] + psalms + lines
