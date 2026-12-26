@@ -609,6 +609,18 @@ describe('in the office', () => {
     await flushPromises();
     expect(wrapper.html()).not.toContain('my-intercessions');
   });
+
+  it('names its box without hidden text, which leaves blank pages in Safari’s book view', () => {
+    const box = () => mountWith(MyIntercessions, { date: MONDAY });
+    const empty = box();
+    addIntercession({ name: 'Mom' });
+    for (const wrapper of [empty, box()]) {
+      expect(wrapper.find('section').attributes('aria-label')).toBe(
+        'My intercessions'
+      );
+      expect(wrapper.find('.visually-hidden').exists()).toBe(false);
+    }
+  });
 });
 
 describe('sharing settings', () => {
