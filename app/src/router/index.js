@@ -190,6 +190,14 @@ const routes = [
     component: () => import('../views/Podcasts.vue'),
   },
   {
+    path: '/ebook',
+    name: 'Make an e-book',
+    meta: {
+      title: 'Make an e-book | The Daily Office',
+    },
+    component: () => import('../views/Ebook.vue'),
+  },
+  {
     path: '/collects',
     name: 'Collects',
     meta: {

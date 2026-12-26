@@ -209,6 +209,12 @@ const groups = computed(() => {
           action: openCalendarSubscription,
         },
         {
+          label: 'E-book',
+          hint: 'A season for your Kindle',
+          icon: 'download',
+          to: '/ebook',
+        },
+        {
           label: 'Offline',
           hint: offlineHint.value,
           icon: network.online ? 'cloud-check' : 'cloud-off',
