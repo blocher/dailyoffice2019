@@ -68,30 +68,51 @@ function goldFill(ctx, x0, y0, x1, y1) {
   return gradient;
 }
 
-// Letter-spaced capitals, centred, shrunk to fit `maxWidth`.
+/*
+  The lines a season's title is set in: its name, broken near the middle if it
+  is a long one ("The Season / after Pentecost"), and under it the year, or
+  years ("2026–27"). All on one line they'd have to be much smaller.
+*/
+function seasonLines(season) {
+  const [, name, years] = season.match(/^(.+) (\d{4}\S*)$/) || [];
+  if (!name) return [season];
+  const space = name.length > 15 ? name.lastIndexOf(' ', name.length / 2) : -1;
+  return space < 0
+    ? [name, years]
+    : [name.slice(0, space), name.slice(space + 1), years];
+}
+
+// Lines of letter-spaced capitals, centred, the first on the baseline `y`, all
+// shrunk alike until the longest fits `maxWidth`.
 function spacedText(
   ctx,
-  text,
+  lines,
   cx,
   y,
-  { size, spacing, maxWidth, weight = 'normal' }
+  { size, spacing, maxWidth, weight = 'normal', leading = 1.35 }
 ) {
   let px = size;
-  let widths;
-  let total;
+  let rows;
   for (;;) {
     ctx.font = `${weight} ${px}px ${SERIF}`;
-    widths = Array.from(text).map((ch) => ctx.measureText(ch).width);
     const gap = spacing * px;
-    total = widths.reduce((sum, w) => sum + w, 0) + gap * (widths.length - 1);
-    if (total <= maxWidth || px <= size * 0.4) break;
+    rows = lines.map((line) => {
+      const chars = Array.from(line);
+      const widths = chars.map((ch) => ctx.measureText(ch).width);
+      const total =
+        widths.reduce((sum, w) => sum + w, 0) + gap * (widths.length - 1);
+      return { chars, widths, total };
+    });
+    if (rows.every((row) => row.total <= maxWidth) || px <= size * 0.4) break;
     px = Math.floor(px * 0.94);
   }
   const gap = spacing * px;
-  let x = cx - total / 2;
-  Array.from(text).forEach((ch, i) => {
-    ctx.fillText(ch, x, y);
-    x += widths[i] + gap;
+  rows.forEach(({ chars, widths, total }, index) => {
+    let x = cx - total / 2;
+    chars.forEach((ch, i) => {
+      ctx.fillText(ch, x, y + index * leading * px);
+      x += widths[i] + gap;
+    });
   });
 }
 
@@ -128,7 +149,7 @@ export function drawCover(ctx, { title = 'Daily Office', season = '' } = {}) {
   // Title above the cross.
   ctx.save();
   lettering();
-  spacedText(ctx, title.toUpperCase(), W / 2, 800, {
+  spacedText(ctx, [title.toUpperCase()], W / 2, 800, {
     size: 220,
     spacing: 0.08,
     maxWidth: W - 200,
@@ -162,8 +183,8 @@ export function drawCover(ctx, { title = 'Daily Office', season = '' } = {}) {
   // Season and year below it.
   ctx.save();
   lettering();
-  spacedText(ctx, season.toUpperCase(), W / 2, H - 620, {
-    size: 170,
+  spacedText(ctx, seasonLines(season.toUpperCase()), W / 2, H - 700, {
+    size: 150,
     spacing: 0.08,
     maxWidth: W - 200,
     weight: 'bold',

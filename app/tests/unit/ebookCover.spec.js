@@ -1,7 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { buildEpub, officePage } from '@/helpers/ebook';
-import { jerusalemCross } from '@/helpers/ebookCover';
+import { COVER_WIDTH, drawCover, jerusalemCross } from '@/helpers/ebookCover';
 
 const PAGE = officePage(
   {
@@ -13,7 +13,56 @@ const PAGE = officePage(
   { modules: [] }
 );
 
+// The lines of lettering on a season's cover, from the top. jsdom has no
+// canvas, so this stands in for one, with every letter 0.75 em wide.
+function lettering(season) {
+  const lines = [];
+  const gradient = { addColorStop() {} };
+  const ctx = {
+    save() {},
+    restore() {},
+    beginPath() {},
+    rect() {},
+    fill() {},
+    fillRect() {},
+    createLinearGradient: () => gradient,
+    createRadialGradient: () => gradient,
+    measureText: () => ({ width: 0.75 * ctx.font.match(/(\d+)px/)[1] }),
+    fillText(letter, x, y) {
+      let line = lines.find((other) => other.y === y);
+      if (!line) {
+        line = { y, text: '', font: ctx.font, left: x };
+        lines.push(line);
+      }
+      line.text += letter;
+      line.right = x + ctx.measureText(letter).width;
+    },
+  };
+  drawCover(ctx, { title: 'Daily Office', season });
+  return lines.sort((a, b) => a.y - b.y);
+}
+
 describe('e-book cover', () => {
+  it.each([
+    ['Advent 2026', ['ADVENT', '2026']],
+    ['Christmastide 2026–27', ['CHRISTMASTIDE', '2026–27']],
+    ['Lent and Holy Week 2027', ['LENT AND', 'HOLY WEEK', '2027']],
+    [
+      'The Season after Pentecost 2027',
+      ['THE SEASON', 'AFTER PENTECOST', '2027'],
+    ],
+  ])('sets the year of %s on a line of its own', (season, expected) => {
+    const [title, ...lines] = lettering(season);
+    expect(title.text).toBe('DAILY OFFICE');
+    expect(lines.map((line) => line.text)).toEqual(expected);
+    // All in one size, centred, within the margins.
+    for (const line of lines) {
+      expect(line.font).toBe(lines[0].font);
+      expect(line.left + line.right).toBeCloseTo(COVER_WIDTH);
+      expect(line.left).toBeGreaterThanOrEqual(100);
+    }
+  });
+
   it('packages the cover image, its page and the cover metadata', () => {
     const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
     const files = unzipSync(
