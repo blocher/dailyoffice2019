@@ -2809,10 +2809,10 @@ class ComplinePsalms(Module):
 
     def get_lines(self):
         psalms = "4,31:1-6,91,134"
-        language_style = self.office.settings["language_style"]
+        psalm_translation = self.office.settings["psalm_translation"]
         psalm_style = self.office.settings["psalm_style"]
         psalms = get_psalms(
-            psalms, api=True, language_style=language_style, headings=psalm_style, display_language=self.language
+            psalms, api=True, language_style=psalm_translation, headings=psalm_style, display_language=self.language
         )
 
         return [Line("The Psalms", "heading")] + psalms + self.gloria_patri()
