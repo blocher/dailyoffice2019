@@ -1,6 +1,6 @@
 <template>
   <section
-    v-if="intercessions.show"
+    v-if="intercessions.show && (due.length || !intercessions.items.length)"
     class="my-intercessions"
     aria-label="My intercessions"
   >
@@ -18,7 +18,7 @@
         <router-link to="/intercessions">Edit my list</router-link>
       </p>
     </template>
-    <p v-else-if="!intercessions.items.length" class="my-intercessions__empty">
+    <p v-else class="my-intercessions__empty">
       Keep a list of people and needs to pray for here.
       <router-link to="/intercessions">Start a list</router-link>
     </p>
@@ -29,7 +29,7 @@
 /*
   The reader's own intercessions, under the office's Intercessions,
   Thanksgivings, and Praise: those due on the office's day and chosen for
-  this office. See helpers/intercessions.js.
+  this office, or an invitation to start a list. See helpers/intercessions.js.
 
   An attribute names the box, not hidden text (.visually-hidden): in Safari,
   the book view can leave pages blank around text positioned that way.

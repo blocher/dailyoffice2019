@@ -610,6 +610,12 @@ describe('in the office', () => {
     expect(wrapper.html()).not.toContain('my-intercessions');
   });
 
+  it('shows no box on a day with nothing to pray for', () => {
+    addIntercession({ name: 'Mom', days: [2] });
+    const wrapper = mountWith(MyIntercessions, { date: MONDAY });
+    expect(wrapper.find('.my-intercessions').exists()).toBe(false);
+  });
+
   it('names its box without hidden text, which leaves blank pages in Safari’s book view', () => {
     const box = () => mountWith(MyIntercessions, { date: MONDAY });
     const empty = box();
