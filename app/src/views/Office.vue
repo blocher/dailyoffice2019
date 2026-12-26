@@ -75,7 +75,11 @@
         </aside>
         <!-- The office text, set like the printed book -->
         <div id="main" class="book">
-          <OfficeLines :modules="modules || []" />
+          <OfficeLines
+            :modules="modules || []"
+            :intercessions-date="calendarDate"
+            :intercessions-office="intercessionsOffice"
+          />
         </div>
         <div class="office-body__margin" aria-hidden="true" />
       </div>
@@ -101,7 +105,11 @@
     :subtitle="longDate"
     :feast="feastHtml"
   >
-    <OfficeLines :modules="modules" />
+    <OfficeLines
+      :modules="modules"
+      :intercessions-date="calendarDate"
+      :intercessions-office="intercessionsOffice"
+    />
   </BookReader>
 
   <AudioPlayer
@@ -257,6 +265,11 @@ export default {
         close_of_day_prayer: 'Family Prayer at the Close of Day',
       };
       return (this.serviceType === 'family' ? family : daily)[this.office];
+    },
+    // Which office this is, for My intercessions (OFFICES in helpers/intercessions.js).
+    intercessionsOffice() {
+      const service = this.serviceType === 'family' ? 'family' : 'office';
+      return `${service}/${this.office}`;
     },
     longDate() {
       return this.calendarDate.toLocaleDateString('en-US', {

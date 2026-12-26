@@ -202,6 +202,14 @@ const routes = [
       import(/* webpackChunkName: "about" */ '../views/CollectsNew.vue'),
   },
   {
+    path: '/intercessions',
+    name: 'My intercessions',
+    meta: {
+      title: 'My intercessions | The Daily Office',
+    },
+    component: () => import('../views/Intercessions.vue'),
+  },
+  {
     path: '/psalms',
     name: 'Psalms',
     meta: {
