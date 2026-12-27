@@ -227,16 +227,27 @@ class CalendarDate(object):
             and self.calendar.abbreviation == "ACNA_BCP2019"
         ):
             principal = self.required[0].rank.name == "PRINCIPAL_FEAST"
+            holy_day = self.required[1]
             # Principal Feasts take precedence over any other observance; only the Sunday they fall on is still named.
-            if self.required[1].rank.name == "SUNDAY" or (self.required[1].rank.precedence_rank < 4 and not principal):
+            if (
+                self.required[0].rank.name == "SUNDAY"
+                and holy_day.rank.name == "HOLY_DAY"
+                and not hasattr(holy_day, "transferred")
+            ):
+                # A holy day is kept on its own Sunday unless the reader keeps the Sunday, which is then the alternate.
+                required[:2] = [holy_day, required[0]]
+                self.required = [own_copy(feast) for feast in required[:2]]
+                self.required[0].observance_note = MAY_BE_OBSERVED_ON_SUNDAY
+                self.required[1].own_rank = self.required[1].rank
+            elif self.required[1].rank.name == "SUNDAY" or (
+                self.required[1].rank.precedence_rank < 4 and not principal
+            ):
                 alternate_sunday = self.required[1].copy()
                 if alternate_sunday.rank.name != "SUNDAY":
                     alternate_sunday.own_rank = alternate_sunday.rank
                     alternate_sunday.rank = CommemorationRank.objects.get(
                         calendar=self.calendar, name="ALTERNATE_SUNDAY"
                     )
-                    if self.date.weekday() == 6 and not hasattr(alternate_sunday, "observance_note"):
-                        alternate_sunday.observance_note = MAY_BE_OBSERVED_ON_SUNDAY
                 self.required = self.required[:1] + [alternate_sunday]
             else:
                 self.required = self.required[:1]
@@ -246,12 +257,13 @@ class CalendarDate(object):
         if self.keeps_alternate:
             # The alternate is kept here, so the day's own feast is transferred instead.
             kept, transfers = required[1], [own_copy(required[0])] + required[2:]
+        transfers = [feast for feast in transfers if feast.rank.name != "SUNDAY"]
         for transfer in transfers:
             transfer.transferred = True
             # A feast moved more than once is still transferred from its own day.
             if self.calendar.abbreviation == "ACNA_BCP2019" and not hasattr(transfer, "observance_note"):
                 transfer.observance_note = transferred_from(self.date, kept)
-        return [feast for feast in transfers if feast.rank.name != "SUNDAY"]
+        return transfers
 
     def offer_commemoration(self):
         """A holy day with an optional commemoration: when the reader keeps the latter, the holy day is transferred."""
@@ -765,8 +777,8 @@ class SetNamesAndCollects(object):
             if "PRIVILEGED_OBSERVANCE" in commemoration.rank.name:
                 previous.evening_required.pop(idx)
 
-        # The day's own rank: a holy day kept on a Sunday is in the Sunday's place.
-        if calendar_date.primary.rank.name == "SUNDAY":
+        # A holy day kept on a Sunday is in the Sunday's place.
+        if "SUNDAY" in (feast.rank.name for feast in (calendar_date.primary, calendar_date.alternate_feast) if feast):
             for idx, commemoration in enumerate(previous.evening_optional):
                 if "FERIA" in commemoration.rank.name:
                     previous.evening_optional.pop(idx)
@@ -826,12 +838,13 @@ class SetNamesAndCollects(object):
                             commemoration.name = "{} after {}".format(week_days[calendar_date.date.weekday()], name)
                         commemoration.original_proper = previous.proper
                     else:
-                        commemoration.morning_prayer_collect = previous.primary.morning_prayer_collect
-                        commemoration.evening_prayer_collect = previous.primary.evening_prayer_collect
+                        # Not the day's primary feast: that may be a holy day kept on the Sunday.
+                        commemoration.morning_prayer_collect = target_commemoration.morning_prayer_collect
+                        commemoration.evening_prayer_collect = target_commemoration.evening_prayer_collect
                         commemoration.name = "{} after {}".format(
-                            week_days[calendar_date.date.weekday()], previous.primary.name.replace("The ", "the ")
+                            week_days[calendar_date.date.weekday()], target_commemoration.name.replace("The ", "the ")
                         )
-                        commemoration.original_commemoration = previous.primary
+                        commemoration.original_commemoration = target_commemoration
                     self.append_seuptuagesima_if_needed(commemoration, calendar_date)
                     self.append_o_antiphon_if_needed(commemoration, calendar_date)
                     if "gesima" in commemoration.name:

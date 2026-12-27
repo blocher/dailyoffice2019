@@ -13,7 +13,7 @@ from churchcal.models import Calendar, CommemorationRank, SanctoraleCommemoratio
 from office.api.views.index import Office
 from office.models import HolyDayOfficeDay, StandardOfficeDay, ThirtyDayPsalterDay
 
-MONDAY = datetime.date(2026, 12, 28)
+SUNDAY, MONDAY = datetime.date(2026, 12, 27), datetime.date(2026, 12, 28)
 
 
 class FeastChoiceTests(TestCase):
@@ -122,17 +122,45 @@ class FeastChoiceTests(TestCase):
                 self.assertIs(office.date.primary, primary)
                 self.assertEqual(office.date.feast_choices, [])
 
-    def test_a_holy_day_on_a_sunday_may_be_kept_or_is_transferred(self):
-        date = self.day(self.sunday, self.john, date=MONDAY - datetime.timedelta(days=1))
-        self.assertEqual(date.alternate_feast.observance_note, MAY_BE_OBSERVED_ON_SUNDAY)
+    def test_a_holy_day_on_a_sunday_is_kept_or_transferred(self):
+        sunday, john = "The First Sunday of Christmas", "John, Apostle and Evangelist"
+        for alternates, kept in ((), john), ((SUNDAY,), sunday):
+            with self.subTest(kept=kept):
+                date = self.day(self.sunday, self.john, date=SUNDAY, alternates=alternates)
+                date = self.office(date).date
+                self.assertEqual(self.names(date.all), [kept])
+                self.assertEqual(date.primary.rank.name, "SUNDAY" if alternates else "HOLY_DAY")
+                self.assertEqual(date.primary.pk, (self.sunday if alternates else self.john).pk)
+                self.assertEqual(
+                    [(choice["name"], choice["note"], choice["selected"]) for choice in date.feast_choices],
+                    [(john, MAY_BE_OBSERVED_ON_SUNDAY, kept == john), (sunday, "", kept == sunday)],
+                )
+
+    def test_a_holy_day_not_kept_on_its_sunday_is_transferred(self):
+        def transfers(*feasts, alternates=(), date=MONDAY):
+            date = CalendarDate(date, self.calendar, SimpleNamespace(alternates=alternates))
+            date.season = SimpleNamespace(
+                name="Christmastide", rank=self.ranks["FERIA"], color="white", alternate_color=None
+            )
+            date.required = list(feasts)
+            return date, date.apply_rules()
+
+        self.assertEqual(transfers(self.sunday, self.john, date=SUNDAY)[1], [])
+        _, moved = transfers(self.sunday, self.john, date=SUNDAY, alternates=[SUNDAY])
         note = "transferred from December 27th, the First Sunday of Christmas"
-        self.assertEqual(self.john.observance_note, note)
+        self.assertEqual([(feast.pk, feast.observance_note) for feast in moved], [(self.john.pk, note)])
         # Moved again, it is still transferred from its own day.
-        self.day(self.innocents, self.john)
-        self.assertEqual(self.john.observance_note, note)
-        self.assertEqual(
-            [choice["note"] for choice in self.office(date).date.feast_choices], ["", MAY_BE_OBSERVED_ON_SUNDAY]
-        )
+        _, again = transfers(self.innocents, *moved)
+        self.assertEqual([feast.observance_note for feast in again], [note])
+        # One moved onto a Sunday from another day doesn't take its place.
+        date, _ = transfers(self.sunday, *moved, date=SUNDAY)
+        self.assertEqual(self.names(date.all), ["The First Sunday of Christmas", "John, Apostle and Evangelist"])
+
+    def test_a_sunday_of_advent_lent_or_easter_is_kept(self):
+        for season in ("Advent", "Lent", "Holy Week", "Eastertide"):
+            with self.subTest(season=season):
+                date = self.day(self.sunday, deepcopy(self.john), date=SUNDAY, season=season)
+                self.assertEqual((date.primary.rank.name, date.has_choice), ("SUNDAY", False))
 
     def kept_from_saturday(self, *alternates):
         """The feasts kept from December 26 to 31, morning and evening, when these days' alternates are kept."""
@@ -173,19 +201,20 @@ class FeastChoiceTests(TestCase):
 
     def test_a_choice_carries_over_to_the_days_after(self):
         john, innocents, becket = "John, Apostle and Evangelist", "The Holy Innocents", "Thomas Becket"
+        sunday = "The First Sunday of Christmas"
         expected = {
-            (): ("The First Sunday of Christmas", john, innocents),
-            (27,): (john, innocents, becket),
-            (28,): ("The First Sunday of Christmas", innocents, john),
+            (): (john, innocents, becket),
+            (27,): (sunday, john, innocents),
             # With John kept on Sunday, Monday has one feast, and nothing to choose.
-            (27, 28): (john, innocents, becket),
+            (28,): (john, innocents, becket),
+            (27, 28): (sunday, innocents, john),
         }
         for alternates, feasts in expected.items():
             with self.subTest(alternates=alternates):
                 days = self.kept_from_saturday(*alternates)
                 self.assertEqual(tuple(days[day][0][0] for day in (27, 28, 29)), feasts)
-                self.assertEqual(days[30][0], ["David"] if 27 in alternates else ["David", becket])
-                self.assertEqual([len(days[day][2]) for day in (27, 28)], [2, 0 if 27 in alternates else 2])
+                self.assertEqual(days[30][0], ["David", becket] if 27 in alternates else ["David"])
+                self.assertEqual([len(days[day][2]) for day in (27, 28)], [2, 2 if 27 in alternates else 0])
                 # Saturday evening is the eve of whichever is kept on Sunday, in place of the feria.
                 self.assertEqual(days[26][0], ["Stephen", "Saturday"])
                 self.assertEqual(days[26][1], ["Stephen", f"Eve of {feasts[0]}"])
@@ -193,11 +222,11 @@ class FeastChoiceTests(TestCase):
     def test_a_commemoration_may_be_kept_instead_of_a_holy_day(self):
         john, innocents, becket = "John, Apostle and Evangelist", "The Holy Innocents", "Thomas Becket"
         for alternates, tuesday, wednesday, thursday in (
-            ((), innocents, ["David", becket], ["Wyclif"]),
+            ((27,), innocents, ["David", becket], ["Wyclif"]),
             # The holy day moves to the next day, where another commemoration gives way to it.
-            ((29,), becket, [innocents], ["Wyclif", "David"]),
-            ((28, 29), becket, [john], ["Wyclif", "David"]),
-            ((29, 30), becket, ["David"], [innocents, "Wyclif"]),  # The last day here: none to move to.
+            ((27, 29), becket, [innocents], ["Wyclif", "David"]),
+            ((27, 28, 29), becket, [john], ["Wyclif", "David"]),
+            ((27, 29, 30), becket, ["David"], [innocents, "Wyclif"]),  # The last day here: none to move to.
         ):
             with self.subTest(alternates=alternates):
                 days = self.kept_from_saturday(*alternates)

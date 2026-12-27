@@ -15,6 +15,12 @@
       <span v-html="feast" />
     </p>
     <p v-if="feastNote" class="office-title__note">{{ feastNote }}</p>
+    <Commemoration
+      v-if="feastCommemoration"
+      :commemoration="feastCommemoration"
+      :titled="false"
+      class="office-title__life"
+    />
     <p
       v-if="card && card.fast && card.fast.fast_day"
       class="office-title__fast"
@@ -89,9 +95,9 @@ export default {
         : this.card.primary_color;
       return (value || 'green').toLowerCase();
     },
-    // That the feast is transferred, and from where.
-    feastNote() {
-      if (!this.showFeastNote || !this.card) return '';
+    // The observance named as the day's feast, for its life.
+    feastCommemoration() {
+      if (!this.card || !this.feast) return null;
       const list = this.isEvening
         ? this.card.evening_commemorations
         : this.card.commemorations;
@@ -99,7 +105,13 @@ export default {
       return (
         (Array.isArray(list) ? list : []).find(
           (c) => plainText(c.name) === feast
-        )?.observance_note || ''
+        ) || null
+      );
+    },
+    // That the feast is transferred, and from where.
+    feastNote() {
+      return (
+        (this.showFeastNote && this.feastCommemoration?.observance_note) || ''
       );
     },
     // Other observances of the day, skipping the one already named as the
@@ -176,6 +188,11 @@ export default {
   font-style: italic;
   color: var(--ink-soft);
   text-wrap: balance;
+}
+
+.office-title__life {
+  margin: 0.4em auto 0;
+  max-width: 32em;
 }
 
 .office-title__swatch {

@@ -1,10 +1,16 @@
 <template>
-  <article class="commemoration">
-    <h2 class="commemoration__name">
+  <article
+    class="commemoration"
+    :class="{ 'commemoration--untitled': !titled }"
+  >
+    <h2 v-if="titled" class="commemoration__name">
       <span class="swatch" :class="`swatch--${colorName}`" aria-hidden="true" />
       <span v-html="commemoration.name" />
     </h2>
-    <p v-if="commemoration.observance_note" class="commemoration__note">
+    <p
+      v-if="titled && commemoration.observance_note"
+      class="commemoration__note"
+    >
       {{ commemoration.observance_note }}
     </p>
     <p v-if="commemoration.ai_one_sentence" class="commemoration__bio">
@@ -35,7 +41,11 @@
 
 <script>
 export default {
-  props: ['commemoration'],
+  props: {
+    commemoration: { type: Object, required: true },
+    // False below a heading that already names it: only its life and links.
+    titled: { type: Boolean, default: true },
+  },
   computed: {
     link() {
       return `/commemorations/${this.commemoration.uuid}`;
@@ -106,5 +116,17 @@ export default {
 
 .commemoration__links .ui-icon {
   vertical-align: -0.1em;
+}
+
+/* Below the centered name of the day's feast */
+.commemoration--untitled {
+  text-align: center;
+}
+
+.commemoration--untitled .commemoration__bio,
+.commemoration--untitled .commemoration__links {
+  justify-content: center;
+  padding-left: 0;
+  text-wrap: pretty;
 }
 </style>

@@ -140,6 +140,47 @@ describe('choosing between two feasts', () => {
     expect(card.find('.office-title__note').exists()).toBe(false);
   });
 
+  it("shows the life of the day's feast, morning and evening", async () => {
+    const [john, innocents] = choices.map(({ name }) => ({
+      name,
+      uuid: name[0],
+      ai_one_sentence: `The life of ${name}.`,
+      observance_note: 'transferred',
+    }));
+    const card = mount(CalendarCard, {
+      props: {
+        card: {
+          primary_feast: john.name,
+          commemorations: [john],
+          primary_evening_feast: innocents.name,
+          evening_commemorations: [innocents, john],
+        },
+      },
+      global: {
+        stubs: ['Ornament', 'UiTag', 'UiIcon', 'router-link'],
+        mocks: { $store: { state: {} } },
+      },
+    });
+    const life = () => card.find('.office-title__life');
+    expect(life().text()).toBe(john.ai_one_sentence);
+    expect(life().find('router-link-stub').attributes('to')).toBe(
+      '/commemorations/J'
+    );
+    await card.setProps({ office: 'evening_prayer' });
+    // Named and noted once, in the heading.
+    expect(life().text()).toBe(innocents.ai_one_sentence);
+    expect(card.findAll('.commemoration__name')).toHaveLength(1);
+    expect(card.findAll('.commemoration__bio')).toHaveLength(2);
+    // A plain Sunday has no life to tell.
+    await card.setProps({
+      card: {
+        primary_evening_feast: 'Sunday',
+        evening_commemorations: [{ name: 'Sunday' }],
+      },
+    });
+    expect(life().text()).toBe('');
+  });
+
   it('loads the office of the feast chosen', async () => {
     const get = vi.fn().mockResolvedValue({
       data: { modules: [], calendar_day: { feast_choices: choices } },

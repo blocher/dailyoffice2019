@@ -330,12 +330,12 @@ describe('Calendar view', () => {
     const { get } = wrapper.vm.$http;
     get.mockResolvedValue({ data: after });
     getItemMock.mockImplementation(async (key) =>
-      key === 'keptAlternates' ? '["2026-12-27"]' : null
+      key === 'keptOtherFeasts' ? '["2026-12-27"]' : null
     );
     await wrapper.findAll('.day-detail input')[1].setValue();
     await flushPromises();
     expect(setItemMock).toHaveBeenCalledWith(
-      'keptAlternates',
+      'keptOtherFeasts',
       '["2026-12-27"]'
     );
     expect(get.mock.lastCall[0]).toMatch(
