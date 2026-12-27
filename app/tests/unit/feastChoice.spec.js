@@ -43,15 +43,26 @@ describe('choosing between two feasts', () => {
     expect(await keptAlternates()).toEqual(['2026-12-28']);
   });
 
+  it('lets a choice on Sunday take the place of one made on Monday', async () => {
+    const sunday = new Date(2026, 11, 27);
+    await keepFeast(date, 'alternate');
+    await keepFeast(sunday, 'primary');
+    expect(await keptAlternates()).toEqual([]);
+    await keepFeast(sunday, 'alternate');
+    await keepFeast(date, 'alternate');
+    expect(await keptAlternates()).toEqual(['2026-12-27', '2026-12-28']);
+    await keepFeast(sunday, 'primary');
+    expect(await keptAlternates()).toEqual([]);
+  });
+
   it('sends the choices with the days they bear on, and no others', () => {
     const alternates = ['2026-10-18', '2026-12-27', '2026-12-28'];
     const query = (url) => url.split('alternates=')[1] || null;
     const both = '2026-12-27,2026-12-28';
-    expect(query(dayUrl(new Date(2026, 11, 25), alternates))).toBeNull();
-    // The evening before is the eve of the feast kept.
-    expect(query(dayUrl(new Date(2026, 11, 26), alternates))).toBe(
-      '2026-12-27'
-    );
+    expect(query(dayUrl(new Date(2026, 11, 24), alternates))).toBeNull();
+    // The evening before is the eve of the feast kept on Sunday, which a
+    // choice on Monday can change.
+    expect(query(dayUrl(new Date(2026, 11, 26), alternates))).toBe(both);
     expect(query(dayUrl(new Date(2026, 11, 30), alternates))).toBe(both);
     expect(query(monthUrl(2027, 1, alternates))).toBe(both);
     expect(query(monthUrl(2026, 11, alternates))).toBeNull();
@@ -208,7 +219,8 @@ describe('choosing between two feasts', () => {
         { value: 'alternate', name: 'Becket', note: '', selected: false },
       ],
       changeService: vi.fn(),
-      changeGroup: vi.fn(),
+      holy_eucharist: Object.values(services),
+      keptService: Readings.methods.keptService,
       initialize: vi.fn(),
       loadAudio: vi.fn(),
     };
@@ -230,7 +242,27 @@ describe('choosing between two feasts', () => {
     await choose('alternate');
     expect(await keptAlternates()).toEqual(['2026-12-28']);
     expect(context.initialize).toHaveBeenCalledOnce();
-    expect(context.changeGroup).toHaveBeenCalledWith('holy_eucharist');
+    expect(context.changeService).toHaveBeenLastCalledWith('Holy Innocents');
+
+    // On a Monday, the weekday kept may come after a commemoration, and the
+    // weekday not kept is offered once.
+    context.feastChoices = [
+      { value: 'primary', name: 'O Tuesday', selected: true },
+      { value: 'alternate', name: 'Luke', selected: false },
+    ];
+    expect(options().map(([value]) => value)).toEqual([
+      '<em>O</em> Tuesday',
+      'alternate',
+      'Holy Innocents',
+    ]);
+    context.feastChoices = [
+      { value: 'primary', name: 'O Tuesday', selected: false },
+      { value: 'alternate', name: 'Holy Innocents', selected: true },
+    ];
+    expect(options().map(([value]) => value)).toEqual([
+      'primary',
+      'Holy Innocents',
+    ]);
 
     context.feastChoices = [];
     expect(options().map(([value]) => value)).toEqual([

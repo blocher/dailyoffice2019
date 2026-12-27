@@ -43,12 +43,13 @@ export function extraCollectsFor(serviceType, office, extraCollects) {
 }
 
 // The dates in `alternates` (helpers/feastChoice.js) that bear on these days: a
-// feast not kept moves to the days after, and its eve is the day before.
+// feast not kept moves to the days after, one moved to Monday leaves the Sunday,
+// and its eve is the day before that.
 export function alternatesNear(alternates, first, last = first) {
   const from = new Date(first);
   from.setDate(from.getDate() - 7);
   const to = new Date(last);
-  to.setDate(to.getDate() + 1);
+  to.setDate(to.getDate() + 2);
   const iso = (d) => isoDate(d.getFullYear(), d.getMonth() + 1, d.getDate());
   return (alternates || []).filter((d) => d >= iso(from) && d <= iso(to));
 }

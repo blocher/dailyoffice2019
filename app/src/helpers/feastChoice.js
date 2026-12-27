@@ -6,7 +6,8 @@
   one kept by default: on a Sunday, the holy day. The dates on which the reader
   keeps the other one are remembered on the device and sent with every request
   they bear on (offline/urls.js), as the choice also decides what is moved to
-  the days after: John kept on Sunday is not transferred to Monday.
+  the days after: John kept on Sunday is not transferred to Monday. On Monday he
+  is offered again: chosen there, he leaves the Sunday to be kept.
 */
 import { DynamicStorage } from '@/helpers/storage';
 import { requestSync } from '@/offline/sync';
@@ -27,8 +28,15 @@ export async function keptAlternates() {
 }
 
 export async function keepFeast(date, feast) {
-  const day = isoDate(date.getFullYear(), date.getMonth() + 1, date.getDate());
-  const dates = (await keptAlternates()).filter((kept) => kept !== day);
+  const iso = (d) => isoDate(d.getFullYear(), d.getMonth() + 1, d.getDate());
+  const day = iso(date);
+  // A choice for Sunday takes the place of one to move its feast to Monday.
+  const monday =
+    date.getDay() === 0 &&
+    iso(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1));
+  const dates = (await keptAlternates()).filter(
+    (kept) => kept !== day && kept !== monday
+  );
   if (feast === 'alternate') dates.push(day);
   await DynamicStorage.setItem(KEY, JSON.stringify(dates.sort()));
   requestSync('settings');

@@ -48,6 +48,8 @@ class CalendarDate(object):
         self.feast_choices = []
         # A holy day, and the optional commemoration that may be kept instead of it.
         self.holy_day = self.commemoration = None
+        # The holy day kept on this Sunday, which the reader may move to Monday; and the same, seen from that Monday.
+        self.monday_offer = self.sunday_feast = None
 
         self.year = year
 
@@ -239,6 +241,9 @@ class CalendarDate(object):
                 self.required = [own_copy(feast) for feast in required[:2]]
                 self.required[0].observance_note = MAY_BE_OBSERVED_ON_SUNDAY
                 self.required[1].own_rank = self.required[1].rank
+                if not self.picked:
+                    self.monday_offer = own_copy(holy_day)
+                    self.monday_offer.observance_note = transferred_from(self.date, required[1])
             elif self.required[1].rank.name == "SUNDAY" or (
                 self.required[1].rank.precedence_rank < 4 and not principal
             ):
@@ -269,6 +274,8 @@ class CalendarDate(object):
         """A holy day with an optional commemoration: when the reader keeps the latter, the holy day is transferred."""
         if self.calendar.abbreviation != "ACNA_BCP2019" or [f.rank.name for f in self.required] != ["HOLY_DAY"]:
             return []
+        if self.sunday_feast:
+            return []
         self.holy_day = self.required[0]
         self.commemoration = next((f for f in self.optional if f.rank.name.startswith("COMMEMORATION_")), None)
         if not self.keeps_commemoration:
@@ -281,13 +288,26 @@ class CalendarDate(object):
         return [holy_day]
 
     @property
+    def picked(self):
+        """Whether the reader chose the other option on this day (see ChurchYear)."""
+        return self.date in getattr(self.year, "alternates", ())
+
+    @property
     def keeps_commemoration(self):
         """Whether the reader keeps an optional commemoration instead of this holy day (see ChurchYear)."""
-        return self.date in getattr(self.year, "alternates", ()) and self.commemoration is not None
+        return self.picked and self.commemoration is not None
 
     @property
     def has_choice(self):
-        return self.alternate_feast is not None or self.commemoration is not None
+        return bool(self.alternate_feast or self.commemoration or self.instead_of_sunday_feast)
+
+    @property
+    def instead_of_sunday_feast(self):
+        """On a Monday to which the reader may move Sunday's holy day, what is kept if it isn't moved, or None."""
+        if not self.sunday_feast:
+            return None
+        own = (self.alternate_feast or next(iter(self.optional), None)) if self.picked else self.primary
+        return own if own and own.rank.name not in ("PRINCIPAL_FEAST", "PRIVILEGED_OBSERVANCE") else None
 
     @property
     def alternate_feast(self):
@@ -297,7 +317,11 @@ class CalendarDate(object):
     @property
     def keeps_alternate(self):
         """Whether the reader keeps this day's alternate feast (see ChurchYear)."""
-        return self.date in getattr(self.year, "alternates", ()) and self.alternate_feast is not None
+        if not self.alternate_feast or self.sunday_feast:
+            return False
+        # Sunday's holy day moved to Monday leaves the Sunday to be kept.
+        monday = self.date + timedelta(days=1)
+        return self.picked or bool(self.monday_offer and monday in getattr(self.year, "alternates", ()))
 
     @property
     def kept(self):
@@ -308,8 +332,21 @@ class CalendarDate(object):
         kept.rank = kept.own_rank
         return kept
 
+    def offer(self, primary, alternate, keeps_alternate):
+        self.feast_choices = [
+            {
+                "value": value,
+                "name": feast.name_no_tags,
+                "note": getattr(feast, "observance_note", ""),
+                "selected": keeps_alternate == (value == "alternate"),
+            }
+            for value, feast in (("primary", primary), ("alternate", alternate))
+        ]
+
     def keep_one_feast(self):
         """On a day with a choice, leave only the feast kept, morning and evening, and list both as feast_choices."""
+        if self.feast_choices:
+            return
         if self.commemoration:
             # One of the two has already moved to a day after.
             self.feast_choices = [
@@ -327,18 +364,13 @@ class CalendarDate(object):
                 },
             ]
             return
+        if self.instead_of_sunday_feast:
+            self.offer(self.instead_of_sunday_feast, self.sunday_feast, self.picked)
         primary, alternate, kept = self.primary, self.alternate_feast, self.kept
         if not alternate:
             return
-        self.feast_choices = [
-            {
-                "value": value,
-                "name": feast.name_no_tags,
-                "note": getattr(feast, "observance_note", ""),
-                "selected": self.keeps_alternate == (value == "alternate"),
-            }
-            for value, feast in (("primary", primary), ("alternate", alternate))
-        ]
+        if not self.sunday_feast:
+            self.offer(primary, alternate, self.keeps_alternate)
 
         def only_kept(feasts):
             return [kept] + [feast for feast in feasts if feast is not primary and feast is not alternate]
@@ -514,6 +546,7 @@ class ChurchYear(object):
             new_date = (calendar_date.date + timedelta(days=1)).strftime("%Y-%m-%d")
             if new_date in self.dates.keys():
                 self.dates[new_date].required = transfers + self.dates[new_date].required
+                self.dates[new_date].sunday_feast = calendar_date.monday_offer
 
         self._transfer_commemorations()
         SetNamesAndCollects(self)
@@ -1027,10 +1060,10 @@ def to_date(date_string):
 def alternates_near(value, start, end=None):
     """The dates in ?alternates=2026-12-27,2026-12-28 near enough to bear on the days from start to end.
 
-    A feast not kept moves on day by day, and the evening before a feast is its eve.
+    A feast not kept moves on day by day, one moved to Monday leaves the Sunday, and the evening before is its eve.
     """
     dates = {to_date(part) for part in (value or "").split(",")[:50] if re.fullmatch(r"\d{4}-\d{1,2}-\d{1,2}", part)}
-    first, last = start - timedelta(days=7), (end or start) + timedelta(days=1)
+    first, last = start - timedelta(days=7), (end or start) + timedelta(days=2)
     return sorted(day for day in dates if day and first <= day <= last)
 
 

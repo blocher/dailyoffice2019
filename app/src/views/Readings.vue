@@ -472,11 +472,15 @@ export default {
         selected: name === this.service,
       }));
       if (!this.feastChoices.length) return services;
-      const [kept, ...others] = services;
+      const kept = this.keptService(services);
       const feasts = this.feastChoices.map((choice) =>
         choice.selected ? { ...choice, ...kept, name: choice.name } : choice
       );
-      return [...feasts, ...others];
+      const names = feasts.map(({ name }) => name);
+      return [
+        ...feasts,
+        ...services.filter((s) => s !== kept && !names.includes(s.name)),
+      ];
     },
     // Morning Prayer, Evening Prayer, and Holy Eucharist, as tabs
     serviceGroups() {
@@ -822,13 +826,23 @@ export default {
         setSeasonAccent(liturgicalColor);
       }
     },
+    // The service of the feast kept, usually the first: on a weekday, a
+    // commemoration may come before it.
+    keptService(services) {
+      const feast = this.feastChoices.find(({ selected }) => selected)?.name;
+      return (
+        services.find(({ name }) => name.replace(/<[^>]*>/g, '') === feast) ||
+        services[0]
+      );
+    },
     async choose(value) {
       if (this.services[value]) return this.changeService(value);
-      // Another feast: this group's readings of it, which come first.
+      // Another feast: this group's readings of it.
       const group = this.currentGroup;
       await keepFeast(this.calendarDate, value);
       await this.initialize();
-      await this.changeGroup(group);
+      const kept = this.keptService(this[group] || []);
+      if (kept) await this.changeService(kept.name);
       this.loadAudio();
     },
     initialize: async function () {

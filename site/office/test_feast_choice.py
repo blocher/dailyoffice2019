@@ -156,6 +156,43 @@ class FeastChoiceTests(TestCase):
         date, _ = transfers(self.sunday, *moved, date=SUNDAY)
         self.assertEqual(self.names(date.all), ["The First Sunday of Christmas", "John, Apostle and Evangelist"])
 
+    def monday(self, *feasts, alternates=()):
+        """A Monday after John, Apostle and Evangelist, on a Sunday."""
+        year = SimpleNamespace(mass_year="B", alternates=alternates)
+        sunday = CalendarDate(SUNDAY, self.calendar, year)
+        monday = CalendarDate(MONDAY, self.calendar, year)
+        for day in (sunday, monday):
+            day.season = SimpleNamespace(
+                name="Christmastide", rank=self.ranks["FERIA"], color="white", alternate_color=None
+            )
+        sunday.required = [self.sunday, deepcopy(self.john)]
+        for feast in feasts:
+            monday.add_commemoration(deepcopy(feast))
+        monday.required = sunday.apply_rules() + monday.required
+        monday.sunday_feast = sunday.monday_offer
+        monday.apply_rules()
+        monday.keep_one_feast()
+        return monday
+
+    def test_an_ordinary_monday_may_have_the_holy_day_of_its_sunday(self):
+        john = "John, Apostle and Evangelist"
+        for alternates, kept in ((), "FERIA"), ((MONDAY,), john):
+            with self.subTest(kept=kept):
+                monday = self.monday(self.becket, alternates=alternates)
+                self.assertEqual(monday.primary.name, kept)
+                # Becket is no third choice.
+                self.assertEqual(
+                    [(choice["name"], choice["selected"]) for choice in monday.feast_choices],
+                    [("FERIA", kept == "FERIA"), (john, kept == john)],
+                )
+        # Kept as a Sunday by choice: the holy day has only Monday to go to.
+        monday = self.monday(alternates=(SUNDAY,))
+        self.assertEqual((monday.primary.name, monday.feast_choices), (john, []))
+
+    def test_no_holy_day_of_a_sunday_is_offered_instead_of_a_principal_feast(self):
+        monday = self.monday(self.principal)
+        self.assertEqual((monday.primary.name, monday.has_choice), ("A Principal Feast", False))
+
     def test_a_sunday_of_advent_lent_or_easter_is_kept(self):
         for season in ("Advent", "Lent", "Holy Week", "Eastertide"):
             with self.subTest(season=season):
@@ -205,16 +242,28 @@ class FeastChoiceTests(TestCase):
         expected = {
             (): (john, innocents, becket),
             (27,): (sunday, john, innocents),
-            # With John kept on Sunday, Monday has one feast, and nothing to choose.
-            (28,): (john, innocents, becket),
+            # With John kept on Sunday, Monday offers him too: kept there, he leaves the Sunday.
+            (28,): (sunday, john, innocents),
             (27, 28): (sunday, innocents, john),
         }
         for alternates, feasts in expected.items():
             with self.subTest(alternates=alternates):
                 days = self.kept_from_saturday(*alternates)
                 self.assertEqual(tuple(days[day][0][0] for day in (27, 28, 29)), feasts)
-                self.assertEqual(days[30][0], ["David", becket] if 27 in alternates else ["David"])
-                self.assertEqual([len(days[day][2]) for day in (27, 28)], [2, 2 if 27 in alternates else 0])
+                self.assertEqual(days[30][0], ["David", becket] if alternates else ["David"])
+                self.assertEqual(
+                    [[(choice["name"], choice["selected"]) for choice in days[day][2]] for day in (27, 28)],
+                    [
+                        [(john, not alternates), (sunday, bool(alternates))],
+                        (
+                            [(john, 28 not in alternates), (innocents, 28 in alternates)]
+                            if 27 in alternates
+                            else [(innocents, 28 not in alternates), (john, 28 in alternates)]
+                        ),
+                    ],
+                )
+                notes = [choice["note"] for choice in days[28][2] if choice["name"] == john]
+                self.assertEqual(notes, ["transferred from December 27th, the First Sunday of Christmas"])
                 # Saturday evening is the eve of whichever is kept on Sunday, in place of the feria.
                 self.assertEqual(days[26][0], ["Stephen", "Saturday"])
                 self.assertEqual(days[26][1], ["Stephen", f"Eve of {feasts[0]}"])
@@ -260,8 +309,8 @@ class FeastChoiceTests(TestCase):
         self.assertFalse(hasattr(self.innocents, "observance_note"))
 
     def test_only_choices_near_the_days_asked_for_count(self):
-        value = "2026-12-20,2026-12-21,2026-12-29,2026-12-30,2026-2-30,junk"
-        self.assertEqual(alternates_near(value, MONDAY), [datetime.date(2026, 12, 21), datetime.date(2026, 12, 29)])
+        value = "2026-12-20,2026-12-21,2026-12-30,2026-12-31,2026-2-30,junk"
+        self.assertEqual(alternates_near(value, MONDAY), [datetime.date(2026, 12, 21), datetime.date(2026, 12, 30)])
         self.assertEqual(alternates_near(None, MONDAY), [])
 
     def test_a_month_that_does_not_exist_has_no_days(self):
