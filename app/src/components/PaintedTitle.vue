@@ -1,7 +1,7 @@
 <!--
   A psalm's or canticle's Latin title, opened by a painted initial: a letter
-  from the Lewis Psalter (Paris, about 1220-1245), with a small scene inside
-  it, that links to its page of the manuscript. The letters belong to the
+  from the Lewis Psalter (Paris, about 1220-1245) or another manuscript, with
+  a small scene inside it, that links to its page. The letters belong to the
   Latin words, so they stand here and not at the English text. Without a
   picture (see helpers/paintedInitials.js), when it can't be loaded, or with
   the Initials setting off, the title stands alone.
@@ -10,14 +10,14 @@
   <div v-if="initial" class="painted-title">
     <a
       class="painted-title__link"
-      :href="`${SCANS}#a${initial.folio}`"
+      :href="place.link"
       :title="about"
       target="_blank"
       rel="noopener"
       ><img
         class="painted-title__initial"
         :style="{ '--size': size }"
-        :src="source"
+        :src="address"
         :width="initial.width"
         :height="initial.height"
         :alt="about"
@@ -64,12 +64,19 @@ const initial = computed(() =>
     ? paintedInitial(props.picture, props.title)
     : null
 );
+// The page that the letter comes from: of the Lewis Psalter, or of the
+// manuscript that it names itself.
+const place = computed(() => {
+  const { folio, source, link } = initial.value;
+  if (source) return { source, link };
+  return { source: `Lewis Psalter, fol. ${folio}`, link: `${SCANS}#a${folio}` };
+});
 // The tooltip, and what screen readers call the link: the library's name for
 // the letter (the scribe's J is an I), what it shows, and where it is.
 const about = computed(() => {
-  const { letter, scene, folio } = initial.value;
+  const { letter, scene } = initial.value;
   const name = `Historiated initial ${letter === 'J' ? 'I' : letter}`;
-  return `${name}: ${scene}. Lewis Psalter, fol. ${folio}`;
+  return `${name}: ${scene}. ${place.value.source}`;
 });
 // How much taller than a square initial: a letter with a long stem or tail
 // has its own size, and the letter I is a strip beside several lines.
@@ -77,8 +84,8 @@ const size = computed(() => {
   const { size: own, width, height } = initial.value;
   return own || (height > 2 * width ? 1.62 : 1);
 });
-const source = computed(
-  () => `${import.meta.env.BASE_URL}psalm-initials/${props.picture}.webp`
+const address = computed(
+  () => `${import.meta.env.BASE_URL}painted/psalms/${props.picture}.webp`
 );
 </script>
 

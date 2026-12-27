@@ -14,7 +14,7 @@ import library from './canticles.fixture.json';
 import crops from '../../scripts/psalm-initials.json';
 
 const { canticles } = library;
-const FOLDER = 'public/psalm-initials';
+const FOLDER = 'public/painted/psalms';
 
 const mountTitle = (picture, title) =>
   mount(PaintedTitle, {
@@ -32,7 +32,7 @@ describe('PaintedTitle', () => {
   it('opens the Latin title with its painted initial and links to its page', () => {
     const wrapper = mountTitle(130, 'De profundis');
     expect(wrapper.get('img').attributes('src')).toBe(
-      '/psalm-initials/130.webp'
+      '/painted/psalms/130.webp'
     );
     // The picture is the D; screen readers hear the whole title.
     expect(wrapper.get('[aria-hidden="true"]').attributes('data-rest')).toBe(
@@ -48,6 +48,16 @@ describe('PaintedTitle', () => {
     expect(link.attributes('title')).toBe(about);
     expect(link.get('img').attributes('alt')).toBe(about);
     expect(link.attributes('href')).toMatch(/lewis_e_185\.html#a159r$/);
+  });
+
+  it('names the manuscript of a letter from another one', () => {
+    const link = mountTitle(4, 'Cum invocarem').get('a');
+    expect(link.attributes('title')).toBe(
+      'Historiated initial C: A king asleep in bed. Bute Psalter, fol. 3'
+    );
+    expect(link.attributes('href')).toBe(
+      'https://www.getty.edu/art/collection/object/109CV2'
+    );
   });
 
   it('sets the letter I, a tall strip, taller than the others', () => {
@@ -112,8 +122,8 @@ describe('the psalms of an office', () => {
       subheading('Attendite, popule')
     );
     expect(wrapper.findAll('img').map((i) => i.attributes('src'))).toEqual([
-      '/psalm-initials/130.webp',
-      '/psalm-initials/78.webp',
+      '/painted/psalms/130.webp',
+      '/painted/psalms/78.webp',
     ]);
     expect(wrapper.findAll('h4.subheading')).toHaveLength(3);
     expect(wrapper.findAll('h4')[0].text()).toBe('Sixty Day Cycle');
@@ -244,7 +254,7 @@ describe('the canticles', () => {
       props: { modules: [{ name: 'First Canticle', lines }] },
     });
     expect(wrapper.get('img').attributes('src')).toBe(
-      '/psalm-initials/te-deum.webp'
+      '/painted/psalms/te-deum.webp'
     );
     expect(wrapper.get('h2').text()).toBe('TE DEUM LAUDAMUS');
     expect(wrapper.get('h4').text()).toBe('We Praise You, O God');
@@ -282,6 +292,19 @@ describe('the painted initials', () => {
     );
     const made = Object.keys(crops).filter((n) => !crops[n].left_out);
     expect(Object.keys(initials)).toEqual(made);
+  });
+
+  // The psalter shows God the Father as a man in many letters. Those are
+  // replaced: only signs may stand for him or for the Holy Spirit.
+  it('show neither the Father nor the Holy Spirit as a man', () => {
+    const scenes = Object.values(initials).map(({ scene }) => scene);
+    const signs = /hand of God|dove of the Holy Spirit/g;
+    const named = scenes.filter((scene) =>
+      /God|Father|Holy Spirit|Trinity|Creator/.test(
+        scene.replace(signs, '')
+      )
+    );
+    expect(named).toEqual([]);
   });
 
   it('describes every scene', () => {
