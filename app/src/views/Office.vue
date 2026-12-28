@@ -17,12 +17,18 @@
           :office="office"
           :service-type="serviceType"
         />
+        <FeastChoice
+          v-if="!loading && !error && !offlineMiss"
+          :choices="feastChoices"
+          @choose="chooseFeast"
+        />
         <CalendarCard
           v-if="!loading && !error && !offlineMiss"
           :office="office"
           :calendar-date="calendarDate"
           :card="card"
           :service-type="serviceType"
+          :show-feast-note="feastChoices.length < 2"
         />
         <div
           v-if="!loading && !offlineMiss"
@@ -156,6 +162,7 @@
 import { defineAsyncComponent } from 'vue';
 import Loading from '@/components/Loading.vue';
 import CalendarCard from '@/components/CalendarCard.vue';
+import FeastChoice from '@/components/FeastChoice.vue';
 import OfficeNav from '@/components/OfficeNav.vue';
 import PageNotFound from '@/views/PageNotFound.vue';
 import { DynamicStorage } from '@/helpers/storage';
@@ -175,6 +182,7 @@ import { fetchAudioTrack, isWithinAudioWindow } from '@/helpers/officeAudio';
 import { isLocalTrackUrl } from '@/helpers/audioTrack';
 import { donateActivity, takeAutoplayRequest } from '@/helpers/voice';
 import { saveNativeAudioRequests } from '@/helpers/nativeAudioRequests';
+import { getKept, keepFeast } from '@/helpers/feastChoice';
 import { officeUrl } from '@/offline/urls';
 import { network } from '@/offline';
 import { isNetworkFailure } from '@/offline/network';
@@ -197,6 +205,7 @@ export default {
     OfficeContents,
     Loading,
     CalendarCard,
+    FeastChoice,
     OfficeNav,
     PageNotFound,
     OfflineMiss,
@@ -240,6 +249,10 @@ export default {
     };
   },
   computed: {
+    // On a day with two feasts, both.
+    feastChoices() {
+      return this.card?.feast_choices || [];
+    },
     audioEnabled() {
       return displayState.audioEnabled;
     },
@@ -289,7 +302,7 @@ export default {
   watch: {
     // Back online: load what couldn't be had offline.
     online(isOnline) {
-      if (!isOnline || !this.officeRequestUrl) return;
+      if (!isOnline || !this.officeSettings) return;
       if (this.offlineMiss || this.networkError) {
         this.offlineMiss = false;
         this.networkError = false;
@@ -375,15 +388,8 @@ export default {
       // rather than failing to load the office.
       extraCollects = null;
     }
-    // Built with the sync engine's helper, so a downloaded office is found.
-    this.officeRequestUrl = officeUrl({
-      serviceType: this.serviceType,
-      office: this.office,
-      date: this.calendarDate,
-      settings,
-      extraCollects,
-    });
     this.officeSettings = settings;
+    this.extraCollects = extraCollects;
     // CarPlay and Android Auto ask for audio with these same addresses.
     saveNativeAudioRequests(settings, { extraCollects });
     await this.loadOffice();
@@ -392,12 +398,30 @@ export default {
   methods: {
     openPanel,
     setAudioEnabled,
+    // Built with the sync engine's helper, so a downloaded office is found.
+    officeUrlKeeping(alternates) {
+      return officeUrl({
+        serviceType: this.serviceType,
+        office: this.office,
+        date: this.calendarDate,
+        settings: this.officeSettings,
+        extraCollects: this.extraCollects,
+        alternates,
+      });
+    },
+    // The office stays on the page until the other feast's arrives.
+    async chooseFeast(feast) {
+      await keepFeast(this.calendarDate, feast);
+      this.audioPlayTracked = false;
+      this.audioReady = false;
+      this.audioLinks = [];
+      await this.loadOffice();
+    },
     async loadOffice() {
       // Only the latest load of a mounted page may change it (and the
       // document title and accent color, which outlive it).
       const load = (this.loadCount = (this.loadCount || 0) + 1);
       const current = () => !this.isUnmounted && load === this.loadCount;
-      const office_url = this.officeRequestUrl;
       const settings = this.officeSettings;
       const today_str =
         this.calendarDate.getFullYear() +
@@ -406,8 +430,13 @@ export default {
         '-' +
         this.calendarDate.getDate();
       let data;
+      let office_url;
       try {
-        data = await this.$http.get(office_url);
+        const kept = await getKept(this.$http, (alternates) =>
+          this.officeUrlKeeping(alternates)
+        );
+        data = kept.response;
+        office_url = kept.url;
       } catch (error) {
         if (!current()) return;
         const networkFailure = isNetworkFailure(error);
@@ -421,6 +450,7 @@ export default {
         return;
       }
       if (!current()) return;
+      this.officeRequestUrl = office_url;
       this.offlineMiss = false;
       this.networkError = false;
       this.setDocumentTitle();
@@ -523,12 +553,15 @@ export default {
     async setAudioLinks(url) {
       if (import.meta.env.VITE_FETCH_AUDIO_ON === 'false') return [];
       if (!this.isWithinSevenDays) return [];
+      // The reader may choose the other feast while this one's audio is made.
+      const load = this.loadCount;
+      const replaced = () => load !== this.loadCount;
       let links = await fetchAudioTrack(
         this.$http,
         `${url}&include_audio_links=true`,
-        () => this.audioPollingStopped
+        () => this.audioPollingStopped || replaced()
       );
-      if (this.isUnmounted) return [];
+      if (this.isUnmounted || replaced()) return [];
       // Offline, only a track kept on the device can play.
       if (!network.online && !isLocalTrackUrl(links[0])) {
         links = [];

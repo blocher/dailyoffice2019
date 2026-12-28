@@ -134,6 +134,11 @@
             >Fast day</UiTag
           >
         </p>
+        <FeastChoice
+          class="day-detail__choice"
+          :choices="selectedDay.feast_choices || []"
+          @choose="chooseFeast"
+        />
         <h2 class="day-detail__feast">
           <span
             class="swatch day-detail__swatch"
@@ -142,6 +147,7 @@
           />
           <span v-html="selectedDay.primary_feast" />
         </h2>
+        <p v-if="selectedNote" class="day-detail__note">{{ selectedNote }}</p>
         <p v-if="selectedDay.season" class="day-detail__season">
           {{ selectedDay.season.name }}
         </p>
@@ -156,12 +162,17 @@
               :class="`swatch--${colorOf(commemoration)}`"
               aria-hidden="true"
             />
-            <router-link
-              v-if="commemoration.uuid"
-              :to="`/commemorations/${commemoration.uuid}`"
-              ><span v-html="commemoration.name"
-            /></router-link>
-            <span v-else v-html="commemoration.name" />
+            <div>
+              <router-link
+                v-if="commemoration.uuid"
+                :to="`/commemorations/${commemoration.uuid}`"
+                ><span v-html="commemoration.name"
+              /></router-link>
+              <span v-else v-html="commemoration.name" />
+              <p v-if="commemoration.observance_note" class="day-detail__note">
+                {{ commemoration.observance_note }}
+              </p>
+            </div>
           </li>
         </ul>
 
@@ -202,10 +213,14 @@
 
 <script>
 import CalendarSubscriptionWizard from '@/components/CalendarSubscriptionWizard.vue';
+import FeastChoice from '@/components/FeastChoice.vue';
 import Loading from '@/components/Loading.vue';
 import { getCalendarWizardDefaultScope } from '@/helpers/calendarSubscription';
 import { DynamicStorage } from '@/helpers/storage';
 import { SessionStore } from '@/helpers/sessionStore';
+import { getKept, keepFeast } from '@/helpers/feastChoice';
+import { monthUrl } from '@/offline/urls';
+import { toast } from '@/ui/feedback';
 
 // 'all' (the default) or 'major'.
 const FEAST_FILTER_KEY = 'calendarFeastFilter';
@@ -268,6 +283,7 @@ export default {
   name: 'Calendar',
   components: {
     CalendarSubscriptionWizard,
+    FeastChoice,
     Loading,
   },
   data() {
@@ -383,6 +399,15 @@ export default {
         normalizeColor(this.getColorForDate(this.selectedKey)) ||
         normalizeColor(this.selectedDay?.primary_color) ||
         'green'
+      );
+    },
+    // That the day's feast is transferred; a choice of feast says it itself.
+    selectedNote() {
+      const day = this.selectedDay;
+      if (!day || day.feast_choices?.length) return '';
+      return (
+        (day.commemorations || []).find((c) => c.name === day.primary_feast)
+          ?.observance_note || ''
       );
     },
     // Other observances of the day, skipping ferias and the day's title.
@@ -538,6 +563,25 @@ export default {
       const month = this.month;
       await this.$router.push({ path: this.getCalendarPath(year, month) });
     },
+    async loadDays() {
+      const { response } = await getKept(this.$http, (alternates) =>
+        monthUrl(this.year, this.month, alternates)
+      );
+      return Object.fromEntries(response.data.map((day) => [day.date, day]));
+    },
+    // The month stays on the page until it arrives with the other feast kept,
+    // as the choice can move the feasts of the days after.
+    async chooseFeast(feast) {
+      const { year, month, day } = this.selectedParts;
+      const token = (this.loadToken = (this.loadToken || 0) + 1);
+      await keepFeast(new Date(year, month - 1, day), feast);
+      try {
+        const days = await this.loadDays();
+        if (token === this.loadToken) this.days = days;
+      } catch {
+        toast.warning("Your choice of feast couldn't be loaded.");
+      }
+    },
     async setCalendar() {
       // Months can change faster than they load; only the latest request
       // may update the page.
@@ -553,7 +597,7 @@ export default {
       if (stale()) return;
       this.includeMinorFeasts = feastFilter !== 'major';
       this.serviceType = serviceType === 'family' ? 'family' : 'office';
-      let data;
+      let days;
       const today = new Date();
       let year = parseInt(this.$route.params.year);
       let month = parseInt(this.$route.params.month);
@@ -572,9 +616,7 @@ export default {
           ? this.todayKey
           : dateKey(year, month, 1);
       try {
-        data = await this.$http.get(
-          `${import.meta.env.VITE_API_URL}api/v1/calendar/${this.year}-${this.month}`
-        );
+        days = await this.loadDays();
       } catch {
         if (stale()) return;
         this.error =
@@ -590,10 +632,6 @@ export default {
         return;
       }
       if (stale()) return;
-      const days = {};
-      data.data.forEach((day) => {
-        days[day.date] = day;
-      });
       this.days = days;
       this.loading = false;
       if (
@@ -999,6 +1037,17 @@ export default {
   line-height: 1.3;
   color: var(--ink);
   text-wrap: pretty;
+}
+
+.day-detail .day-detail__choice {
+  margin: var(--space-3) 0 var(--space-4);
+}
+
+.day-detail__note {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--ink-soft);
 }
 
 .day-detail__swatch {

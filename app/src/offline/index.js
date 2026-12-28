@@ -31,6 +31,7 @@ import { watch } from 'vue';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { DynamicStorage } from '@/helpers/storage';
+import { keptAlternates } from '@/helpers/feastChoice';
 import { installCacheAdapter } from './cacheAdapter';
 import {
   installNetworkListeners,
@@ -94,7 +95,8 @@ async function readContext(store) {
     psalms: psalms || settings.language_style || 'contemporary',
     style: style || settings.psalm_style || 'whole_verse',
   };
-  return { settings: { ...settings }, extraCollects, readings };
+  const alternates = await keptAlternates();
+  return { settings: { ...settings }, extraCollects, readings, alternates };
 }
 
 function msUntilTomorrow() {
