@@ -3,13 +3,19 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
-from office.api.views.index import FamilyCloseOfDayPsalm, FamilyMiddayPsalm, FamilyMorningPsalm
+from office.api.views.index import (
+    ComplinePsalms,
+    FamilyCloseOfDayPsalm,
+    FamilyMiddayPsalm,
+    FamilyMorningPsalm,
+    MiddayPsalms,
+)
 
 
-class FamilyPsalmTranslationTests(SimpleTestCase):
-    """Family Prayer's psalms follow Psalms Translation, as the Daily Office's do."""
+class PsalmTranslationTests(SimpleTestCase):
+    """The psalms of these offices follow Psalms Translation; the Gloria Patri follows Language Style."""
 
-    modules = (FamilyMorningPsalm, FamilyMiddayPsalm, FamilyCloseOfDayPsalm)
+    modules = (MiddayPsalms, ComplinePsalms, FamilyMorningPsalm, FamilyMiddayPsalm, FamilyCloseOfDayPsalm)
 
     def check(self, language_style, psalm_translation, gloria_patri):
         for module_class in self.modules:
