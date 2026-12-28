@@ -1987,12 +1987,13 @@ class FamilyMorningPsalm(Module):
     def get_lines(self):
         language_style = self.office.settings["language_style"]
         gloria_patri = "gloria_patri_traditional" if language_style == "traditional" else "gloria_patri"
+        psalm_translation = self.office.settings["psalm_translation"]
         psalm_style = self.office.settings["psalm_style"]
         return (
             get_psalms(
                 "51:10-12",
                 api=True,
-                language_style=language_style,
+                language_style=psalm_translation,
                 headings=psalm_style,
                 display_language=self.language,
             )
@@ -2007,12 +2008,13 @@ class FamilyMiddayPsalm(Module):
     def get_lines(self):
         language_style = self.office.settings["language_style"]
         gloria_patri = "gloria_patri_traditional" if language_style == "traditional" else "gloria_patri"
+        psalm_translation = self.office.settings["psalm_translation"]
         psalm_style = self.office.settings["psalm_style"]
         return (
             get_psalms(
                 "113:1-4",
                 api=True,
-                language_style=language_style,
+                language_style=psalm_translation,
                 headings=psalm_style,
                 display_language=self.language,
             )
@@ -2027,10 +2029,11 @@ class FamilyCloseOfDayPsalm(Module):
     def get_lines(self):
         language_style = self.office.settings["language_style"]
         gloria_patri = "gloria_patri_traditional" if language_style == "traditional" else "gloria_patri"
+        psalm_translation = self.office.settings["psalm_translation"]
         psalm_style = self.office.settings["psalm_style"]
         return (
             get_psalms(
-                "134", api=True, language_style=language_style, headings=psalm_style, display_language=self.language
+                "134", api=True, language_style=psalm_translation, headings=psalm_style, display_language=self.language
             )
             + [Line("", "spacer")]
             + self._ftl(gloria_patri)
@@ -2495,10 +2498,11 @@ class MiddayPsalms(Module):
         psalms = "119:105-112,121,124,126"
         language_style = self.office.settings["language_style"]
         file_name = "gloria_patri_traditional" if language_style == "traditional" else "gloria_patri"
+        psalm_translation = self.office.settings["psalm_translation"]
         psalm_style = self.office.settings["psalm_style"]
         lines = self._ftl(file_name)
         psalms = get_psalms(
-            psalms, api=True, language_style=language_style, headings=psalm_style, display_language=self.language
+            psalms, api=True, language_style=psalm_translation, headings=psalm_style, display_language=self.language
         )
 
         return [Line("The Psalms", "heading")] + psalms + lines
@@ -2805,10 +2809,10 @@ class ComplinePsalms(Module):
 
     def get_lines(self):
         psalms = "4,31:1-6,91,134"
-        language_style = self.office.settings["language_style"]
+        psalm_translation = self.office.settings["psalm_translation"]
         psalm_style = self.office.settings["psalm_style"]
         psalms = get_psalms(
-            psalms, api=True, language_style=language_style, headings=psalm_style, display_language=self.language
+            psalms, api=True, language_style=psalm_translation, headings=psalm_style, display_language=self.language
         )
 
         return [Line("The Psalms", "heading")] + psalms + self.gloria_patri()
