@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 # The rules here are those of "The Calendar of the Christian Year" (BCP 2019, pages 687-690).
 MAY_BE_OBSERVED_ON_SUNDAY = "may be observed on this Sunday or transferred to the nearest following weekday"
+ALL_SAINTS_ALSO_ON_SUNDAY = "may be observed on this Sunday in addition to its observance on November 1st"
 
 
 def transferred_from(date, kept):
@@ -220,6 +221,9 @@ class CalendarDate(object):
         if transfers:
             return transfers
 
+        if self.offer_all_saints_sunday():
+            return []
+
         if len(self.required) < 2:
             return self.offer_commemoration()
 
@@ -269,6 +273,20 @@ class CalendarDate(object):
             if self.calendar.abbreviation == "ACNA_BCP2019" and not hasattr(transfer, "observance_note"):
                 transfer.observance_note = transferred_from(self.date, kept)
         return transfers
+
+    def offer_all_saints_sunday(self):
+        """All Saints' Sunday may be kept, as a holy day, instead of the Sunday; neither is transferred."""
+        if self.calendar.abbreviation != "ACNA_BCP2019" or [f.rank.name for f in self.required] != ["SUNDAY"]:
+            return False
+        all_saints = next((feast for feast in self.optional if feast.rank.name == "ALTERNATE_SUNDAY"), None)
+        if not all_saints:
+            return False
+        self.optional.remove(all_saints)
+        all_saints = own_copy(all_saints)
+        all_saints.own_rank = CommemorationRank.objects.get(calendar=self.calendar, name="HOLY_DAY")
+        all_saints.observance_note = ALL_SAINTS_ALSO_ON_SUNDAY
+        self.required.append(all_saints)
+        return True
 
     def offer_commemoration(self):
         """A holy day with an optional commemoration: when the reader keeps the latter, the holy day is transferred."""

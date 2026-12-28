@@ -8,7 +8,13 @@ from unittest.mock import patch
 from django.test import TestCase
 
 from churchcal import calculations
-from churchcal.calculations import MAY_BE_OBSERVED_ON_SUNDAY, CalendarDate, ChurchYear, alternates_near
+from churchcal.calculations import (
+    ALL_SAINTS_ALSO_ON_SUNDAY,
+    MAY_BE_OBSERVED_ON_SUNDAY,
+    CalendarDate,
+    ChurchYear,
+    alternates_near,
+)
 from churchcal.models import Calendar, CommemorationRank, SanctoraleCommemoration
 from office.api.views.index import Office
 from office.models import HolyDayOfficeDay, StandardOfficeDay, ThirtyDayPsalterDay
@@ -155,6 +161,29 @@ class FeastChoiceTests(TestCase):
         # One moved onto a Sunday from another day doesn't take its place.
         date, _ = transfers(self.sunday, *moved, date=SUNDAY)
         self.assertEqual(self.names(date.all), ["The First Sunday of Christmas", "John, Apostle and Evangelist"])
+
+    def test_all_saints_sunday_may_be_kept_instead_of_the_sunday(self):
+        all_saints = self.feast("All Saints' Sunday", "ALTERNATE_SUNDAY", 27)
+        sunday = "The First Sunday of Christmas"
+        for alternates, kept in ((), self.sunday), ((SUNDAY,), all_saints), ((MONDAY,), self.sunday):
+            with self.subTest(alternates=alternates):
+                date = CalendarDate(SUNDAY, self.calendar, SimpleNamespace(mass_year="B", alternates=alternates))
+                date.season = SimpleNamespace(name="Season After Pentecost", rank=self.ranks["FERIA"])
+                date.add_commemoration(all_saints)
+                date.add_commemoration(self.sunday)
+                self.assertEqual(date.apply_rules(), [])
+                self.assertIsNone(date.monday_offer)
+                date.keep_one_feast()
+                self.assertEqual(self.names(date.all), [kept.name])
+                self.assertEqual(date.primary.pk, kept.pk)
+                self.assertEqual(date.primary.rank.name, "SUNDAY" if kept is self.sunday else "HOLY_DAY")
+                self.assertEqual(
+                    [(choice["name"], choice["note"], choice["selected"]) for choice in date.feast_choices],
+                    [
+                        (sunday, "", kept is self.sunday),
+                        ("All Saints' Sunday", ALL_SAINTS_ALSO_ON_SUNDAY, kept is all_saints),
+                    ],
+                )
 
     def monday(self, *feasts, alternates=()):
         """A Monday after John, Apostle and Evangelist, on a Sunday."""
