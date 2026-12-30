@@ -35,7 +35,7 @@ from rest_framework.viewsets import ViewSet
 
 from churchcal.api.permissions import ReadOnly
 from churchcal.api.serializer import DaySerializer, CommemorationSerializer
-from churchcal.calculations import get_calendar_date, get_church_year
+from churchcal.calculations import get_calendar_date
 from churchcal.models import Commemoration
 from office import audio_builds, response_cache
 from office.alternate_readings import alternate_first_lesson, scripture_translation
@@ -3059,7 +3059,6 @@ class Readings(Module):
         self.settings = Settings(request)
 
         self.date = get_calendar_date("{}-{}-{}".format(year, month, day))
-        self.mass_year = get_church_year("{}-{}-{}".format(year, month, day)).mass_year
         self.translation = translation
         self.psalms = psalms
         self.style = style
@@ -4572,7 +4571,7 @@ class ReadingsSerializer(serializers.Serializer):
         for commemoration in obj.date.morning_and_evening:
             masses = mass_readings(
                 commemoration,
-                obj.mass_year,
+                obj.date.mass_year_for(commemoration),
                 obj.date,
                 obj.translation,
                 obj.psalms,

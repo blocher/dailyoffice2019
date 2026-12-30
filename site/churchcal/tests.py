@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -8,6 +8,7 @@ from django.test import SimpleTestCase, TestCase
 from icalendar import Calendar
 
 from churchcal.api.serializer import CommemorationSerializer
+from churchcal.calculations import CalendarDate, SetNamesAndCollects
 from churchcal.calendar_feeds import (
     ChurchCalendarFeedBuilder,
     FeedDay,
@@ -18,6 +19,7 @@ from churchcal.calendar_feeds import (
 from churchcal.ce_bce_replacement import replace_ce_bce_in_text
 from churchcal.utils import advent
 from office.models import StandardOfficeDay, ThirtyDayPsalterDay
+from office.readings_audio import eucharist_services
 
 
 class CeBceReplacementTests(SimpleTestCase):
@@ -308,3 +310,42 @@ class OfficeReadingsResolverTests(TestCase):
         self.assertEqual(details.mp_psalms_30_day, "5")
         self.assertEqual(details.mp_psalms_60_day, "1, 2")
         self.assertEqual(details.mp_reading_1, "Isaiah 1")
+
+
+class ChristTheKingTests(SimpleTestCase):
+    def test_sunday_with_its_own_collect_has_the_lessons_of_its_proper(self):
+        day = SimpleNamespace(proper="Proper 29")
+        king, saint = (
+            SimpleNamespace(rank=SimpleNamespace(name=rank), collect_1="Its own", collect_2=None)
+            for rank in ("SUNDAY", "HOLY_DAY")
+        )
+        for commemoration in (king, saint):
+            SetNamesAndCollects.own_collect(None, commemoration, day)
+            self.assertEqual(commemoration.morning_prayer_collect, "Its own")
+        self.assertEqual(king.proper, "Proper 29")
+        self.assertFalse(hasattr(saint, "proper"))
+
+
+class EveOfAdventTests(SimpleTestCase):
+    @staticmethod
+    def commemoration(name, rank):
+        def readings(year):
+            return [SimpleNamespace(service="", year=year)]
+
+        return SimpleNamespace(name=name, rank=SimpleNamespace(name=rank), get_all_mass_readings_for_year=readings)
+
+    def test_eve_has_the_lessons_of_the_next_year(self):
+        for start_year, expiring, coming in ((2025, "A", "B"), (2026, "B", "C"), (2027, "C", "A")):
+            saturday = advent(start_year + 1) - timedelta(days=1)
+            church_year = SimpleNamespace(start_year=start_year, end_date=saturday, mass_year=expiring)
+            day = CalendarDate(saturday, calendar=None, year=church_year)
+            day.optional = [self.commemoration("Saturday after Christ the King", "FERIA")]
+            day.evening_required = [self.commemoration("Eve of The First Sunday in Advent", "SUNDAY")]
+            self.assertEqual(
+                {service["name"]: service["readings"][0].year for service in eucharist_services(day)},
+                {"Eve of The First Sunday in Advent": coming, "Saturday after Christ the King": expiring},
+            )
+
+            friday = CalendarDate(saturday - timedelta(days=1), calendar=None, year=church_year)
+            eve = self.commemoration("Eve of Andrew the Apostle", "HOLY_DAY")
+            self.assertEqual(friday.mass_year_for(eve), expiring)

@@ -24,7 +24,6 @@ from functools import partial
 from django.http import Http404
 from num2words import num2words
 
-from churchcal.calculations import get_church_year
 from office.alternate_readings import scripture_translation
 from office.api.line import Line
 from office.api.views import Module
@@ -104,7 +103,7 @@ def first_per_reading_number(readings):
     return [chosen[number] for number in sorted(chosen)]
 
 
-def eucharist_services(calendar_date, mass_year):
+def eucharist_services(calendar_date):
     """The Readings page's Holy Eucharist services, in its order.
 
     Mirrors ``ReadingsSerializer.get_services``: each commemoration's readings
@@ -113,7 +112,7 @@ def eucharist_services(calendar_date, mass_year):
     ranked, ferias = {}, {}
     for commemoration in calendar_date.morning_and_evening:
         grouped = {}
-        for reading in commemoration.get_all_mass_readings_for_year(mass_year):
+        for reading in commemoration.get_all_mass_readings_for_year(calendar_date.mass_year_for(commemoration)):
             grouped.setdefault(reading.service or "-", []).append(reading)
         for service, readings in grouped.items():
             name = f"{commemoration.name} ({service}) " if service not in ["", "-"] else f"{commemoration.name}"
@@ -300,8 +299,7 @@ class ReadingsAudioOffice(Office):
             readings = list(self.date.mass_readings)
             service = readings[0].service if readings else "-"
             return {"commemoration": self.date.primary, "service": service, "readings": readings}
-        mass_year = get_church_year(self.date.date.strftime("%Y-%m-%d")).mass_year
-        services = eucharist_services(self.date, mass_year)
+        services = eucharist_services(self.date)
         try:
             return services[int(self.position or 0)]
         except (IndexError, TypeError, ValueError):

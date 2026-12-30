@@ -95,7 +95,18 @@ class CalendarDate(object):
     def evening_mass_readings(self):
         if self.proper:
             return self.proper.get_mass_readings_for_year(self.year.mass_year)
-        return self.primary_evening.get_mass_readings_for_year(self.year.mass_year, time="evening")
+        year = self.mass_year_for(self.primary_evening)
+        return self.primary_evening.get_mass_readings_for_year(year, time="evening")
+
+    def mass_year_for(self, commemoration):
+        """The year (A, B, or C) of the lessons of a commemoration kept on this date.
+
+        A church year ends with the eve of the First Sunday in Advent, which
+        already has the lessons of the next year.
+        """
+        if self.date == self.year.end_date and commemoration.name.startswith("Eve of"):
+            return "ABC"[(self.year.start_year + 1) % 3]
+        return self.year.mass_year
 
     FAST_UNKNOWN = -1
     FAST_NONE = 0
@@ -630,6 +641,9 @@ class SetNamesAndCollects(object):
             commemoration.morning_prayer_collect = commemoration.evening_prayer_collect = commemoration.collect_1
             if commemoration.collect_2:
                 commemoration.evening_prayer_collect = commemoration.collect_2
+            if commemoration.rank.name == "SUNDAY" and calendar_date.proper:
+                # Christ the King has a collect of its own, but the lessons of its proper.
+                commemoration.proper = calendar_date.proper
             # commemoration.morning_prayer_collect = (
             #     commemoration.evening_prayer_collect
             # ) = commemoration.collect.replace(" [this day]", " this day")
