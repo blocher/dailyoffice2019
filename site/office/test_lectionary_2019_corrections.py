@@ -158,6 +158,7 @@ class CorrectionTests(TestCase):
             lesson.refresh_from_db()
             self.assertEqual(lesson.long_scripture.passage, lesson.long_citation)
         self.assertEqual((palm.long_citation, palm.short_citation), ("Psalms 22:1-22", "Psalms 22:1-11"))
+        self.assertIn("<h3>Psalm 22:1-22</h3><h4>Deus, Deus meus</h4>", palm.long_text)
         self.assertIn("First 22", palm.long_text)
         self.assertNotIn("First 23", palm.long_text)
         self.assertEqual(friday.long_citation, "Psalms 22:1-21")

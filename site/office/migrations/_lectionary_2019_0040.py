@@ -131,8 +131,11 @@ def psalm(verses, citation):
     """The verses of a citation ("Psalms 33:1-8, 17-21") in the form import_mass_readings stores them."""
     number, portions = re.match(r"Psalms (\d+):(.+)", citation).groups()
     ranges = [tuple(map(int, portion.split("-"))) for portion in portions.split(",")]
+    verses = list(verses.filter(psalm__number=number).select_related("psalm").order_by("number"))
     html = f"<div class='psalm'><h3>Psalm {number}:{portions}</h3>"
-    for verse in verses.filter(psalm__number=number).order_by("number"):
+    if verses and verses[0].psalm.latin_title:
+        html += f"<h4>{verses[0].psalm.latin_title}</h4>"
+    for verse in verses:
         if any(first <= verse.number <= last for first, last in ranges):
             html += (
                 f"<p class='hanging-indent'><sup class='versenum'>{verse.number}</sup> {verse.first_half}"
