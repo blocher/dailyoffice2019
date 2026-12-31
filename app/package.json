@@ -20,7 +20,7 @@
   "dependencies": {
     "@bugsnag/js": "9.1.0",
     "@bugsnag/plugin-vue": "9.1.0",
-    "@capacitor-firebase/analytics": "^8.6.0",
+    "@capacitor-firebase/analytics": "^9.0.0",
     "@capacitor/app": "^8.1.2",
     "@capacitor/browser": "^8.0.5",
     "@capacitor/clipboard": "^8.0.1",
@@ -38,7 +38,7 @@
     "@vitejs/plugin-vue": "^6.0.10",
     "axios": "^1.21.0",
     "dompurify": "^3.4.17",
-    "firebase": "^13.1.0",
+    "firebase": "^13.5.1",
     "qrcode.vue": "^3.11.0",
     "vue": "^3.5.44",
     "vue-axios": "^3.6.0",
