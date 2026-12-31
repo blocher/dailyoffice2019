@@ -561,6 +561,19 @@ describe('makeRoomBesideInitials', () => {
     expect(fourth.style.textIndent).toBe('');
   });
 
+  it('leaves a line that begins below the initial and runs over pages', () => {
+    const root = layout();
+    const third = root.querySelectorAll('p')[2];
+    // Its bounding box, from the top of the page, says 40.
+    third.getClientRects = () => [
+      { top: 60, height: 20 },
+      { top: 0, height: 80 },
+    ];
+    makeRoomBesideInitials(root);
+    expect(third.style.textIndent).toBe('');
+    expect(third.style.paddingInlineStart).toBe('');
+  });
+
   it('measures from the first word, past a cross before the initial', () => {
     const root = layout(
       '3',

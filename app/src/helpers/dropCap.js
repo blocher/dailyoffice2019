@@ -395,6 +395,17 @@ function keepVersesTogether(root) {
   }
 }
 
+/*
+  The top of an element where it begins. In the book view a paragraph can run
+  over several pages, which are columns side by side: its bounding box takes
+  in all of them, and so starts at the top of the page.
+*/
+function startingTop(element) {
+  const parts = Array.from(element.getClientRects?.() || []);
+  const first = parts.find(({ height }) => height > 0);
+  return (first || element.getBoundingClientRect()).top;
+}
+
 export function makeRoomBesideInitials(root) {
   if (!root?.querySelectorAll || typeof window === 'undefined') return;
   for (const line of root.querySelectorAll(`[${ROOM}]`)) {
@@ -412,16 +423,15 @@ export function makeRoomBesideInitials(root) {
     const lineHeight = parseFloat(
       window.getComputedStyle(paragraph).lineHeight
     );
-    const top = paragraph.getBoundingClientRect().top;
+    const top = startingTop(paragraph);
     // Where the text beside the initial begins: its first word after the
     // initial letter (the second visible character).
     const beside = firstCharacter(paragraph, 1);
     if (!Number.isFinite(lineHeight) || !beside) continue;
     const bottom = top + lines * lineHeight;
     for (const line of paragraphs.slice(paragraphs.indexOf(paragraph) + 1)) {
-      const box = line.getBoundingClientRect();
-      if (!box.height) continue;
-      if (box.top >= bottom - lineHeight / 2) break;
+      if (!line.getBoundingClientRect().height) continue;
+      if (startingTop(line) >= bottom - lineHeight / 2) break;
       let start = firstCharacter(line);
       if (!start || start.left >= beside.left - 0.5) continue;
       line.setAttribute(ROOM, '');
