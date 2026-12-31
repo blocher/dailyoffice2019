@@ -104,6 +104,34 @@
   font-display: swap;
 }
 
+/* Drop caps: Junicode's Lombardic capitals (Peter S. Baker, SIL Open Font
+   License; see /assets/fonts/Junicode-OFL.txt), the rounded red initials of
+   medieval manuscripts and of the St. Bernard Breviary. Only the 26
+   capitals; built by scripts/make-lombardic-font.py. */
+@font-face {
+  font-family: 'Junicode Lombardic';
+  src:
+    url('/assets/fonts/JunicodeLombardic.woff2') format('woff2'),
+    url('/assets/fonts/JunicodeLombardic.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Woodcut initials for the psalms, as in the St. Bernard Breviary: traced
+   from Henry Shaw, Alphabets, Numerals & Devices of the Middle Ages (1843),
+   the plate "From Wood Cuts" (early sixteenth century), public domain; see
+   /assets/fonts/ShawWoodcut.txt. Built by scripts/make-woodcut-font.py. */
+@font-face {
+  font-family: 'Shaw Woodcut';
+  src:
+    url('/assets/fonts/ShawWoodcut.woff2') format('woff2'),
+    url('/assets/fonts/ShawWoodcut.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Reading face. The scale evens out x-heights so a size feels the same in
    every face. */
 :root[data-reading-font='garamond'] {

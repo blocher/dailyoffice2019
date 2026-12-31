@@ -62,7 +62,7 @@ function offlineServiceWorker() {
         'maskable-512x512.png',
         ...fs
           .readdirSync(path.join(outDir, 'assets/fonts'))
-          .filter((file) => file.endsWith('.woff2'))
+          .filter((file) => /^ACaslonPro.*\.woff2$/.test(file))
           .map((file) => `assets/fonts/${file}`),
       ].filter((file) => fs.existsSync(path.join(outDir, file)));
       const precache = [

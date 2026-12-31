@@ -3,6 +3,7 @@ from office.api.views import Module, Line
 
 class EPOpeningSentence(Module):
     name = "Opening Sentence"
+    opens_with_drop_cap = True
 
     def get_sentence(self):
         if "Thanksgiving Day" in self.office.date.primary_evening.name:

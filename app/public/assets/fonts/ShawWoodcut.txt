@@ -1,0 +1,14 @@
+Shaw Woodcut (ShawWoodcut.woff2, .woff, .ttf)
+
+The woodcut initials that open the psalms when drop caps are on. Traced
+from Henry Shaw, Alphabets, Numerals & Devices of the Middle Ages (London:
+William Pickering, 1843), the plate "From Wood Cuts" (early sixteenth
+century), from the Getty Research Institute's scan on the Internet Archive:
+https://archive.org/details/alphabetsnumeral00shaw (page n14).
+
+Shaw's book and the woodcuts it reproduces are in the public domain. The
+font is dedicated to the public domain as well (CC0 1.0,
+https://creativecommons.org/publicdomain/zero/1.0/).
+
+Built by app/scripts/make-woodcut-font.py, which fills the plate's dotted
+(criblé) ground solid and gives every letter the same border.

@@ -1,13 +1,17 @@
 from django.utils.functional import cached_property
 from django.utils.safestring import mark_safe
 
-from office.api.line import Line, file_to_lines
+from office.api.line import Line, file_to_lines, drop_cap
 from office.api.translations import translate as _translate_text, is_chinese
 from office.utils import chinese_books, spanish_books
 from office.utils import generate_uuid_from_string
 
 
 class Module(object):
+    # True for a module whose first spoken line opens with a drop cap (an opening sentence, the
+    # preces); see office.api.line.drop_cap. Other modules flag their texts themselves.
+    opens_with_drop_cap = False
+
     def __init__(self, office=None):
         self.office = office
 
@@ -140,6 +144,8 @@ class Module(object):
             for line in lines
             if line and (line.get("content") or (line.get("line_type") and line["line_type"] == "spacer"))
         ]
+        if self.opens_with_drop_cap:
+            lines = drop_cap(lines, dialogue=True)
         lines = [self.translate_line(line) for line in lines]
         lines = [self.mark_html_safe(line) for line in lines]
         for line in lines:
